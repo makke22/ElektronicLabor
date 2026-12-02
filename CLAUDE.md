@@ -40,7 +40,7 @@ npm run e2e          # Playwright (Desktop, iPad, Chromebook) – mit --trace of
 
 ## Zielplattformen (ADR 0006)
 
-- iPad (Safari), Chromebook (Chrome), **Windows 11** (Edge/Chrome), **iMac Late 2015 = macOS 12 + Safari 17** (Untergrenze).
+- iPad (Safari), Chromebook (Chrome), **Windows 11** (Edge/Chrome), iMac Late 2015 (macOS 12 + Safari 17) nur best effort – darf keine Qualität kosten.
 - Build-Target/Browserslist: Safari 16.4, Chrome/Edge 109, Firefox 115. Keine CSS/JS-Features neuer als das ohne Fallback.
 - Immer `-webkit-backdrop-filter` mitliefern; Blur nur auf kleinen Flächen; Canvas-DPR ≤ 2; keine SVG-Filter in Animationen.
 - `forced-colors: active` (Windows-Kontrastdesigns) muss lesbar bleiben.

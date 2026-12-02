@@ -4,7 +4,7 @@ Stand: 2026-12-02 · Status: **Entwurf, Richtungsentscheidungen getroffen, warte
 
 ## 1. Ziel in einem Satz
 
-Eine offline-fähige PWA, in der Elektro-Lehrlinge (BBZ Bruneck, 1./2. Klasse) Grundschaltungen nach dem Prinzip *Sehen → Verändern → Messen → Verstehen → Üben* live simulieren, mit einem virtuellen Multimeter messen und Aufgaben mit automatischer Kontrolle (±2 %) lösen.
+Eine offline-fähige PWA, in der Elektro-Lehrlinge (BBZ Bruneck, 1./2. Klasse) Grundschaltungen nach dem Prinzip _Sehen → Verändern → Messen → Verstehen → Üben_ live simulieren, mit einem virtuellen Multimeter messen und Aufgaben mit automatischer Kontrolle (±2 %) lösen.
 
 ## 2. Architektur im Überblick
 
@@ -36,23 +36,26 @@ Abhängigkeitsrichtung strikt von oben nach unten. `engine` wird per ESLint-Rege
 ## 3. Datenmodell der Schaltung
 
 ```ts
-type NodeId = string;                       // "0" = Masse
+type NodeId = string; // "0" = Masse
 type ComponentId = string;
 
 type Component =
-  | { kind: 'resistor';   id; a: NodeId; b: NodeId; R: number }
-  | { kind: 'vsource';    id; pos; neg; U: number; Ri?: number }        // 9-V-Batterie mit Innenwiderstand
-  | { kind: 'isource';    id; from; to; I: number }
-  | { kind: 'capacitor';  id; a; b; C: number; u0?: number }
-  | { kind: 'inductor';   id; a; b; L: number; i0?: number; R_w?: number }
-  | { kind: 'led';        id; anode; cathode; color: LedColor; Imax: number }
-  | { kind: 'switch';     id; a; b; closed: boolean }
-  | { kind: 'fuse';       id; a; b; Irated: number; blown: boolean }
+  | { kind: 'resistor'; id; a: NodeId; b: NodeId; R: number }
+  | { kind: 'vsource'; id; pos; neg; U: number; Ri?: number } // 9-V-Batterie mit Innenwiderstand
+  | { kind: 'isource'; id; from; to; I: number }
+  | { kind: 'capacitor'; id; a; b; C: number; u0?: number }
+  | { kind: 'inductor'; id; a; b; L: number; i0?: number; R_w?: number }
+  | { kind: 'led'; id; anode; cathode; color: LedColor; Imax: number }
+  | { kind: 'switch'; id; a; b; closed: boolean }
+  | { kind: 'fuse'; id; a; b; Irated: number; blown: boolean }
   | { kind: 'transformer'; id; p1; p2; s1; s2; N1: number; N2: number; eta?: number }
-  | { kind: 'wire';       id; a; b }                                     // Drahtbrücke, auftrennbar für Amperemeter
-  | { kind: 'meter';      id; plus: NodeId; com: NodeId; mode: MeterMode; range: Range };
+  | { kind: 'wire'; id; a; b } // Drahtbrücke, auftrennbar für Amperemeter
+  | { kind: 'meter'; id; plus: NodeId; com: NodeId; mode: MeterMode; range: Range };
 
-interface Circuit { id: string; components: Component[]; }
+interface Circuit {
+  id: string;
+  components: Component[];
+}
 ```
 
 - **Ein Modell, zwei Ansichten:** Schaltplan und Breadboard rendern dieselbe `Circuit`. Jede Szene liefert zusätzlich zwei Layout-Beschreibungen (`SchematicLayout`, `BreadboardLayout`), die Bauteil-IDs auf Koordinaten bzw. Steckbrett-Löcher abbilden. Breadboard-Löcher werden über die Kontaktreihen automatisch zu Knoten zusammengefasst.
@@ -61,13 +64,13 @@ interface Circuit { id: string; components: Component[]; }
 
 ## 4. Numerik
 
-| Thema | Verfahren | Begründung |
-|---|---|---|
-| DC | MNA, dichte LU-Zerlegung mit Teilpivotisierung | Schulschaltungen < 50 Knoten, dicht ist schneller als Sparse-Overhead |
-| Transient | Trapezregel; nach Schaltereignissen 2 Schritte Euler rückwärts | Trapezregel ist genau (2. Ordnung), neigt aber nach Sprüngen zum Schwingen – die Euler-Schritte dämpfen das, wichtig für die Abschaltspitze der Spule |
-| LED | Shockley-Modell mit Newton-Raphson, Spannungsbegrenzung pro Iteration; Parameter so gewählt, dass U_F bei 20 mA = 1,8 / 2,1 / 3,0 V | realistische Kennlinie statt Knick |
-| Resonanz | komplexe MNA (Phasoren), logarithmischer Frequenz-Sweep | exakt, kein Zeitschritt nötig |
-| Trafo | idealer Trafo als MNA-Stempel (U₁ = ü·U₂, I₂ = ü·I₁), Wirkungsgrad optional als Verlustwiderstand | einfach und exakt |
+| Thema     | Verfahren                                                                                                                           | Begründung                                                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DC        | MNA, dichte LU-Zerlegung mit Teilpivotisierung                                                                                      | Schulschaltungen < 50 Knoten, dicht ist schneller als Sparse-Overhead                                                                                 |
+| Transient | Trapezregel; nach Schaltereignissen 2 Schritte Euler rückwärts                                                                      | Trapezregel ist genau (2. Ordnung), neigt aber nach Sprüngen zum Schwingen – die Euler-Schritte dämpfen das, wichtig für die Abschaltspitze der Spule |
+| LED       | Shockley-Modell mit Newton-Raphson, Spannungsbegrenzung pro Iteration; Parameter so gewählt, dass U_F bei 20 mA = 1,8 / 2,1 / 3,0 V | realistische Kennlinie statt Knick                                                                                                                    |
+| Resonanz  | komplexe MNA (Phasoren), logarithmischer Frequenz-Sweep                                                                             | exakt, kein Zeitschritt nötig                                                                                                                         |
+| Trafo     | idealer Trafo als MNA-Stempel (U₁ = ü·U₂, I₂ = ü·I₁), Wirkungsgrad optional als Verlustwiderstand                                   | einfach und exakt                                                                                                                                     |
 
 **Genauigkeitsziel:** Abweichung < 0,1 % gegenüber den analytischen Lösungen (DoD). Die Tests vergleichen jede Engine-Funktion mit `engine/analytic`, und der `physics-reviewer` schreibt zusätzlich eigene Referenztests mit Lehrbuchwerten.
 
@@ -129,28 +132,28 @@ Kein Backend, keine Cookies, keine Analytics, keine externen Fonts/CDNs zur Lauf
 - Komponenten-Tests mit Testing Library.
 - Playwright: Chromium-Desktop, Windows-11-Viewport (1920×1080, Skalierung 125 %), WebKit-Desktop (iMac-Annäherung), iPad (WebKit, Touch), Chromebook (1366×768), Frame-Budget mit 4-facher CPU-Drosselung; `@axe-core/playwright` für WCAG-Checks; Screenshot-Tests Light/Dark.
 - Lighthouse-Check für PWA/Accessibility im Deploy-Workflow (Warnung, kein Abbruch).
-- Vor jedem Milestone ein manueller Gerätetest nach `docs/testing/geraetetest.md` – mindestens auf einem echten iMac Late 2015 (Safari 17) und einem Windows-11-PC (Edge), dazu iPad und Chromebook.
+- Vor jedem Milestone ein manueller Gerätetest nach `docs/testing/geraetetest.md` – auf iPad, Chromebook und einem Windows-11-PC (Edge); iMac Late 2015 optional.
 
 ## 11. Roadmap, Milestones und Issues
 
-| Milestone | Issues (Label) |
-|---|---|
-| **Fundament** (Phase 2) | Repo/CI/Pages (devops) · Design Tokens + Basiskomponenten (ui) · App-Shell + Sidebar (ui) · PWA/Offline (devops) |
-| **Engine** (Phase 3) | Netzliste + Validierung · MNA-DC-Solver · Einheiten/Formatierung · Multimeter-Logik (alle `engine`) |
-| **MVP** (Phase 4) | #1 Ohmsches Gesetz · #2 Reihenschaltung · #3 Parallelschaltung · #5 Multimeter · #6 Breadboard + Farbcode + Schaltplan-Sync |
-| **v1.0** (Phase 5) | #7 LED · #8 Kondensator · #9 Spule · #4 Gemischte Schaltungen · Übungsmodus allgemein |
-| **v1.1** (Phase 6) | #10 Trafo · #11 Schwingkreis · Lehrermodus · Präsentationsmodus · Glossar DE/IT |
+| Milestone               | Issues (Label)                                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Fundament** (Phase 2) | Repo/CI/Pages (devops) · Design Tokens + Basiskomponenten (ui) · App-Shell + Sidebar (ui) · PWA/Offline (devops)            |
+| **Engine** (Phase 3)    | Netzliste + Validierung · MNA-DC-Solver · Einheiten/Formatierung · Multimeter-Logik (alle `engine`)                         |
+| **MVP** (Phase 4)       | #1 Ohmsches Gesetz · #2 Reihenschaltung · #3 Parallelschaltung · #5 Multimeter · #6 Breadboard + Farbcode + Schaltplan-Sync |
+| **v1.0** (Phase 5)      | #7 LED · #8 Kondensator · #9 Spule · #4 Gemischte Schaltungen · Übungsmodus allgemein                                       |
+| **v1.1** (Phase 6)      | #10 Trafo · #11 Schwingkreis · Lehrermodus · Präsentationsmodus · Glossar DE/IT                                             |
 
 Labels: `engine`, `ui`, `didactics`, `a11y`, `bug`, zusätzlich `devops`, `physics-review`.
 Jedes Modul-Issue bekommt als Akzeptanzkriterien die Definition of Done (Projektauftrag § 8) plus die fachlichen Punkte aus § 2.
 
 ## 12. Arbeitsweise mit den Subagenten
 
-| Phase | parallel | danach |
-|---|---|---|
-| 2 Fundament | `devops-github` (Repo, CI, Pages) ‖ `ui-designer` (Tokens, Komponenten) | `architect` richtet Ordner und ESLint-Grenzen ein, `accessibility` prüft die Komponenten |
-| 3 Engine | `physics-engine` (Solver) ‖ `physics-reviewer` (unabhängige Referenztests aus Lehrbuchwerten) | `qa-tester` prüft die Testabdeckung |
-| 4–6 je Modul | `circuit-visualizer` ‖ `charts` ‖ `didactics` | Review: `physics-reviewer` + `accessibility`, danach `qa-tester` (E2E), Merge |
+| Phase        | parallel                                                                                      | danach                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 2 Fundament  | `devops-github` (Repo, CI, Pages) ‖ `ui-designer` (Tokens, Komponenten)                       | `architect` richtet Ordner und ESLint-Grenzen ein, `accessibility` prüft die Komponenten |
+| 3 Engine     | `physics-engine` (Solver) ‖ `physics-reviewer` (unabhängige Referenztests aus Lehrbuchwerten) | `qa-tester` prüft die Testabdeckung                                                      |
+| 4–6 je Modul | `circuit-visualizer` ‖ `charts` ‖ `didactics`                                                 | Review: `physics-reviewer` + `accessibility`, danach `qa-tester` (E2E), Merge            |
 
 Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot, Merge erst bei grünem CI und Review.
 
@@ -158,7 +161,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 
 - Design: **Apple HIG pur**, kein BBZ-Hausdesign (ADR 0005).
 - Repository: **makke22/elektrolab, öffentlich**, Pages unter `https://makke22.github.io/elektrolab/`. Die gh-CLI hat in dieser Umgebung kein gültiges Token; Repo, Issues und PRs laufen deshalb über den GitHub-Konnektor.
-- Zielplattformen: **iPad, Chromebook, Windows 11 (Edge/Chrome), iMac Late 2015 (macOS 12 Monterey, Safari 17)**. Der iMac bestimmt die Untergrenze: Build-Target Safari 16.4 / Chrome 109 / Firefox 115, `-webkit-backdrop-filter`, sparsame Blur-Effekte, Canvas-DPR ≤ 2, Leistungstest mit 4-facher CPU-Drosselung. Auf dem iMac ist keine Installation über Safari möglich („Zum Dock“ erst ab macOS 14), Offline im Browser-Tab funktioniert (ADR 0006).
+- Zielplattformen: **iPad, Chromebook, Windows 11 (Edge/Chrome), iMac Late 2015 (macOS 12 Monterey, Safari 17)**. Der iMac ist nur „best effort“ (privates Gerät); verbindlich sind die Schulgeräte. Technische Untergrenze trotzdem: Build-Target Safari 16.4 / Chrome 109 / Firefox 115, `-webkit-backdrop-filter`, sparsame Blur-Effekte, Canvas-DPR ≤ 2, Leistungstest mit 4-facher CPU-Drosselung. Auf dem iMac ist keine Installation über Safari möglich („Zum Dock“ erst ab macOS 14), Offline im Browser-Tab funktioniert (ADR 0006).
 - Schaltungen: **parametrierbare Szenen**, freier Sandkasten erst in v1.2 (ADR 0003).
 
 ## 14. Annahmen (bitte bei Bedarf korrigieren)
