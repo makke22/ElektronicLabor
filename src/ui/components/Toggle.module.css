@@ -1,0 +1,126 @@
+.root {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-height: var(--touch-target);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  cursor: pointer;
+}
+
+.description {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  color: var(--color-label-secondary);
+}
+
+/* Schalter 51 × 31 (HIG), Touch-Fläche 51 × 44 */
+.switch {
+  --switch-w: 51px;
+  --switch-h: 31px;
+  --knob: 27px;
+  --pad: 2px;
+
+  position: relative;
+  flex: none;
+  width: var(--switch-w);
+  height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+}
+
+.switch::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--switch-h);
+  transform: translateY(-50%);
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  border: var(--border-width) solid var(--color-control-border);
+  transition:
+    background-color var(--duration-normal) var(--ease-standard),
+    border-color var(--duration-normal) var(--ease-standard);
+}
+
+.on::before {
+  background: var(--color-green-fg);
+  border-color: var(--color-green-fg);
+}
+
+.knob {
+  position: absolute;
+  top: 50%;
+  left: var(--pad);
+  width: var(--knob);
+  height: var(--knob);
+  margin-top: calc(var(--knob) / -2);
+  border-radius: 50%;
+  background: var(--color-control-thumb);
+  box-shadow: var(--shadow-2);
+  transition: transform var(--duration-normal) var(--ease-out);
+}
+
+.on .knob {
+  transform: translateX(calc(var(--switch-w) - var(--knob) - 2 * var(--pad)));
+}
+
+.switch:focus-visible {
+  outline: none;
+}
+
+.switch:focus-visible::before {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.disabled {
+  opacity: 0.45;
+}
+
+.disabled .switch,
+.disabled .label {
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .switch::before {
+    forced-color-adjust: none;
+    background: Canvas;
+    border-color: ButtonText;
+  }
+
+  .on::before {
+    background: Highlight;
+    border-color: Highlight;
+  }
+
+  .knob {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .on .knob {
+    background: HighlightText;
+  }
+
+  .switch:focus-visible::before {
+    outline-color: Highlight;
+  }
+}

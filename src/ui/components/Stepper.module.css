@@ -1,0 +1,69 @@
+.root {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-m);
+  background: var(--color-fill-tertiary);
+  border: var(--border-width) solid transparent;
+}
+
+.value {
+  min-width: calc(var(--touch-target) * 1.5);
+  padding: 0 var(--space-4);
+  text-align: center;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--color-accent-fg);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--color-fill-secondary);
+}
+
+.button:active:not(:disabled) {
+  background: var(--color-fill);
+}
+
+.button:disabled {
+  color: var(--color-label-tertiary);
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .control {
+    border-color: ButtonText;
+  }
+
+  .button {
+    color: ButtonText;
+  }
+
+  .button:disabled {
+    color: GrayText;
+  }
+}

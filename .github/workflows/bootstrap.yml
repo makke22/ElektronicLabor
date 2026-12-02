@@ -1,0 +1,42 @@
+name: Projekt-Bootstrap (Labels, Milestones, Issues)
+
+# Legt Labels, Milestones und Issues aus .github/bootstrap/project.json an.
+# Idempotent: Vorhandenes (gleicher Name/Titel) wird übersprungen.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/bootstrap/**']
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const data = JSON.parse(fs.readFileSync('.github/bootstrap/project.json', 'utf8'));
+            const { owner, repo } = context.repo;
+            const labels = await github.paginate(github.rest.issues.listLabelsForRepo, { owner, repo });
+            for (const l of data.labels) {
+              const existing = labels.find((x) => x.name === l.name);
+              if (existing) await github.rest.issues.updateLabel({ owner, repo, name: l.name, color: l.color, description: l.description });
+              else await github.rest.issues.createLabel({ owner, repo, ...l });
+            }
+            const ms = await github.paginate(github.rest.issues.listMilestones, { owner, repo, state: 'all' });
+            const msNum = {};
+            for (const m of data.milestones) {
+              const found = ms.find((x) => x.title === m.title);
+              msNum[m.title] = found ? found.number : (await github.rest.issues.createMilestone({ owner, repo, ...m })).data.number;
+            }
+            const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all' });
+            for (const i of data.issues) {
+              if (issues.some((x) => x.title === i.title)) { core.info(`übersprungen: ${i.title}`); continue; }
+              await github.rest.issues.create({ owner, repo, title: i.title, body: i.body, labels: i.labels, milestone: msNum[i.milestone] });
+              core.info(`angelegt: ${i.title}`);
+            }

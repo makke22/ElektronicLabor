@@ -1,0 +1,93 @@
+.root {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--color-fill-tertiary);
+  border: var(--border-width) solid transparent;
+  max-width: 100%;
+}
+
+.segment {
+  position: relative;
+  min-width: 0;
+  min-height: calc(var(--touch-target) - 2 * var(--space-4));
+  padding: 0 var(--space-16);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--color-label);
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Touch-Ziel ≥ 44 px: unsichtbare Fläche um das Segment */
+.segment::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-4)) calc(-1 * var(--space-4) / 2);
+}
+
+.segment:hover:not(.selected) {
+  background: var(--color-fill-secondary);
+}
+
+.segment:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  z-index: 1;
+}
+
+.selected {
+  font-weight: var(--weight-semibold);
+}
+
+.thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-s);
+  background: var(--color-segment-thumb);
+  box-shadow: var(--shadow-1);
+  border: var(--hairline) solid var(--color-separator);
+}
+
+.content {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.small .segment {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  padding: 0 var(--space-8);
+}
+
+@media (forced-colors: active) {
+  .root {
+    border-color: ButtonText;
+  }
+
+  .thumb {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+  }
+
+  .selected .content {
+    forced-color-adjust: none;
+    color: HighlightText;
+  }
+}

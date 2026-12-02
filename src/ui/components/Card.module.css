@@ -1,0 +1,28 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-24);
+  border-radius: var(--radius-l);
+  background: var(--color-grouped-bg-secondary);
+  box-shadow: var(--shadow-1);
+  border: var(--border-width) solid transparent;
+  min-width: 0;
+}
+
+.flush {
+  padding: 0;
+  gap: 0;
+}
+
+.title {
+  font-size: var(--text-title3);
+  line-height: var(--leading-title3);
+  font-weight: var(--weight-semibold);
+}
+
+@media (forced-colors: active) {
+  .card {
+    border-color: CanvasText;
+  }
+}

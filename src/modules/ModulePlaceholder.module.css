@@ -1,0 +1,24 @@
+.card {
+  max-width: calc(720px * var(--font-scale));
+}
+
+.eyebrow {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--color-label-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.title {
+  font-size: var(--text-title2);
+  line-height: var(--leading-title2);
+  font-weight: var(--weight-bold);
+}
+
+.text {
+  font-size: var(--text-body);
+  line-height: var(--leading-body-relaxed);
+  color: var(--color-label-secondary);
+}

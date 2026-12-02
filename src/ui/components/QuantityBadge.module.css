@@ -1,0 +1,64 @@
+.badge {
+  --badge-fg: var(--color-label);
+  --badge-bg: var(--color-fill-tertiary);
+
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-s);
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  border: var(--border-width) solid transparent;
+  font-size: var(--text-callout);
+  line-height: var(--leading-callout);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.voltage {
+  --badge-fg: var(--q-voltage-fg);
+  --badge-bg: var(--q-voltage-fill);
+}
+
+.current {
+  --badge-fg: var(--q-current-fg);
+  --badge-bg: var(--q-current-fill);
+}
+
+.resistance {
+  --badge-fg: var(--q-resistance-fg);
+  --badge-bg: var(--q-resistance-fill);
+}
+
+.power {
+  --badge-fg: var(--q-power-fg);
+  --badge-bg: var(--q-power-fill);
+}
+
+.large {
+  font-size: var(--text-title3);
+  line-height: var(--leading-title3);
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-m);
+}
+
+.symbol {
+  font-style: italic;
+  font-weight: var(--weight-semibold);
+  font-family: var(--font-family-display);
+}
+
+.equals {
+  white-space: pre;
+}
+
+.value {
+  font-weight: var(--weight-semibold);
+}
+
+@media (forced-colors: active) {
+  .badge {
+    border-color: CanvasText;
+  }
+}

@@ -1,0 +1,63 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.sectionTitle {
+  padding: 0 var(--space-16);
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--color-label-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-m);
+  background: var(--color-elevated-group);
+  border: var(--border-width) solid transparent;
+}
+
+.segmented {
+  width: 100%;
+  margin: var(--space-8) 0;
+}
+
+.note {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  color: var(--color-label-secondary);
+  padding-bottom: var(--space-8);
+}
+
+.row {
+  padding: var(--space-8) 0;
+}
+
+.row + .row {
+  border-top: var(--hairline) solid var(--color-separator);
+}
+
+.footer {
+  padding: 0 var(--space-16);
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  color: var(--color-label-secondary);
+}
+
+@media (forced-colors: active) {
+  .group {
+    border-color: CanvasText;
+  }
+}
