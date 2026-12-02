@@ -1,6 +1,6 @@
 # ADR 0003: Parametrierbare Szenen statt freiem Schaltungseditor
 
-- Status: vorgeschlagen · Datum: 2026-12-02
+- Status: angenommen · Datum: 2026-12-02
 
 ## Kontext
 Ein freier Editor (Bauteile beliebig stecken) wäre aufwendig, am iPad schwer zu bedienen und lenkt vom Lernziel ab.

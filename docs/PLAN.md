@@ -1,6 +1,6 @@
 # ElektroLab – Projektplan (Phase 1)
 
-Stand: 2026-12-02 · Status: **Entwurf, wartet auf Freigabe**
+Stand: 2026-12-02 · Status: **Entwurf, Richtungsentscheidungen getroffen, wartet auf Freigabe**
 
 ## 1. Ziel in einem Satz
 
@@ -153,10 +153,16 @@ Jedes Modul-Issue bekommt als Akzeptanzkriterien die Definition of Done (Projekt
 
 Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot, Merge erst bei grünem CI und Review.
 
-## 13. Annahmen (bitte bei Bedarf korrigieren)
+## 13. Getroffene Richtungsentscheidungen
 
-1. **Szenen statt freiem Schaltungseditor.** Jedes Modul bringt vorgefertigte, parametrierbare Schaltungen mit (z. B. Reihenschaltung mit 2–6 Widerständen). Auf dem Breadboard kann man Messleitungen setzen und Drahtbrücken ziehen/stecken, aber keine beliebigen Schaltungen bauen. Ein freier „Sandkasten“ wäre ein Kandidat für v1.2.
+- Design: **Apple HIG pur**, kein BBZ-Hausdesign (ADR 0005).
+- Repository: **makke22/elektrolab, öffentlich**, Pages unter `https://makke22.github.io/elektrolab/`. Die gh-CLI hat in dieser Umgebung kein gültiges Token; Repo, Issues und PRs laufen deshalb über den GitHub-Konnektor.
+- Schaltungen: **parametrierbare Szenen**, freier Sandkasten erst in v1.2 (ADR 0003).
+
+## 14. Annahmen (bitte bei Bedarf korrigieren)
+
+1. ~~Szenen statt freiem Editor~~ → entschieden, siehe § 13. Jedes Modul bringt vorgefertigte, parametrierbare Schaltungen mit (z. B. Reihenschaltung mit 2–6 Widerständen). Auf dem Breadboard kann man Messleitungen setzen und Drahtbrücken ziehen/stecken, aber keine beliebigen Schaltungen bauen. Ein freier „Sandkasten“ wäre ein Kandidat für v1.2.
 2. Die 9-V-Batterie hat standardmäßig einen Innenwiderstand von 0 Ω (ideal). Ein „realer“ Wert (≈ 1–2 Ω) lässt sich zuschalten.
 3. Das Multimeter hat feste Messbereiche (200 mV … 600 V, 200 µA … 10 A, 200 Ω … 20 MΩ), eine 3½-stellige Anzeige (±1999 Digits) und Messkategorie CAT III 600 V (nur als Beschriftung).
 4. Zielgeräte: aktuelles iPadOS-Safari, Chrome auf ChromeOS und Windows. Kein Internet Explorer, kein altes Safari < 16.
-5. Hosting auf GitHub Pages unter `https://<owner>.github.io/elektrolab/`.
+5. Hosting: siehe § 13.
