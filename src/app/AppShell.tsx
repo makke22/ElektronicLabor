@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useSettings } from '../store/settings';
 import { cx } from '../ui/cx';
 import { findModule, MODULE_IDS } from './modules';
@@ -29,7 +30,8 @@ export function AppShell() {
   const overlayOpen = collapsed && sidebarOpen;
 
   const closeSidebar = () => {
-    setSidebarOpen(false);
+    // Synchron schließen: Erst danach ist <main> nicht mehr inert und der Umschalter fokussierbar.
+    flushSync(() => setSidebarOpen(false));
     document.getElementById(SIDEBAR_TOGGLE_ID)?.focus();
   };
 
@@ -71,7 +73,7 @@ export function AppShell() {
         openSettings: () => setSettingsOpen(true),
       }}
     >
-      <a className="skip-link" href={`#${MAIN_ID}`} onClick={skipToContent}>
+      <a className="skip-link" href={`#${MAIN_ID}`} onClick={skipToContent} inert={overlayOpen}>
         Zum Inhalt springen
       </a>
       <div className={cx(styles.shell, collapsed && styles.collapsed)}>

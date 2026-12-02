@@ -34,3 +34,16 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(severe, JSON.stringify(severe.map((v) => [v.id, v.nodes.length]))).toEqual([]);
   });
 }
+
+test('Sidebar-Overlay per Tastatur: Fokus hinein, Escape schließt, Fokus zurück', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('./#/ohm');
+  const toggle = page.getByRole('button', { name: 'Seitenleiste öffnen' });
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  const nav = page.getByRole('navigation');
+  await expect(nav.getByRole('link', { name: 'Ohmsches Gesetz' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(nav).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Seitenleiste öffnen' })).toBeFocused();
+});

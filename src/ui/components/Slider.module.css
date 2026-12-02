@@ -127,12 +127,15 @@
   transform: scale(1.1);
 }
 
-.disabled {
+.disabled .input {
+  cursor: not-allowed;
   opacity: 0.45;
 }
 
-.disabled .input {
-  cursor: not-allowed;
+/* Text bleibt lesbar (Kontrast ≥ 4,5:1), nur die Spur wird blass */
+.disabled .value,
+.disabled .label {
+  color: var(--color-label-secondary);
 }
 
 /* Windows-Kontrastdesign: native Darstellung, die das System einfärbt */

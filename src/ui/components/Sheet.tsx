@@ -91,14 +91,14 @@ export function Sheet({ open, onClose, title, children, closeLabel = 'Fertig', c
     >
       {open && (
         <div className={styles.panel}>
-          <header className={styles.header}>
+          <div className={styles.header}>
             <h2 id={titleId} className={styles.title}>
               {title}
             </h2>
             <Button variant="plain" onClick={onClose} className={styles.close}>
               {closeLabel}
             </Button>
-          </header>
+          </div>
           <div className={styles.content}>{children}</div>
         </div>
       )}

@@ -1,4 +1,16 @@
+import { useSyncExternalStore } from 'react';
 import { useReducedMotionConfig, type Transition } from 'framer-motion';
+
+const forcedColorsQuery = '(forced-colors: active)';
+function subscribeForcedColors(cb: () => void): () => void {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+  const mql = window.matchMedia(forcedColorsQuery);
+  mql.addEventListener('change', cb);
+  return () => mql.removeEventListener('change', cb);
+}
+function getForcedColors(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.(forcedColorsQuery).matches;
+}
 
 /**
  * Spring-Presets nach Apple-Vorbild (kurze, gedämpfte Federn ohne Nachschwingen,
@@ -30,7 +42,9 @@ export interface ReducedMotionSafe {
  * (App-Einstellung „Bewegung reduzieren“).
  */
 export function useReducedMotionSafe(): ReducedMotionSafe {
-  const reduced = useReducedMotionConfig() ?? false;
+  // In Windows-Kontrastdesigns (forced-colors) wären Zwischenzustände von Animationen schlecht lesbar.
+  const forcedColors = useSyncExternalStore(subscribeForcedColors, getForcedColors, () => false);
+  const reduced = (useReducedMotionConfig() ?? false) || forcedColors;
   return {
     reduced,
     transition: (name: SpringName = 'snappy') => (reduced ? instant : springs[name]),

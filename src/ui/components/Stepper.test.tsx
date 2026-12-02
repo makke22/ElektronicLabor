@@ -29,6 +29,8 @@ describe('Stepper', () => {
     await user.keyboard(' ');
     expect(screen.getByRole('status')).toHaveTextContent('4');
     expect(plus).toBeDisabled();
+    // Fokus springt auf den anderen Button statt auf <body>
+    expect(screen.getByRole('button', { name: /verringern/ })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: /verringern/ }));
     expect(screen.getByRole('status')).toHaveTextContent('3');
   });

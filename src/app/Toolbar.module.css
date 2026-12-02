@@ -46,9 +46,10 @@
   font-size: var(--text-headline);
   line-height: var(--leading-headline);
   font-weight: var(--weight-semibold);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Umbrechen statt abschneiden: bei 200 % Zoom bleibt der ganze Titel lesbar */
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
   min-width: 0;
 }
 

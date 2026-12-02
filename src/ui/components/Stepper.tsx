@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { cx } from '../cx';
 import { formatNumber } from '../format';
 import { MinusIcon, PlusIcon } from '../icons';
@@ -32,7 +32,18 @@ export function Stepper({
   const labelId = `${id}-label`;
   const canDec = !disabled && value - step >= min - 1e-9;
   const canInc = !disabled && value + step <= max + 1e-9;
+  const decRef = useRef<HTMLButtonElement>(null);
+  const incRef = useRef<HTMLButtonElement>(null);
   const set = (v: number) => onChange(Math.min(max, Math.max(min, Number(v.toFixed(10)))));
+  // Am Rand wird der gedrückte Button deaktiviert und verlöre den Fokus (→ <body>).
+  // Deshalb den Fokus vorher auf den anderen Button legen.
+  const stepBy = (delta: number) => {
+    const next = value + delta;
+    const atEdge = delta < 0 ? next - step < min - 1e-9 : next + step > max + 1e-9;
+    const pressed = delta < 0 ? decRef.current : incRef.current;
+    if (atEdge && document.activeElement === pressed) (delta < 0 ? incRef : decRef).current?.focus();
+    set(next);
+  };
 
   return (
     <div role="group" aria-labelledby={labelId} className={cx(styles.root, className)}>
@@ -42,10 +53,11 @@ export function Stepper({
       <div className={styles.control}>
         <button
           type="button"
+          ref={decRef}
           className={styles.button}
           aria-label={`${label} verringern`}
           disabled={!canDec}
-          onClick={() => set(value - step)}
+          onClick={() => stepBy(-step)}
         >
           <MinusIcon size="var(--icon-size-small)" />
         </button>
@@ -54,10 +66,11 @@ export function Stepper({
         </output>
         <button
           type="button"
+          ref={incRef}
           className={styles.button}
           aria-label={`${label} erhöhen`}
           disabled={!canInc}
-          onClick={() => set(value + step)}
+          onClick={() => stepBy(step)}
         >
           <PlusIcon size="var(--icon-size-small)" />
         </button>

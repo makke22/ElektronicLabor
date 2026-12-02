@@ -21,9 +21,13 @@ export function Sidebar({ path, overlay, open, onClose }: SidebarProps) {
   const ref = useRef<HTMLElement>(null);
   const hidden = overlay && !open;
 
-  // Overlay geöffnet: Fokus auf den ersten Eintrag
+  // Overlay geöffnet: Fokus auf die aktuelle Seite, sonst den ersten Eintrag
   useEffect(() => {
-    if (overlay && open) ref.current?.querySelector<HTMLElement>('a[aria-current="page"], a')?.focus();
+    if (!overlay || !open) return;
+    const nav = ref.current;
+    (
+      nav?.querySelector<HTMLElement>('a[aria-current="page"]') ?? nav?.querySelector<HTMLElement>('a')
+    )?.focus();
   }, [overlay, open]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
@@ -70,12 +74,15 @@ export function Sidebar({ path, overlay, open, onClose }: SidebarProps) {
         {groups.map(({ group, modules }) => {
           const headingId = `sidebar-group-${group.replace(/\W+/g, '-')}`;
           return (
-            <section key={group} aria-labelledby={headingId} className={styles.group}>
+            // Kein <section>: sonst doppelte Landmarks „Grundlagen“ usw. (Sidebar und Startseite)
+            <div key={group} className={styles.group}>
               <h2 id={headingId} className={styles.groupTitle}>
                 {group}
               </h2>
-              <ul className={styles.list}>{modules.map((m) => link(`/${m.id}`, m.title, m.Icon))}</ul>
-            </section>
+              <ul aria-labelledby={headingId} className={styles.list}>
+                {modules.map((m) => link(`/${m.id}`, m.title, m.Icon))}
+              </ul>
+            </div>
           );
         })}
       </div>
