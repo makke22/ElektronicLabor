@@ -1,0 +1,162 @@
+# ElektroLab – Projektplan (Phase 1)
+
+Stand: 2026-12-02 · Status: **Entwurf, wartet auf Freigabe**
+
+## 1. Ziel in einem Satz
+
+Eine offline-fähige PWA, in der Elektro-Lehrlinge (BBZ Bruneck, 1./2. Klasse) Grundschaltungen nach dem Prinzip *Sehen → Verändern → Messen → Verstehen → Üben* live simulieren, mit einem virtuellen Multimeter messen und Aufgaben mit automatischer Kontrolle (±2 %) lösen.
+
+## 2. Architektur im Überblick
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  app/        Shell, Routing, Sidebar, Lehrer-/Präsentationsmodus  │
+│  modules/    je Lernmodul: Entdecken · Erklären · Üben            │
+├──────────────────────────────────────────────────────────────────┤
+│  circuit-view/  Schaltplan (CEI EN 60617) + Breadboard + Multimeter│
+│  charts/        uPlot-Wrapper: Kennlinien, u(t)/i(t), Resonanz     │
+│  ui/            Design System (Tokens, Komponenten, Motion)        │
+│  content/       Lerntexte, Aufgaben, Glossar DE/IT (typisierte Daten)│
+│  store/         Zustand-Stores (Einstellungen, Modulzustand)       │
+├──────────────────────────────────────────────────────────────────┤
+│  engine/   UI-frei, reines TypeScript, keine DOM-/React-Imports    │
+│    model/      Netzliste, Bauteiltypen, Validierung                │
+│    mna/        DC-Solver (MNA, LU mit Pivotisierung)               │
+│    nonlinear/  LED (Newton-Raphson mit Dämpfung)                   │
+│    transient/  Begleitmodelle Trapez/Euler-rückwärts, Schalter     │
+│    ac/         komplexe MNA für Resonanzkurven                     │
+│    meter/      Multimeter-Logik (Modi, Bereiche, OL, Fehlerfälle)  │
+│    units/      SI-Präfixe, deutsche Zahlenformatierung, Parser     │
+│    analytic/   analytische Referenzlösungen (nur für Tests/Üben)   │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+Abhängigkeitsrichtung strikt von oben nach unten. `engine` wird per ESLint-Regel (`no-restricted-imports`) gegen UI-Imports abgesichert.
+
+## 3. Datenmodell der Schaltung
+
+```ts
+type NodeId = string;                       // "0" = Masse
+type ComponentId = string;
+
+type Component =
+  | { kind: 'resistor';   id; a: NodeId; b: NodeId; R: number }
+  | { kind: 'vsource';    id; pos; neg; U: number; Ri?: number }        // 9-V-Batterie mit Innenwiderstand
+  | { kind: 'isource';    id; from; to; I: number }
+  | { kind: 'capacitor';  id; a; b; C: number; u0?: number }
+  | { kind: 'inductor';   id; a; b; L: number; i0?: number; R_w?: number }
+  | { kind: 'led';        id; anode; cathode; color: LedColor; Imax: number }
+  | { kind: 'switch';     id; a; b; closed: boolean }
+  | { kind: 'fuse';       id; a; b; Irated: number; blown: boolean }
+  | { kind: 'transformer'; id; p1; p2; s1; s2; N1: number; N2: number; eta?: number }
+  | { kind: 'wire';       id; a; b }                                     // Drahtbrücke, auftrennbar für Amperemeter
+  | { kind: 'meter';      id; plus: NodeId; com: NodeId; mode: MeterMode; range: Range };
+
+interface Circuit { id: string; components: Component[]; }
+```
+
+- **Ein Modell, zwei Ansichten:** Schaltplan und Breadboard rendern dieselbe `Circuit`. Jede Szene liefert zusätzlich zwei Layout-Beschreibungen (`SchematicLayout`, `BreadboardLayout`), die Bauteil-IDs auf Koordinaten bzw. Steckbrett-Löcher abbilden. Breadboard-Löcher werden über die Kontaktreihen automatisch zu Knoten zusammengefasst.
+- **Ergebnis:** `Solution { nodeVoltages: Map<NodeId, number>; branchCurrents: Map<ComponentId, number>; power: Map<ComponentId, number>; events: SimEvent[] }`. `events` meldet z. B. `fuse-blown`, `led-burnt`, `short-circuit`, `ohm-under-voltage`.
+- **Multimeter:** Voltmeter = 10 MΩ zwischen Prüfspitzen; Amperemeter = 0,1 Ω Shunt + Sicherung (200 mA / 10 A). Amperemeter in Reihe heißt: Drahtbrücke ziehen, Messgerät überbrückt die Lücke. Wird es parallel gesetzt, fließt über den Shunt ein riesiger Strom, die Sicherung brennt durch und die App erklärt den Fehler. Ohmmeter speist 1 mA ein und erkennt Fremdspannung → Warnung.
+
+## 4. Numerik
+
+| Thema | Verfahren | Begründung |
+|---|---|---|
+| DC | MNA, dichte LU-Zerlegung mit Teilpivotisierung | Schulschaltungen < 50 Knoten, dicht ist schneller als Sparse-Overhead |
+| Transient | Trapezregel; nach Schaltereignissen 2 Schritte Euler rückwärts | Trapezregel ist genau (2. Ordnung), neigt aber nach Sprüngen zum Schwingen – die Euler-Schritte dämpfen das, wichtig für die Abschaltspitze der Spule |
+| LED | Shockley-Modell mit Newton-Raphson, Spannungsbegrenzung pro Iteration; Parameter so gewählt, dass U_F bei 20 mA = 1,8 / 2,1 / 3,0 V | realistische Kennlinie statt Knick |
+| Resonanz | komplexe MNA (Phasoren), logarithmischer Frequenz-Sweep | exakt, kein Zeitschritt nötig |
+| Trafo | idealer Trafo als MNA-Stempel (U₁ = ü·U₂, I₂ = ü·I₁), Wirkungsgrad optional als Verlustwiderstand | einfach und exakt |
+
+**Genauigkeitsziel:** Abweichung < 0,1 % gegenüber den analytischen Lösungen (DoD). Die Tests vergleichen jede Engine-Funktion mit `engine/analytic`, und der `physics-reviewer` schreibt zusätzlich eigene Referenztests mit Lehrbuchwerten.
+
+**Performance:** Die Engine läuft im Hauptthread (Schaltungen sind klein, DC-Lösung im Mikrosekundenbereich). Transientenkurven werden einmal pro Parameteränderung vorberechnet (≈ 2 000 Punkte) und dann nur noch animiert. Ziel < 16 ms pro Frame. Falls das nicht reicht, kommt ein Web Worker dazu (ADR).
+
+## 5. Ordnerstruktur
+
+```
+elektrolab/
+├─ .claude/agents/           10 Subagenten
+├─ .github/workflows/        ci.yml, deploy.yml
+├─ docs/  PLAN.md · adr/ · didaktik/ · screenshots/
+├─ public/                   Icons, Manifest-Assets
+├─ src/
+│  ├─ engine/                (siehe oben) + __tests__
+│  ├─ ui/                    tokens.css, components/, motion.ts
+│  ├─ circuit-view/          symbols/, schematic/, breadboard/, multimeter/, flow/
+│  ├─ charts/
+│  ├─ content/               modules/*.ts, glossary.ts, exercises/
+│  ├─ modules/               ohm/, series/, parallel/, mixed/, meter/, led/,
+│  │                         capacitor/, inductor/, transformer/, resonance/
+│  ├─ store/
+│  └─ app/                   App.tsx, routes.tsx, Sidebar, TeacherMode
+├─ e2e/                      Playwright (Desktop, iPad, Chromebook)
+├─ CLAUDE.md · CHANGELOG.md · README.md · LICENSE
+```
+
+## 6. Komponentenliste (Design System, Phase 2)
+
+Grundlage: Tokens als CSS Custom Properties (Farben Light/Dark, Typoskala Large Title … Caption, 8-pt-Abstände, Radien, Schatten, Materialien mit `backdrop-filter`, Spring-Parameter).
+
+- Layout: `AppShell`, `Sidebar` (Material, einklappbar auf iPad hochkant), `Toolbar`, `Card`, `Inspector`-Panel
+- Eingabe: `Slider` (mit Wert und Einheit, Tastatur ±, Shift = größere Schritte), `Stepper`, `SegmentedControl`, `Toggle`, `ValueField` (deutsches Komma, SI-Präfixe: „4,7k“), `E-Reihen-Picker`
+- Anzeige: `Formula` (KaTeX), `QuantityBadge` (U/I/R/P mit semantischer Farbe **und** Formelzeichen), `Legend`, `Callout` (Info/Hinweis/Warnung), `Sheet`/`Popover`
+- Üben: `GapInput` („I = ___ mA“), `ExerciseCard`, `FeedbackBanner`
+- Domäne: `SchematicView`, `BreadboardView`, `Multimeter`, `ProbeLead`, `CurrentFlow`, `ColorBands`, `Oscilloscope`
+
+## 7. Didaktik-Konzept
+
+- Jedes Modul hat die drei Ansichten **Entdecken / Erklären / Üben** als Segmented Control oben.
+- Aufgaben werden aus Vorlagen mit Zufallswerten aus der E12-Reihe erzeugt (Seed in der URL, damit Lehrer und Klasse dieselben Werte sehen).
+- Kontrolle: relativer Fehler ≤ 2 %, Eingabe mit oder ohne Präfix („0,025 A“ = „25 mA“). Ist die Einheit falsch, gibt es einen eigenen Hinweis.
+- Fehlertexte sind freundlich, sprechen die Schüler mit **du** an und erklären die Ursache (z. B. „Das Amperemeter hat fast keinen Widerstand. Parallel geschaltet entsteht ein Kurzschluss – darum ist die Sicherung durchgebrannt. Setz es in Reihe: Drahtbrücke ziehen, Messgerät in die Lücke.“).
+- Glossar DE ↔ IT für alle Fachbegriffe.
+
+## 8. Lehrer- und Präsentationsmodus (ohne Anmeldung)
+
+- Umschalter in den Einstellungen, optional mit einer 4-stelligen PIN in `localStorage` gesichert (kein Sicherheitsfeature, nur gegen versehentliches Umschalten).
+- Lehrer legt Werte/Aufgaben fest, die App erzeugt **Link + QR-Code** (alle Parameter stecken in der URL, kein Server).
+- Präsentationsmodus: Vollbild-API, Schriftskala × 1,5, Sidebar aus, hoher Kontrast.
+
+## 9. Datenschutz
+
+Kein Backend, keine Cookies, keine Analytics, keine externen Fonts/CDNs zur Laufzeit (alles gebündelt, auch KaTeX-Fonts). In `localStorage` liegen nur Einstellungen und der Übungsfortschritt des Geräts.
+
+## 10. Qualitätssicherung
+
+- Vitest + `@vitest/coverage-v8`, Schwelle **90 %** für `src/engine` (CI bricht ab).
+- Komponenten-Tests mit Testing Library.
+- Playwright: Desktop Chrome, iPad (Gen 7, Touch), Chromebook-Viewport (1366×768); `@axe-core/playwright` für WCAG-Checks; Screenshot-Tests Light/Dark.
+- Lighthouse-Check für PWA/Accessibility im Deploy-Workflow (Warnung, kein Abbruch).
+
+## 11. Roadmap, Milestones und Issues
+
+| Milestone | Issues (Label) |
+|---|---|
+| **Fundament** (Phase 2) | Repo/CI/Pages (devops) · Design Tokens + Basiskomponenten (ui) · App-Shell + Sidebar (ui) · PWA/Offline (devops) |
+| **Engine** (Phase 3) | Netzliste + Validierung · MNA-DC-Solver · Einheiten/Formatierung · Multimeter-Logik (alle `engine`) |
+| **MVP** (Phase 4) | #1 Ohmsches Gesetz · #2 Reihenschaltung · #3 Parallelschaltung · #5 Multimeter · #6 Breadboard + Farbcode + Schaltplan-Sync |
+| **v1.0** (Phase 5) | #7 LED · #8 Kondensator · #9 Spule · #4 Gemischte Schaltungen · Übungsmodus allgemein |
+| **v1.1** (Phase 6) | #10 Trafo · #11 Schwingkreis · Lehrermodus · Präsentationsmodus · Glossar DE/IT |
+
+Labels: `engine`, `ui`, `didactics`, `a11y`, `bug`, zusätzlich `devops`, `physics-review`.
+Jedes Modul-Issue bekommt als Akzeptanzkriterien die Definition of Done (Projektauftrag § 8) plus die fachlichen Punkte aus § 2.
+
+## 12. Arbeitsweise mit den Subagenten
+
+| Phase | parallel | danach |
+|---|---|---|
+| 2 Fundament | `devops-github` (Repo, CI, Pages) ‖ `ui-designer` (Tokens, Komponenten) | `architect` richtet Ordner und ESLint-Grenzen ein, `accessibility` prüft die Komponenten |
+| 3 Engine | `physics-engine` (Solver) ‖ `physics-reviewer` (unabhängige Referenztests aus Lehrbuchwerten) | `qa-tester` prüft die Testabdeckung |
+| 4–6 je Modul | `circuit-visualizer` ‖ `charts` ‖ `didactics` | Review: `physics-reviewer` + `accessibility`, danach `qa-tester` (E2E), Merge |
+
+Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot, Merge erst bei grünem CI und Review.
+
+## 13. Annahmen (bitte bei Bedarf korrigieren)
+
+1. **Szenen statt freiem Schaltungseditor.** Jedes Modul bringt vorgefertigte, parametrierbare Schaltungen mit (z. B. Reihenschaltung mit 2–6 Widerständen). Auf dem Breadboard kann man Messleitungen setzen und Drahtbrücken ziehen/stecken, aber keine beliebigen Schaltungen bauen. Ein freier „Sandkasten“ wäre ein Kandidat für v1.2.
+2. Die 9-V-Batterie hat standardmäßig einen Innenwiderstand von 0 Ω (ideal). Ein „realer“ Wert (≈ 1–2 Ω) lässt sich zuschalten.
+3. Das Multimeter hat feste Messbereiche (200 mV … 600 V, 200 µA … 10 A, 200 Ω … 20 MΩ), eine 3½-stellige Anzeige (±1999 Digits) und Messkategorie CAT III 600 V (nur als Beschriftung).
+4. Zielgeräte: aktuelles iPadOS-Safari, Chrome auf ChromeOS und Windows. Kein Internet Explorer, kein altes Safari < 16.
+5. Hosting auf GitHub Pages unter `https://<owner>.github.io/elektrolab/`.
