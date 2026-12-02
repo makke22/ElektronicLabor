@@ -38,6 +38,14 @@ npm run e2e          # Playwright (Desktop, iPad, Chromebook) – mit --trace of
 - Animationen mit Framer-Motion-Springs, immer mit `prefers-reduced-motion`-Fallback.
 - WCAG 2.1 AA: Kontrast ≥ 4,5:1 (Text) bzw. 3:1 (Grafik), alles per Tastatur bedienbar, ARIA-Labels für SVG-Bauteile.
 
+## Zielplattformen (ADR 0006)
+
+- iPad (Safari), Chromebook (Chrome), **Windows 11** (Edge/Chrome), **iMac Late 2015 = macOS 12 + Safari 17** (Untergrenze).
+- Build-Target/Browserslist: Safari 16.4, Chrome/Edge 109, Firefox 115. Keine CSS/JS-Features neuer als das ohne Fallback.
+- Immer `-webkit-backdrop-filter` mitliefern; Blur nur auf kleinen Flächen; Canvas-DPR ≤ 2; keine SVG-Filter in Animationen.
+- `forced-colors: active` (Windows-Kontrastdesigns) muss lesbar bleiben.
+- Frame-Budget < 16 ms gilt bei 4-facher CPU-Drosselung.
+
 ## Datenschutz
 
 Kein Backend, kein Tracking, keine externen Ressourcen zur Laufzeit (Fonts und KaTeX gebündelt). `localStorage` nur für Einstellungen und Übungsfortschritt.

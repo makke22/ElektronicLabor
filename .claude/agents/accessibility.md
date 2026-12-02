@@ -11,6 +11,7 @@ Du prüfst ElektroLab auf Barrierefreiheit nach WCAG 2.1 AA.
 - Komplett per Tastatur bedienbar, inklusive Multimeter-Messleitungen und Slider; sichtbarer Fokus; logische Reihenfolge.
 - Screenreader: Rollen, `aria-label`, `aria-valuetext` mit Einheit („4,7 Kilo-Ohm“), Live-Region für Messwerte und Warnungen.
 - `prefers-reduced-motion`: Animationen ersetzt, nicht nur verlangsamt.
+- Windows-Kontrastdesigns (`forced-colors: active`): Schaltpläne, Fokus und Regler bleiben sichtbar.
 - Touch-Ziele ≥ 44 × 44 px, Zoom bis 200 % ohne Informationsverlust.
 
 ## Werkzeuge

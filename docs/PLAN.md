@@ -71,7 +71,7 @@ interface Circuit { id: string; components: Component[]; }
 
 **Genauigkeitsziel:** Abweichung < 0,1 % gegenüber den analytischen Lösungen (DoD). Die Tests vergleichen jede Engine-Funktion mit `engine/analytic`, und der `physics-reviewer` schreibt zusätzlich eigene Referenztests mit Lehrbuchwerten.
 
-**Performance:** Die Engine läuft im Hauptthread (Schaltungen sind klein, DC-Lösung im Mikrosekundenbereich). Transientenkurven werden einmal pro Parameteränderung vorberechnet (≈ 2 000 Punkte) und dann nur noch animiert. Ziel < 16 ms pro Frame. Falls das nicht reicht, kommt ein Web Worker dazu (ADR).
+**Performance:** Die Engine läuft im Hauptthread (Schaltungen sind klein, DC-Lösung im Mikrosekundenbereich). Transientenkurven werden einmal pro Parameteränderung vorberechnet (≈ 2 000 Punkte) und dann nur noch animiert. Ziel < 16 ms pro Frame, **gemessen mit 4-facher CPU-Drosselung** (≈ iMac 2015 / Chromebook). Falls das nicht reicht, kommt ein Web Worker dazu (ADR).
 
 ## 5. Ordnerstruktur
 
@@ -91,7 +91,7 @@ elektrolab/
 │  │                         capacitor/, inductor/, transformer/, resonance/
 │  ├─ store/
 │  └─ app/                   App.tsx, routes.tsx, Sidebar, TeacherMode
-├─ e2e/                      Playwright (Desktop, iPad, Chromebook)
+├─ e2e/                      Playwright (Chromium, WebKit, iPad, Chromebook, Windows-Viewport)
 ├─ CLAUDE.md · CHANGELOG.md · README.md · LICENSE
 ```
 
@@ -127,8 +127,9 @@ Kein Backend, keine Cookies, keine Analytics, keine externen Fonts/CDNs zur Lauf
 
 - Vitest + `@vitest/coverage-v8`, Schwelle **90 %** für `src/engine` (CI bricht ab).
 - Komponenten-Tests mit Testing Library.
-- Playwright: Desktop Chrome, iPad (Gen 7, Touch), Chromebook-Viewport (1366×768); `@axe-core/playwright` für WCAG-Checks; Screenshot-Tests Light/Dark.
+- Playwright: Chromium-Desktop, Windows-11-Viewport (1920×1080, Skalierung 125 %), WebKit-Desktop (iMac-Annäherung), iPad (WebKit, Touch), Chromebook (1366×768), Frame-Budget mit 4-facher CPU-Drosselung; `@axe-core/playwright` für WCAG-Checks; Screenshot-Tests Light/Dark.
 - Lighthouse-Check für PWA/Accessibility im Deploy-Workflow (Warnung, kein Abbruch).
+- Vor jedem Milestone ein manueller Gerätetest nach `docs/testing/geraetetest.md` – mindestens auf einem echten iMac Late 2015 (Safari 17) und einem Windows-11-PC (Edge), dazu iPad und Chromebook.
 
 ## 11. Roadmap, Milestones und Issues
 
@@ -157,6 +158,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 
 - Design: **Apple HIG pur**, kein BBZ-Hausdesign (ADR 0005).
 - Repository: **makke22/elektrolab, öffentlich**, Pages unter `https://makke22.github.io/elektrolab/`. Die gh-CLI hat in dieser Umgebung kein gültiges Token; Repo, Issues und PRs laufen deshalb über den GitHub-Konnektor.
+- Zielplattformen: **iPad, Chromebook, Windows 11 (Edge/Chrome), iMac Late 2015 (macOS 12 Monterey, Safari 17)**. Der iMac bestimmt die Untergrenze: Build-Target Safari 16.4 / Chrome 109 / Firefox 115, `-webkit-backdrop-filter`, sparsame Blur-Effekte, Canvas-DPR ≤ 2, Leistungstest mit 4-facher CPU-Drosselung. Auf dem iMac ist keine Installation über Safari möglich („Zum Dock“ erst ab macOS 14), Offline im Browser-Tab funktioniert (ADR 0006).
 - Schaltungen: **parametrierbare Szenen**, freier Sandkasten erst in v1.2 (ADR 0003).
 
 ## 14. Annahmen (bitte bei Bedarf korrigieren)
@@ -164,5 +166,5 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 1. ~~Szenen statt freiem Editor~~ → entschieden, siehe § 13. Jedes Modul bringt vorgefertigte, parametrierbare Schaltungen mit (z. B. Reihenschaltung mit 2–6 Widerständen). Auf dem Breadboard kann man Messleitungen setzen und Drahtbrücken ziehen/stecken, aber keine beliebigen Schaltungen bauen. Ein freier „Sandkasten“ wäre ein Kandidat für v1.2.
 2. Die 9-V-Batterie hat standardmäßig einen Innenwiderstand von 0 Ω (ideal). Ein „realer“ Wert (≈ 1–2 Ω) lässt sich zuschalten.
 3. Das Multimeter hat feste Messbereiche (200 mV … 600 V, 200 µA … 10 A, 200 Ω … 20 MΩ), eine 3½-stellige Anzeige (±1999 Digits) und Messkategorie CAT III 600 V (nur als Beschriftung).
-4. Zielgeräte: aktuelles iPadOS-Safari, Chrome auf ChromeOS und Windows. Kein Internet Explorer, kein altes Safari < 16.
+4. ~~Zielgeräte~~ → festgelegt in § 13 und ADR 0006.
 5. Hosting: siehe § 13.

@@ -12,6 +12,7 @@ Du gestaltest das Design System von ElektroLab nach den Apple Human Interface Gu
 - Motion: Spring-Presets in `src/ui/motion.ts`, Fallback bei `prefers-reduced-motion`.
 
 ## Regeln
+Zielplattformen nach ADR 0006: Untergrenze Safari 16.4 (iMac Late 2015 mit macOS 12). `-webkit-backdrop-filter` immer mitliefern, Blur nur auf kleinen Flächen, Fallback bei `prefers-reduced-transparency`, `forced-colors: active` für Windows 11 unterstützen.
 Touch-Ziele ≥ 44 × 44 px, sichtbarer Fokus-Ring, keine hartkodierten Werte außerhalb der Tokens.
 
 ## Definition of Done
