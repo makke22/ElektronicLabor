@@ -1,6 +1,14 @@
 # ElektroLab – Projektregeln
 
-Interaktiver Elektronik-Simulator (PWA) für Elektro-Lehrlinge am BBZ Bruneck (Südtirol). Vollständiger Plan: `docs/PLAN.md`, Entscheidungen: `docs/adr/`.
+Interaktiver Elektronik-Simulator als Offline-PWA für Elektro-Lehrlinge (1./2. Klasse) am BBZ Bruneck (Südtirol). Schüler simulieren, messen und üben Grundlagen der Elektronik – auf Deutsch, mit Normen nach CEI / CEI EN.
+
+- **Wo wir stehen und was als Nächstes kommt:** `docs/PLAN.md` § 15 (Projektstand). Bitte zu Beginn jeder Sitzung lesen.
+- Vollständiger Plan: `docs/PLAN.md`, Entscheidungen: `docs/adr/`, Engine-Vertrag: `docs/engine-api.md`, Reviews: `docs/reviews/`, Gerätetest: `docs/testing/geraetetest.md`.
+- Live: https://makke22.github.io/ElektronicLabor/ · Repo: https://github.com/makke22/ElektronicLabor
+
+## Technik
+
+Vite 8 · React 19 · TypeScript 6 (strict) · Zustand · Framer Motion · KaTeX · SVG (Schaltplan) · uPlot (Diagramme) · vite-plugin-pwa (Workbox) · Lightning CSS. Hash-Router (GitHub Pages kennt keine Rewrites), Base-Pfad `/ElektronicLabor/`. Tests: Vitest + Testing Library (jsdom), Playwright 1.63 + `@axe-core/playwright`.
 
 ## Befehle
 
@@ -8,10 +16,36 @@ Interaktiver Elektronik-Simulator (PWA) für Elektro-Lehrlinge am BBZ Bruneck (S
 npm run dev          # Entwicklungsserver
 npm run build        # Produktions-Build (base: /ElektronicLabor/)
 npm run lint         # ESLint + Prettier --check
-npm run typecheck    # tsc --noEmit
+npm run format       # Prettier --write
+npm run typecheck    # tsc -b (noEmit)
 npm test             # Vitest (Unit + Komponenten)
 npm run coverage     # Vitest mit Coverage, Schwelle 90 % für src/engine
-npm run e2e          # Playwright (Desktop, iPad, Chromebook) – mit --trace off
+npm run e2e          # Playwright – Projekte: chromium-desktop, windows11, chromebook, webkit-desktop, ipad
+```
+
+Vor jedem Commit: `npm run lint && npm run typecheck && npm test && npm run build && npm run e2e`. Alles muss grün sein. Playwright startet selbst `vite preview` auf Port 4173 (vorher bauen). In der Cloud-Sandbox sind nur die Chromium-Projekte lauffähig; WebKit/iPad laufen in der CI.
+
+Frame-Budget messen: Build + `vite preview`, dann Playwright mit CDP `Emulation.setCPUThrottlingRate {rate: 4}`, Regler 2 s lang ziehen, `requestAnimationFrame`-Abstände auswerten. Ziel: p95 ≤ 16,7 ms (Vorgehen in `docs/reviews/phase4-ohm-a11y.md`).
+
+## Ordnerstruktur
+
+```
+src/
+├─ engine/         UI-frei: Netzliste (model), Validierung, MNA-Solver (mna), Multimeter (meter),
+│                  Einheiten/Formatierung (units), analytische Referenzen (analytic), __review__-Tests
+├─ ui/             tokens.css, components/ (Slider, Stepper, SegmentedControl, Toggle, Card, Callout,
+│                  QuantityBadge, Legend, Formula, Button, IconButton, Sheet, GapInput), motion.ts, icons
+├─ circuit-view/   Schaltplan (CEI EN 60617), Szenen, Stromfluss-Animation, Farbcode (CEI EN 60062)
+├─ charts/         Chart (uPlot-Wrapper mit Tabelle, Tastatur, Live-Region, Overlay-Markierungen), UIChart
+├─ content/        Lerninhalte je Modul (modules/*.ts), Glossar DE↔IT, Fehlertexte, Aufgabenprüfung, Seeded RNG
+├─ modules/        ein Ordner je Modul (ohm/, series/, …) + shared/ (ModuleLayout, ExplainView,
+│                  ExerciseView, DiscoverTasks, RichText, speech)
+├─ store/          Zustand: Einstellungen, gewählte Ansicht
+└─ app/            AppShell, Sidebar, Toolbar, SettingsSheet, Router (mit ?seed= und ?t=), dev/DevGallery
+e2e/               Playwright (shell.spec.ts, ohm.spec.ts)
+docs/              PLAN.md, adr/, reviews/, screenshots/, testing/
+.claude/agents/    10 Subagenten-Rollen
+.github/           ci.yml, deploy.yml, bootstrap.yml, PR-Vorlage
 ```
 
 ## Architekturregeln
@@ -21,6 +55,8 @@ npm run e2e          # Playwright (Desktop, iPad, Chromebook) – mit --trace of
 - Eine `Circuit`-Netzliste ist die einzige Wahrheit. Schaltplan und Breadboard sind nur Ansichten davon.
 - Alle physikalischen Größen werden intern in SI-Grundeinheiten (V, A, Ω, F, H, s, Hz) als `number` gespeichert. Präfixe gibt es nur bei der Ein- und Ausgabe (`engine/units`).
 - Jede neue Engine-Funktion braucht einen Test gegen eine analytische Lösung (Toleranz 0,1 %).
+- Module bestehen aus parametrierbaren Szenen, kein freier Editor (Sandkasten erst v1.2, ADR 0003).
+- Jedes Modul hat drei Ansichten: **Entdecken / Erklären / Üben**. Üben: Lückenaufgaben, Toleranz ±2 %, eigener Hinweis bei falscher Einheit, Aufgaben mit Seed in der URL.
 
 ## Fachliche Regeln (nicht verhandelbar)
 
@@ -33,29 +69,31 @@ npm run e2e          # Playwright (Desktop, iPad, Chromebook) – mit --trace of
 
 ## UI-Regeln
 
-- Apple HIG: Clarity, Deference, Depth. Nur Tokens aus `src/ui/tokens.css`, keine hartkodierten Farben oder Abstände.
+- Apple HIG pur (kein BBZ-Hausdesign, ADR 0005): Clarity, Deference, Depth. Nur Tokens aus `src/ui/tokens.css`, keine hartkodierten Farben oder Abstände.
 - 8-pt-Raster, Touch-Ziele ≥ 44 × 44 px, Light/Dark über `prefers-color-scheme`.
-- Animationen mit Framer-Motion-Springs, immer mit `prefers-reduced-motion`-Fallback.
-- WCAG 2.1 AA: Kontrast ≥ 4,5:1 (Text) bzw. 3:1 (Grafik), alles per Tastatur bedienbar, ARIA-Labels für SVG-Bauteile.
+- Animationen mit Framer-Motion-Springs, immer mit `prefers-reduced-motion`-Fallback (statische Darstellung, nicht nur langsamer).
+- WCAG 2.1 AA: Kontrast ≥ 4,5:1 (Text) bzw. 3:1 (Grafik), alles per Tastatur bedienbar, ARIA-Labels für SVG-Bauteile, Diagramme mit Tabellen-Alternative. Live-Regionen sparsam: nicht bei jedem Reglerschritt ansagen.
+- Modul-Layout: `ModuleLayout` – ab 820 px Containerbreite zwei Spalten (Simulation links, Regler rechts).
 
-## Zielplattformen (ADR 0006)
+## Zielplattformen und Performance (ADR 0006)
 
-- iPad (Safari), Chromebook (Chrome), **Windows 11** (Edge/Chrome), iMac Late 2015 (macOS 12 + Safari 17) nur best effort – darf keine Qualität kosten.
+- iPad (Safari), Chromebook (Chrome), **Windows 11** (Edge/Chrome). iMac Late 2015 (macOS 12 + Safari 17) nur best effort – darf keine Qualität kosten.
 - Build-Target/Browserslist: Safari 16.4, Chrome/Edge 109, Firefox 115. Keine CSS/JS-Features neuer als das ohne Fallback.
 - Immer `-webkit-backdrop-filter` mitliefern; Blur nur auf kleinen Flächen; Canvas-DPR ≤ 2; keine SVG-Filter in Animationen.
 - `forced-colors: active` (Windows-Kontrastdesigns) muss lesbar bleiben.
-- Frame-Budget < 16 ms gilt bei 4-facher CPU-Drosselung.
+- **Frame-Budget < 16 ms bei 4-facher CPU-Drosselung.** Häufige Änderungen (Regler ziehen) dürfen kein komplettes Neuzeichnen auslösen: bewegliche Punkte als Overlay (`ChartMarker`), teures KaTeX per `useDeferredValue`.
 
 ## Datenschutz
 
-Kein Backend, kein Tracking, keine externen Ressourcen zur Laufzeit (Fonts und KaTeX gebündelt). `localStorage` nur für Einstellungen und Übungsfortschritt.
+Kein Login, kein Backend, kein Tracking, keine externen Ressourcen zur Laufzeit (Fonts und KaTeX gebündelt). `localStorage` nur für Einstellungen und Übungsfortschritt. Keine personenbezogenen Daten.
 
 ## Git-Workflow
 
-- `main` ist geschützt und immer deploybar. Pro Feature ein Branch: `feat/<modul>`, `fix/<thema>`, `chore/<thema>`.
-- Conventional Commits (`feat(engine): …`, `fix(ui): …`, `docs: …`, `test: …`).
-- PR mit Beschreibung, Screenshot (Light + Dark) und Verweis auf das Issue. Merge nur bei grünem CI und Review durch den passenden Agenten (Physik → `physics-reviewer`, UI → `accessibility`).
-- `CHANGELOG.md` im Format „Keep a Changelog“ pflegen.
+- `main` ist geschützt und immer deploybar. **Pro Modul ein Branch** (`feat/<modul>`), sonst `fix/<thema>`, `chore/<thema>`.
+- Conventional Commits (`feat(engine): …`, `fix(ui): …`, `perf(charts): …`, `docs: …`, `test: …`). Commit-Nachrichten enden mit den Attributionszeilen aus der Sitzung.
+- Ablauf je Modul: Branch → bauen → alle Prüfungen lokal grün → Review durch die passenden Agenten (Physik → `physics-reviewer`, UI → `accessibility`) → push → **PR öffnen → CI abwarten → mergen**.
+- **Einschränkung dieser Umgebung:** Der GitHub-Konnektor kann keine PRs anlegen oder mergen (403), die gh-CLI hat kein Token. `git push` funktioniert. Deshalb öffnet und merged der Nutzer den PR selbst über `https://github.com/makke22/ElektronicLabor/compare/main...feat/<modul>?expand=1`; Claude liefert Titel und Text und verfolgt die CI über die öffentliche API (`curl https://api.github.com/repos/makke22/ElektronicLabor/actions/runs?branch=…`). Die CI läuft bei `pull_request` und bei Push auf `main`; Deploy auf Pages folgt automatisch nach grüner CI auf `main`.
+- PR mit Beschreibung, Screenshots (Light + Dark, `docs/screenshots/`) und Verweis auf das Issue. `CHANGELOG.md` im Format „Keep a Changelog“ pflegen.
 
 ## Subagenten
 

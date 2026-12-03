@@ -1,4 +1,6 @@
-# ElektroLab – Projektplan (Phase 1)
+# ElektroLab – Projektplan
+
+> Erstellt in Phase 1, laufend fortgeschrieben. **Aktueller Stand: § 15.**
 
 Stand: 2026-12-02 · Status: **Entwurf, Richtungsentscheidungen getroffen, wartet auf Freigabe**
 
@@ -160,9 +162,14 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 ## 13. Getroffene Richtungsentscheidungen
 
 - Design: **Apple HIG pur**, kein BBZ-Hausdesign (ADR 0005).
-- Repository: **makke22/ElektronicLabor, öffentlich**, Pages unter `https://makke22.github.io/ElektronicLabor/`. Die gh-CLI hat in dieser Umgebung kein gültiges Token; Repo, Issues und PRs laufen deshalb über den GitHub-Konnektor.
+- Repository: **makke22/ElektronicLabor, öffentlich**, Pages unter `https://makke22.github.io/ElektronicLabor/` (Quelle: GitHub Actions). Die gh-CLI hat in dieser Umgebung kein gültiges Token, der GitHub-Konnektor kann lesen, aber keine PRs anlegen oder mergen. `git push` funktioniert. **PRs öffnet und merged der Nutzer**, Claude liefert Titel/Text und beobachtet die CI über die öffentliche API.
 - Zielplattformen: **iPad, Chromebook, Windows 11 (Edge/Chrome), iMac Late 2015 (macOS 12 Monterey, Safari 17)**. Der iMac ist nur „best effort“ (privates Gerät); verbindlich sind die Schulgeräte. Technische Untergrenze trotzdem: Build-Target Safari 16.4 / Chrome 109 / Firefox 115, `-webkit-backdrop-filter`, sparsame Blur-Effekte, Canvas-DPR ≤ 2, Leistungstest mit 4-facher CPU-Drosselung. Auf dem iMac ist keine Installation über Safari möglich („Zum Dock“ erst ab macOS 14), Offline im Browser-Tab funktioniert (ADR 0006).
 - Schaltungen: **parametrierbare Szenen**, freier Sandkasten erst in v1.2 (ADR 0003).
+- Normen: ausschließlich **CEI / CEI EN / IEC**, keine DIN/VDE-Bezüge – auch nicht in Kommentaren.
+- Barrierefreiheit: **WCAG 2.1 AA** ist Abnahmekriterium jedes Moduls (axe ohne Befund, Tastatur, Screenreader-Texte, `forced-colors`, reduzierte Bewegung).
+- Performance: **< 16 ms pro Frame bei 4-facher CPU-Drosselung** ist Abnahmekriterium (gemessen beim Regler-Ziehen, p95).
+- Sprache: Deutsch in du-Form, Glossar DE ↔ IT.
+- Datenschutz: kein Login, kein Tracking, keine personenbezogenen Daten.
 
 ## 14. Annahmen (bitte bei Bedarf korrigieren)
 
@@ -171,3 +178,38 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 3. Das Multimeter hat feste Messbereiche (200 mV … 600 V, 200 µA … 10 A, 200 Ω … 20 MΩ), eine 3½-stellige Anzeige (±1999 Digits) und Messkategorie CAT III 600 V (nur als Beschriftung).
 4. ~~Zielgeräte~~ → festgelegt in § 13 und ADR 0006.
 5. Hosting: siehe § 13.
+
+## 15. Projektstand (zuletzt aktualisiert: 3. Dezember 2026)
+
+### Fertig
+
+| Phase                             | Inhalt                                                                                                                                                                                                                             | Stand                                                                |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 1 Plan                            | PLAN.md, ADR 0001–0006, CLAUDE.md, 10 Subagenten                                                                                                                                                                                   | erledigt                                                             |
+| 2 Fundament                       | Repo, CI (Lint, Typecheck, Kontrast, Coverage, Build, E2E), Deploy auf Pages, PWA, Design Tokens, Basiskomponenten, App-Shell                                                                                                      | gemergt (PR 1), live                                                 |
+| 3 Engine                          | MNA-DC-Solver, Sicherungen, Kurzschluss/Floating-Node, Multimeter-Modell, Einheiten, E12/E24; Physik-Review freigegeben, Coverage 99 %                                                                                             | gemergt (PR 18)                                                      |
+| 4 MVP – Bausteine                 | Schaltplan CEI EN 60617 mit Zählpfeilen und Stromfluss, Farbcode CEI EN 60062, Diagramme (uPlot) mit Tabelle/Tastatur/Overlay-Markierungen, Aufgabenprüfung ±2 %, Glossar DE↔IT, gemeinsame Modul-Ansichten                        | auf `feat/ohm`                                                       |
+| 4 MVP – Modul **Ohmsches Gesetz** | Entdecken (Stromkreis, Regler U/R mit E12-Werten, Formeldreieck, U-I-Kennlinie mit Messpunkten und Vergleichsgerade, Überlast-Warnung > 0,25 W, Forscheraufträge), Erklären, Üben (3 Stufen, Neue Werte, Tipp, Lösung, Seed-Links) | fertig auf `feat/ohm`, **PR offen/zu öffnen → CI abwarten → mergen** |
+
+Prüfstand `feat/ohm`: 600 Unit-Tests, 42 E2E-Tests grün; Physik-Review bestanden (`docs/reviews/phase4-mvp-inhalte.md`); Accessibility-Review bestanden mit Hinweisen (`docs/reviews/phase4-ohm-a11y.md`); Frame-Budget eingehalten (p95 16,8 ms bei 4× Drosselung, vorher 33,4 ms).
+
+Bereits vorbereitet: Lerninhalte für Reihen-, Parallelschaltung und Multimeter liegen in `src/content/modules/` (series.ts, parallel.ts, meter.ts). Die Modulordner `src/modules/series` usw. sind noch Platzhalter.
+
+### Als Nächstes (je Modul ein Branch und ein PR)
+
+1. **Reihenschaltung** (`feat/series`) – inkl. Referenzaufgabe aus dem Fritzing-Beispiel (I, I₂, I₃, I₄), Spannungsteiler, Teilspannungen mit Zählpfeilen.
+2. **Parallelschaltung** (`feat/parallel`).
+3. **Multimeter** (`feat/meter`) – Kernfunktion: Messspitzen per Drag & Drop, Fehlbedienungen (Amperemeter parallel → Sicherung, Ohmmeter unter Spannung, falscher Bereich/OL).
+4. **Breadboard** (`feat/breadboard`) – Fritzing-ähnlich, Farbcode, E-Reihen, synchron mit dem Schaltplan.
+5. Danach Phase 5 (LED, Kondensator, Spule, gemischte Schaltungen) und Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
+
+### Offene Punkte
+
+- **GapInput:** Antippen der Einheit (z. B. „mA“) setzt den Fokus nicht ins Eingabefeld; das Eingabefeld ist 42 px hoch im 44-px-Rahmen. Beheben vor bzw. mit dem nächsten Modul (`src/ui/components/GapInput`).
+- **Gerätetest** nach `docs/testing/geraetetest.md` steht aus: VoiceOver auf dem iPad, NVDA unter Windows 11, echtes Windows-Kontrastdesign, Frame-Messung auf einem echten Chromebook.
+- Optional: I einmal ansagen, kurz nachdem der Regler losgelassen wurde.
+- **Glossar – Bestätigung durch den Lehrer ausstehend:** resistenza di limitazione, potenza nominale (potenza dissipabile), funzionamento a vuoto, serie normalizzata.
+
+### Arbeitsweise
+
+Branch pro Modul → Subagenten bauen (`circuit-visualizer` ‖ `charts` ‖ `didactics`) → alle Prüfungen lokal grün → Reviews (`physics-reviewer`, `accessibility` inkl. Frame-Messung) → Screenshots Light/Dark/iPad in `docs/screenshots/` → CHANGELOG → push → Nutzer öffnet PR → CI abwarten → Nutzer merged → Pages-Deploy läuft automatisch. Diesen Abschnitt nach jedem Merge aktualisieren.
