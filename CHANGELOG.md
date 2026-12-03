@@ -11,3 +11,5 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - CI (Lint, Typecheck, Kontrastprüfung, Unit-Tests mit Coverage, Build, E2E auf Chromium/WebKit/iPad/Chromebook/Windows) und Deployment auf GitHub Pages.
 - PWA-Grundlage (Manifest, Service Worker, Icons).
 - Design System nach Apple HIG und App-Shell mit Sidebar.
+- Simulations-Engine (DC): MNA-Solver, Sicherungen, Kurzschluss- und Floating-Node-Erkennung, Multimeter-Modell (3½ Stellen, V/mA/10 A/Ω, OL, Fehlbedienungen), Einheiten mit deutscher und gesprochener Ausgabe, E12/E24 nach CEI EN 60063.
+- 100 unabhängige Referenztests des Physik-Reviews; Coverage der Engine 99 %.

@@ -1,0 +1,77 @@
+# Engine-API (Phase 3: DC)
+
+Vertrag zwischen `physics-engine` (Umsetzung) und `physics-reviewer` (unabhängige Tests). Typen: `src/engine/model/types.ts`. Öffentlicher Einstieg: `src/engine/index.ts`.
+
+## Funktionen
+
+```ts
+// Netzliste prüfen (ohne zu rechnen)
+validateCircuit(c: Circuit): { ok: boolean; errors: ValidationError[] }
+// ValidationError: { code: 'no-ground' | 'duplicate-id' | 'invalid-value' | 'self-loop'; componentId?: string; message: string }
+
+// DC-Arbeitspunkt (MNA). Mutiert die Eingabe nie. Durchgebrannte Sicherungen werden in der Lösung
+// gemeldet (fuse-blown) und in einem zweiten Durchlauf als offen gerechnet.
+solveDC(c: Circuit): Solution
+
+// Multimeter-Anzeige für ein Meter-Bauteil der Schaltung (rechnet intern mit dem Messgerät in der Schaltung)
+readMeter(c: Circuit, meterId: string): MeterReading
+
+// Einheiten
+formatQuantity(value: number, unit: string, opts?: { digits?: number; spoken?: boolean }): string
+//   formatQuantity(4700, 'Ω') === '4,7 kΩ'   (schmales geschütztes Leerzeichen U+202F vor der Einheit)
+//   formatQuantity(0.025, 'A') === '25 mA'
+//   formatQuantity(4700, 'Ω', { spoken: true }) === '4,7 Kiloohm'
+//   formatQuantity(0.025, 'A', { spoken: true }) === '25 Milliampere'
+parseQuantity(text: string, unit?: string): number | null
+//   '4,7k' → 4700, '4.7 kΩ' → 4700, '25 mA' → 0.025, '0,025' → 0.025, '2M2' → 2.2e6, '4k7' → 4700, 'abc' → null
+//   Präfixe: p n µ/u m k M G (Groß-/Kleinschreibung bei m/M beachten!)
+siPrefix(value: number): { factor: number; symbol: string; name: string }
+
+// Normreihen (CEI EN 60063)
+E12: readonly number[]   // 1,0 1,2 1,5 1,8 2,2 2,7 3,3 3,9 4,7 5,6 6,8 8,2
+E24: readonly number[]
+nearestE(value: number, series: 'E12' | 'E24'): number
+```
+
+## Vorzeichenkonventionen
+
+- `branchCurrents` für Resistor, Switch, Wire, Fuse: positiv, wenn der Strom im Bauteil von `a` nach `b` fließt.
+- `vsource`: positiv, wenn die Quelle Strom liefert, also der Strom in der Quelle von `neg` nach `pos` fließt (außen aus `pos` heraus). Bei einem Widerstand R an einer Quelle U ist der Quellenstrom +U/R.
+- `isource`: der eingeprägte Wert `I`.
+- `meter`: Strom von `plus` nach `com` durch das Messgerät.
+- `power`: P = U·I im Verbraucherzählpfeilsystem; Widerstände ≥ 0, eine liefernde Quelle < 0. Summe aller Leistungen = 0 (Energieerhaltung, Toleranz 1e-9 relativ).
+  - `vsource` mit Ri: `power[quelle]` ist die Leistung an den Klemmen, also −U_K·I = −(U₀·I − I²·Ri). Der Verlust I²·Ri im Innenwiderstand steckt damit bereits in der Quellenleistung, Σ P = 0 bleibt erfüllt.
+  - `isource`: P = (φ(from) − φ(to))·I.
+  - `meter`: Leistung im Messgerät (Shunt bzw. Innenwiderstand) ≥ 0; im Ohm-Modus die Leistung der Prüfstromquelle.
+
+## Multimeter-Modell
+
+| Modus      | Innenschaltung zwischen plus und com                                                                                                                                | Bereiche (Bereichsendwert)          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `off`      | offen                                                                                                                                                               | –                                   |
+| `V_DC`     | 10 MΩ                                                                                                                                                               | 0.2, 2, 20, 200, 600 V              |
+| `A_DC_mA`  | Shunt je Bereich (200 µA: 1 kΩ, 2 mA: 100 Ω, 20 mA: 10 Ω, 200 mA: 1 Ω) + Sicherung 0,2 A (in Reihe)                                                                 | 0.0002, 0.002, 0.02, 0.2 A          |
+| `A_DC_10A` | Shunt 0,01 Ω + Sicherung 10 A                                                                                                                                       | 10 A                                |
+| `OHM`      | Prüfstromquelle je Bereich: 200 Ω und 2 kΩ: 1 mA, 20 kΩ: 100 µA, 200 kΩ: 10 µA, 2 MΩ: 1 µA, 20 MΩ: 100 nA (Messspannung bei Vollausschlag ≈ 0,2–2 V); Anzeige = U/I | 200, 2000, 20e3, 200e3, 2e6, 20e6 Ω |
+
+- Anzeige 3½ Stellen: höchstens ±1999 Digits. |Messwert| > Bereichsendwert·(1999/2000) → `display: 'OL'`, `overload: true`, Event `meter-overload`.
+- Dezimalstellen ergeben sich aus dem Bereich (2 V → "1.234", 20 V → "12.34", 200 mA → "123.4" mit Einheit mA).
+- Ohm-Prüfquelle: Leerlaufspannung begrenzt auf max(3 V; 1,5 · Prüfstrom · Bereichsendwert). Greift die Begrenzung (Widerstand zu groß oder offen), zeigt das Gerät OL.
+- Offenes Bauteilende (z. B. Widerstand nur an einer Seite angeschlossen) ist **kein** `floating-node`: Der Knoten hat über das Bauteil einen Pfad zur Masse und nimmt dessen Potential an (kein Strom). `floating-node` nur ohne jeden Pfad zur Masse.
+- Ohmmessung: Liegt zwischen den Prüfspitzen bei ausgeschaltetem Messgerät eine Spannung |U| > 0,1 V an (Quelle in der Schaltung aktiv), Event `ohm-under-voltage` und `display: 'Err'`.
+- Amperemeter parallel zu einer Quelle oder einem Bauteil mit Spannung: Der geringe Shunt-Widerstand führt zu großem Strom → Sicherung brennt (`fuse-blown` mit `fuseId` = `${meterId}:fuse` für die interne Sicherung) und zusätzlich `ammeter-parallel`, wenn der Strom ohne Sicherung > Irated wäre. Danach zeigt das Gerät `0.0` bzw. bleibt bei 0.
+- Nicht angeschlossene Leitung (`plus` oder `com` null): Anzeige `0.00` (V/A) bzw. `OL` (Ω).
+
+## Normbezüge und Darstellung
+
+- Messgeräte: CEI EN 61010-1 und CEI EN 61010-2-033 (Handmultimeter, Messkategorien CAT); Gerätesicherungen: CEI EN 60127.
+- In der UI heißt der Nennstrom der Sicherung I_N (Feld `Irated` nur intern).
+- Das Display zeigt wie reale Geräte einen Dezimalpunkt; `formatQuantity` nutzt das deutsche Dezimalkomma. Die UI erklärt das einmal.
+- µ wird als U+00B5 (MICRO SIGN) ausgegeben; `parseQuantity` akzeptiert U+00B5, U+03BC und `u`.
+- Die Sicherung löst didaktisch vereinfacht sofort bei |I| > I_N aus (keine Zeit-Strom-Kennlinie).
+
+## Kurzschluss / Sonderfälle
+
+- Ideale Spannungsquelle (Ri = 0) kurzgeschlossen: kein Absturz. Ergebnis `ok: false` oder Event `short-circuit` mit sehr großem Strom; Implementierung modelliert Wire/Switch/Fuse als 1 µΩ, damit die Matrix regulär bleibt.
+- Knoten ohne Pfad zur Masse: Event `floating-node`, Potential NaN, übrige Schaltung wird trotzdem gelöst.
+- Leere Schaltung oder keine Quelle: alle Potentiale 0, ok.
