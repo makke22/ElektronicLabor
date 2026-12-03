@@ -1,0 +1,433 @@
+/**
+ * Schaltplan einer Szene als responsives SVG (Symbole nach CEI EN 60617).
+ * Optional mit Zählpfeilen für U und I aus einer DC-Lösung, Auswahl per Zeiger und Tastatur
+ * und Stromfluss-Animation (bei reduzierter Bewegung statische Pfeile).
+ */
+import { useId, useMemo, type KeyboardEvent, type ReactNode } from 'react';
+import { formatQuantity, type Component, type ComponentId, type Solution } from '../engine';
+import { useReducedMotionSafe } from '../ui/motion';
+import { FlowLayer, type FlowSegment } from './flow/FlowLayer';
+import { flowSpeeds, ZERO_CURRENT } from './flow/speed';
+import { arrowHeadPath, longestSegment } from './flow/geometry';
+import { StaticArrows, type StaticArrow } from './flow/StaticArrows';
+import {
+  defaultLabel,
+  GRID,
+  terminalNodes,
+  terminalPoints,
+  wirePoints,
+  type LabelSide,
+  type PartPlacement,
+  type Point,
+  type Scene,
+  type SchematicWire,
+} from './scene';
+import {
+  BatterySymbol,
+  FuseSymbol,
+  JunctionDot,
+  MeterSymbol,
+  ResistorSymbol,
+  SwitchSymbol,
+  componentAriaLabel,
+  meterLetter,
+} from './symbols';
+import styles from './SchematicView.module.css';
+
+export interface SchematicAnnotate {
+  voltages?: boolean;
+  currents?: boolean;
+}
+
+export interface SchematicViewProps {
+  scene: Scene;
+  /** Ergebnis von solveDC; aktiviert Zählpfeile und Stromfluss */
+  solution?: Solution;
+  /** welche Zählpfeile gezeigt werden (Standard mit Lösung: beide) */
+  annotate?: SchematicAnnotate;
+  selectedId?: ComponentId | null;
+  /** macht die Bauteile wählbar (Klick/Touch, Tab + Enter/Leertaste) */
+  onSelect?: (id: ComponentId) => void;
+  /** Stromfluss-Animation (braucht `solution`) */
+  flow?: boolean;
+  /** zugänglicher Name der Grafik (Standard: Titel der Szene) */
+  label?: string;
+  className?: string;
+}
+
+/** kleinster Maßstab: 80 Einheiten große Trefferflächen bleiben ≥ 48 px (Ziel ≥ 44 px) */
+const MIN_SCALE = 0.6;
+const PAD_X = 11 * GRID;
+const PAD_Y = 7 * GRID;
+const HIT = 10 * GRID; // 80
+const HL_LONG = 9 * GRID; // 72
+const HL_SHORT = 4 * GRID; // 32
+
+const isVertical = (p: PartPlacement) => p.rotation === 90 || p.rotation === 270;
+const opposite: Record<LabelSide, LabelSide> = {
+  above: 'below',
+  below: 'above',
+  left: 'right',
+  right: 'left',
+};
+
+function pathD(points: readonly Point[]): string {
+  return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join('');
+}
+
+function partValue(c: Component): string | null {
+  if (c.kind === 'resistor') return formatQuantity(c.R, 'Ω');
+  if (c.kind === 'vsource') return formatQuantity(c.U, 'V');
+  if (c.kind === 'isource') return formatQuantity(c.I, 'A');
+  return null;
+}
+
+function renderSymbol(c: Component, p: PartPlacement): ReactNode {
+  const common = { x: p.at.x, y: p.at.y, rotation: p.rotation };
+  switch (c.kind) {
+    case 'resistor':
+      return <ResistorSymbol {...common} />;
+    case 'vsource':
+      return <BatterySymbol {...common} />;
+    case 'switch':
+      return <SwitchSymbol {...common} closed={c.closed} />;
+    case 'fuse':
+      return <FuseSymbol {...common} blown={c.blown} />;
+    case 'meter':
+      return <MeterSymbol {...common} letter={meterLetter(c.mode)} />;
+    case 'wire':
+    case 'isource': {
+      const [a, b] = terminalPoints(p);
+      return <path className={styles.plainWire} d={pathD([a, b])} />;
+    }
+  }
+}
+
+/** Textblock neben einem Bauteil: Zeilen gestapelt, Ausrichtung nach Seite */
+function SideText({
+  at,
+  side,
+  vertical,
+  lines,
+  offset,
+  className,
+}: {
+  at: Point;
+  side: LabelSide;
+  vertical: boolean;
+  lines: string[];
+  /** Abstand von der Bauteilachse */
+  offset: number;
+  className?: string | undefined;
+}) {
+  const lh = 18;
+  if (lines.length === 0) return null;
+  if (!vertical || side === 'above' || side === 'below') {
+    // waagrechtes Bauteil: Zeilen über bzw. unter der Achse, zentriert
+    const n = lines.length;
+    const firstBaseline = side === 'above' ? at.y - offset - (n - 1) * lh : at.y + offset + 12;
+    return (
+      <text className={className} textAnchor="middle" aria-hidden>
+        {lines.map((l, i) => (
+          <tspan key={i} x={at.x} y={firstBaseline + i * lh}>
+            {l}
+          </tspan>
+        ))}
+      </text>
+    );
+  }
+  const x = side === 'left' ? at.x - offset : at.x + offset;
+  const y0 = at.y - ((lines.length - 1) * lh) / 2 + 5;
+  return (
+    <text className={className} textAnchor={side === 'left' ? 'end' : 'start'} aria-hidden>
+      {lines.map((l, i) => (
+        <tspan key={i} x={x} y={y0 + i * lh}>
+          {l}
+        </tspan>
+      ))}
+    </text>
+  );
+}
+
+function wireCurrent(w: SchematicWire, solution: Solution | undefined): number | null {
+  if (!solution || !w.carries || w.carries.length === 0) return null;
+  let sum = 0;
+  for (const t of w.carries) {
+    const i = solution.branchCurrents.get(t.id);
+    if (i === undefined || !Number.isFinite(i)) return null;
+    sum += t.sign * i;
+  }
+  return sum;
+}
+
+const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
+
+export function SchematicView({
+  scene,
+  solution,
+  annotate,
+  selectedId,
+  onSelect,
+  flow = false,
+  label,
+  className,
+}: SchematicViewProps) {
+  const { reduced } = useReducedMotionSafe();
+  const titleId = useId();
+  const { circuit, schematic } = scene;
+  const showU = !!solution && (annotate?.voltages ?? true);
+  const showI = !!solution && (annotate?.currents ?? true);
+  const interactive = !!onSelect;
+
+  const geometry = useMemo(() => {
+    const wires = schematic.wires.map((w, i) => ({ w, i, pts: wirePoints(schematic, w) }));
+    const all: Point[] = [];
+    const count = new Map<string, { p: Point; n: number }>();
+    const bump = (p: Point) => {
+      const k = `${p.x},${p.y}`;
+      const e = count.get(k);
+      if (e) e.n++;
+      else count.set(k, { p, n: 1 });
+    };
+    for (const { pts } of wires) {
+      all.push(...pts);
+      if (pts.length > 1) {
+        bump(pts[0]!);
+        bump(pts[pts.length - 1]!);
+      }
+    }
+    for (const c of circuit.components) {
+      const p = schematic.parts[c.id];
+      if (!p) continue;
+      const t = terminalPoints(p);
+      all.push(...t);
+      t.forEach(bump);
+    }
+    const junctions = [...count.values()].filter((e) => e.n >= 3).map((e) => e.p);
+    const xs = all.map((p) => p.x);
+    const ys = all.map((p) => p.y);
+    const minX = Math.min(...xs) - PAD_X;
+    const minY = Math.min(...ys) - PAD_Y;
+    const width = Math.max(...xs) + PAD_X - minX;
+    const height = Math.max(...ys) + PAD_Y - minY;
+    return { wires, junctions, viewBox: { minX, minY, width, height } };
+  }, [schematic, circuit]);
+
+  /* ── Stromfluss ── */
+  const flowData = useMemo(() => {
+    if (!flow || !solution) return null;
+    const items: { key: string; pts: Point[]; current: number; labelled?: boolean }[] = [];
+    for (const { w, i, pts } of geometry.wires) {
+      const I = wireCurrent(w, solution);
+      if (I !== null && pts.length > 1) {
+        items.push({ key: `w${i}`, pts, current: I, labelled: showI && !!w.currentSymbol });
+      }
+    }
+    for (const c of circuit.components) {
+      // durch passive Zweipole (nicht durch die Quelle: dort liegen die Platten im Weg)
+      if (c.kind === 'vsource' || c.kind === 'meter') continue;
+      const p = schematic.parts[c.id];
+      const I = solution.branchCurrents.get(c.id);
+      if (!p || I === undefined) continue;
+      items.push({ key: `p-${c.id}`, pts: [...terminalPoints(p)], current: I });
+    }
+    const speeds = flowSpeeds(items.map((it) => it.current));
+    const segments: FlowSegment[] = items.map((it, k) => ({
+      key: it.key,
+      d: pathD(it.pts),
+      speed: speeds[k]!,
+    }));
+    const arrows: StaticArrow[] = [];
+    items.forEach((it) => {
+      // Leiterzüge mit Strom-Zählpfeil haben schon eine Pfeilspitze
+      if (Math.abs(it.current) <= ZERO_CURRENT || it.key.startsWith('p-') || it.labelled) return;
+      const seg = longestSegment(it.pts);
+      if (!seg || seg.length < 4 * GRID) return;
+      const s = Math.sign(it.current);
+      arrows.push({ key: it.key, at: seg.at, dir: { x: seg.dir.x * s, y: seg.dir.y * s } });
+    });
+    return { segments, arrows };
+  }, [flow, solution, geometry, circuit, schematic, showI]);
+
+  const handleKey = (id: ComponentId) => (e: KeyboardEvent<SVGGElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect?.(id);
+    }
+  };
+
+  const vb = geometry.viewBox;
+  const title = label ?? scene.title ?? 'Schaltplan';
+
+  return (
+    <div className={className ? `${styles.root} ${className}` : styles.root}>
+      <svg
+        className={styles.svg}
+        viewBox={`${vb.minX} ${vb.minY} ${vb.width} ${vb.height}`}
+        style={{ minWidth: `${Math.round(vb.width * MIN_SCALE)}px` }}
+        role="group"
+        aria-labelledby={titleId}
+      >
+        <title id={titleId}>{title}</title>
+
+        {/* Leiterzüge */}
+        <g className={styles.wires} aria-hidden>
+          {geometry.wires.map(({ i, pts }) => (pts.length > 1 ? <path key={i} d={pathD(pts)} /> : null))}
+        </g>
+
+        {flowData &&
+          (reduced ? (
+            <StaticArrows arrows={flowData.arrows} className={styles.flowArrows} />
+          ) : (
+            <FlowLayer segments={flowData.segments} className={styles.flow} />
+          ))}
+
+        {geometry.junctions.map((p) => (
+          <JunctionDot key={`${p.x},${p.y}`} x={p.x} y={p.y} />
+        ))}
+
+        {/* Bauteile */}
+        {circuit.components.map((c) => {
+          const p = schematic.parts[c.id];
+          if (!p) return null;
+          const vertical = isVertical(p);
+          const side: LabelSide = p.labelSide ?? (vertical ? 'right' : 'above');
+          const name = p.label ?? defaultLabel(c.id);
+          const value = partValue(c);
+          const lines = [name, value].filter((s): s is string => !!s);
+          const selected = selectedId === c.id;
+          const aria = componentAriaLabel(c);
+          return (
+            <g
+              key={c.id}
+              className={styles.part}
+              data-id={c.id}
+              data-selected={selected || undefined}
+              role={interactive ? 'button' : 'img'}
+              aria-label={aria}
+              aria-pressed={interactive ? selected : undefined}
+              tabIndex={interactive ? 0 : undefined}
+              onClick={interactive ? () => onSelect?.(c.id) : undefined}
+              onKeyDown={interactive ? handleKey(c.id) : undefined}
+            >
+              <rect
+                className={styles.hit}
+                x={p.at.x - HIT / 2}
+                y={p.at.y - HIT / 2}
+                width={HIT}
+                height={HIT}
+                rx={GRID}
+              />
+              {/* sichtbare Markierung für Auswahl und Fokus, enger als die Trefferfläche */}
+              <rect
+                className={styles.mark}
+                x={p.at.x - (vertical ? HL_SHORT : HL_LONG) / 2}
+                y={p.at.y - (vertical ? HL_LONG : HL_SHORT) / 2}
+                width={vertical ? HL_SHORT : HL_LONG}
+                height={vertical ? HL_LONG : HL_SHORT}
+                rx={GRID / 2}
+              />
+              {renderSymbol(c, p)}
+              <SideText
+                at={p.at}
+                side={side}
+                vertical={vertical}
+                lines={lines}
+                offset={c.kind === 'vsource' ? 28 : 16}
+                className={styles.partLabel}
+              />
+            </g>
+          );
+        })}
+
+        {/* Spannungs-Zählpfeile */}
+        {showU &&
+          circuit.components.map((c) => {
+            const p = schematic.parts[c.id];
+            if (!p?.voltageSymbol) return null;
+            const [na, nb] = terminalNodes(c);
+            const ua = na === null ? NaN : solution!.nodeVoltages.get(na);
+            const ub = nb === null ? NaN : solution!.nodeVoltages.get(nb);
+            if (ua === undefined || ub === undefined || !Number.isFinite(ua - ub)) return null;
+            const U = ua - ub;
+            const vertical = isVertical(p);
+            const side = opposite[p.labelSide ?? (vertical ? 'right' : 'above')];
+            const [ta, tb] = terminalPoints(p);
+            // Achse von Anschluss 1 nach 2; Pfeil von hohem zu niedrigem Potential
+            let dir = { x: Math.sign(tb.x - ta.x), y: Math.sign(tb.y - ta.y) };
+            if (U < 0) dir = { x: -dir.x, y: -dir.y };
+            const off = 20;
+            const n =
+              side === 'left'
+                ? { x: -off, y: 0 }
+                : side === 'right'
+                  ? { x: off, y: 0 }
+                  : side === 'above'
+                    ? { x: 0, y: -off }
+                    : { x: 0, y: off };
+            const c0 = { x: p.at.x + n.x, y: p.at.y + n.y };
+            const half = 20;
+            const start = { x: c0.x - dir.x * half, y: c0.y - dir.y * half };
+            const end = { x: c0.x + dir.x * (half - 6), y: c0.y + dir.y * (half - 6) };
+            const head = { x: c0.x + dir.x * (half - 6), y: c0.y + dir.y * (half - 6) };
+            const text = formatQuantity(Math.abs(U), 'V');
+            const lines = vertical ? [p.voltageSymbol, text] : [`${p.voltageSymbol} = ${text}`];
+            return (
+              <g
+                key={`u-${c.id}`}
+                className={styles.voltage}
+                role="img"
+                aria-label={`Spannung ${p.voltageSymbol} an ${c.id}: ${spoken(Math.abs(U), 'V')}`}
+              >
+                <path className={styles.arrowLine} d={pathD([start, end])} />
+                <path className={styles.arrowHead} d={arrowHeadPath(head, dir, 6)} />
+                <SideText
+                  at={p.at}
+                  side={side}
+                  vertical={vertical}
+                  lines={lines}
+                  offset={vertical ? off + 10 : off + 8}
+                  className={styles.annotation}
+                />
+              </g>
+            );
+          })}
+
+        {/* Strom-Zählpfeile */}
+        {showI &&
+          geometry.wires.map(({ w, i, pts }) => {
+            if (!w.currentSymbol) return null;
+            const I = wireCurrent(w, solution);
+            const seg = longestSegment(pts);
+            if (I === null || !seg) return null;
+            const s = I < 0 ? -1 : 1;
+            const dir = { x: seg.dir.x * s, y: seg.dir.y * s };
+            const vertical = seg.dir.x === 0;
+            const side: LabelSide = w.currentLabelSide ?? (vertical ? 'right' : 'above');
+            const text = formatQuantity(Math.abs(I), 'A');
+            const lines = vertical ? [w.currentSymbol, text] : [`${w.currentSymbol} = ${text}`];
+            return (
+              <g
+                key={`i-${i}`}
+                className={styles.current}
+                role="img"
+                aria-label={`Strom ${w.currentSymbol}: ${spoken(Math.abs(I), 'A')}`}
+              >
+                {Math.abs(I) > ZERO_CURRENT && (
+                  <path className={styles.arrowHead} d={arrowHeadPath(seg.at, dir, 7)} />
+                )}
+                <SideText
+                  at={seg.at}
+                  side={side}
+                  vertical={vertical}
+                  lines={lines}
+                  offset={12}
+                  className={styles.annotation}
+                />
+              </g>
+            );
+          })}
+      </svg>
+    </div>
+  );
+}

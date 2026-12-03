@@ -1,0 +1,38 @@
+import { formatQuantity, type Component, type MeterMode } from '../../engine';
+
+const METER_MODE: Readonly<Record<MeterMode, string>> = {
+  off: 'ausgeschaltet',
+  V_DC: 'Spannungsmessung',
+  A_DC_mA: 'Strommessung',
+  A_DC_10A: 'Strommessung 10 Ampere',
+  OHM: 'Widerstandsmessung',
+};
+
+const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
+
+/** zugänglicher Name eines Bauteils, z. B. „Widerstand R1, 470 Ohm“ */
+export function componentAriaLabel(c: Component): string {
+  switch (c.kind) {
+    case 'resistor':
+      return `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
+    case 'vsource':
+      return `Spannungsquelle ${c.id}, ${spoken(c.U, 'V')}`;
+    case 'isource':
+      return `Stromquelle ${c.id}, ${spoken(c.I, 'A')}`;
+    case 'switch':
+      return `Schalter ${c.id}, ${c.closed ? 'geschlossen' : 'offen'}`;
+    case 'fuse':
+      return `Sicherung ${c.id}, Nennstrom ${spoken(c.Irated, 'A')}${c.blown ? ', durchgebrannt' : ''}`;
+    case 'wire':
+      return `Drahtbrücke ${c.id}${c.removed ? ', gezogen' : ''}`;
+    case 'meter':
+      return `Messgerät ${c.id}, ${METER_MODE[c.mode]}`;
+  }
+}
+
+/** Kennbuchstabe eines Messgeräts nach Betriebsart */
+export function meterLetter(mode: MeterMode): 'V' | 'A' | 'Ω' {
+  if (mode === 'A_DC_mA' || mode === 'A_DC_10A') return 'A';
+  if (mode === 'OHM') return 'Ω';
+  return 'V';
+}

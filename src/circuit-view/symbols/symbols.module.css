@@ -1,0 +1,46 @@
+/*
+ * Schaltzeichen nach CEI EN 60617. Linien in currentColor, Strichstärke über --schematic-line
+ * (abgeleitet aus --border-width in tokens.css). Keine SVG-Filter.
+ */
+.symbol {
+  --schematic-line: calc(var(--border-width) * 2);
+  --schematic-line-bold: calc(var(--border-width) * 4);
+
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--schematic-line);
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+/* deckende Fläche (Bauteilkörper verdeckt den Stromfluss dahinter) */
+.body {
+  fill: var(--schematic-bg, var(--color-bg));
+}
+
+.bold {
+  stroke-width: var(--schematic-line-bold);
+  stroke-linecap: butt;
+}
+
+.dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+.letter {
+  fill: currentColor;
+  stroke: none;
+  font-family: var(--font-family);
+  font-size: 18px;
+  font-weight: var(--weight-semibold);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* Windows-Kontrastdesigns: Linien folgen currentColor (vom Container auf CanvasText/Highlight gesetzt) */
+@media (forced-colors: active) {
+  .body {
+    fill: Canvas;
+  }
+}
