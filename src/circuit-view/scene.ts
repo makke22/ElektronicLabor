@@ -6,7 +6,7 @@
  * Bei `rotation: 0` liegt der erste Anschluss links, der zweite rechts; Drehung im Uhrzeigersinn
  * (90 → erster Anschluss oben).
  */
-import type { Circuit, Component, ComponentId, NodeId } from '../engine';
+import type { Circuit, Component, ComponentId, MeterMode, NodeId } from '../engine';
 
 export const GRID = 8;
 /** Abstand der beiden Anschlüsse eines Zweipols */
@@ -503,5 +503,130 @@ export function seriesScene({
     title: `Reihenschaltung mit ${n} Widerständen${meter ? `, Amperemeter vor R${subscriptDigits(String(at + 1))}` : ''}`,
     circuit: { id, components: meter ? [src, meter, ...resistors] : [src, ...resistors] },
     schematic: L.build(),
+  };
+}
+
+/* ───────────── Messplatz (Multimeter-Modul) ───────────── */
+
+export type ProbePointId = 'A' | 'B' | 'C' | 'D';
+
+export interface ProbePoint {
+  id: ProbePointId;
+  /** elektrischer Knoten */
+  node: NodeId;
+  at: Point;
+}
+
+export interface MeterBenchParams {
+  /** Quellenspannung in V */
+  U: number;
+  R1: number;
+  R2: number;
+  /** Schalter S1 an der Quelle geschlossen */
+  sourceOn: boolean;
+  /** Drahtbrücke W1 zwischen R1 und R2 gesteckt */
+  bridge: boolean;
+  /**
+   * Multimeter `M1` (nicht im Schaltplan gezeichnet, nur in der Netzliste). `plus`/`com` sind
+   * Messpunkte oder `null` (Messspitze nicht angeschlossen).
+   */
+  meter: {
+    plus: ProbePointId | null;
+    com: ProbePointId | null;
+    mode: MeterMode;
+    range: number;
+  };
+}
+
+export interface MeterBenchScene extends Scene {
+  probePoints: readonly ProbePoint[];
+}
+
+/** Lage der Messpunkte und Ablage der Messspitzen rechts neben der Schaltung */
+const BENCH_RIGHT = 464;
+const BENCH_BOTTOM = 256;
+export const PROBE_POINTS: readonly ProbePoint[] = [
+  { id: 'A', node: '1', at: { x: 256, y: TOP } },
+  { id: 'B', node: 'a', at: { x: BENCH_RIGHT, y: 96 } },
+  { id: 'C', node: 'b', at: { x: BENCH_RIGHT, y: 224 } },
+  { id: 'D', node: '0', at: { x: 256, y: BENCH_BOTTOM } },
+];
+/** Ablage der roten bzw. schwarzen Messspitze (nicht angeschlossen) */
+export const PROBE_PARK = {
+  red: { x: 592, y: 112 },
+  black: { x: 592, y: 208 },
+} as const;
+
+/**
+ * Messplatz: Quelle U1 mit Schalter S1, R1 und R2 in Reihe, dazwischen die Drahtbrücke W1
+ * (zum Ziehen, damit das Amperemeter in die Lücke kann). Messpunkte A (nach dem Schalter),
+ * B (nach R1), C (vor R2), D (Minus). Das Multimeter M1 hängt an den gewählten Messpunkten.
+ */
+export function meterBenchScene({ U, R1, R2, sourceOn, bridge, meter }: MeterBenchParams): MeterBenchScene {
+  const nodeOf = (p: ProbePointId | null) => (p === null ? null : PROBE_POINTS.find((q) => q.id === p)!.node);
+  const src: Component = { kind: 'vsource', id: 'U1', pos: 's', neg: '0', U };
+  const sw: Component = { kind: 'switch', id: 'S1', a: 's', b: '1', closed: sourceOn };
+  const r1: Component = { kind: 'resistor', id: 'R1', a: '1', b: 'a', R: R1 };
+  const w1: Component = { kind: 'wire', id: 'W1', a: 'a', b: 'b', removed: !bridge };
+  const r2: Component = { kind: 'resistor', id: 'R2', a: 'b', b: '0', R: R2 };
+  const m1: Component = {
+    kind: 'meter',
+    id: 'M1',
+    plus: nodeOf(meter.plus),
+    com: nodeOf(meter.com),
+    mode: meter.mode,
+    range: meter.range,
+  };
+
+  const L = new LayoutBuilder();
+  const yMid = (TOP + BENCH_BOTTOM) / 2; // 160
+  const [sp, sn] = L.place(src, {
+    at: { x: SRC_X, y: yMid },
+    rotation: 90,
+    label: '',
+    labelSide: 'right',
+    voltageSymbol: 'U',
+  });
+  const [swa, swb] = L.place(sw, { at: { x: 176, y: TOP }, rotation: 0, labelSide: 'above' });
+  const [r1a, r1b] = L.place(r1, {
+    at: { x: 352, y: TOP },
+    rotation: 0,
+    labelSide: 'above',
+    voltageSymbol: 'U₁',
+  });
+  const [wa, wb] = L.place(w1, {
+    at: { x: BENCH_RIGHT, y: yMid },
+    rotation: 90,
+    label: '',
+    labelSide: 'right',
+  });
+  const [r2a, r2b] = L.place(r2, {
+    at: { x: 352, y: BENCH_BOTTOM },
+    rotation: 180,
+    labelSide: 'below',
+    voltageSymbol: 'U₂',
+  });
+  const pt = (id: ProbePointId) => {
+    const q = PROBE_POINTS.find((x) => x.id === id)!;
+    return L.point(`${q.node}#tp${id}`, q.at);
+  };
+  const [A, B, C, D] = (['A', 'B', 'C', 'D'] as const).map(pt) as [string, string, string, string];
+  const I = [term('R1')];
+  L.wire({ from: sp, to: swa, via: [{ x: SRC_X, y: TOP }], carries: I, currentSymbol: 'I' });
+  L.wire({ from: swb, to: A, carries: I });
+  L.wire({ from: A, to: r1a, carries: I });
+  L.wire({ from: r1b, to: B, via: [{ x: BENCH_RIGHT, y: TOP }], carries: I });
+  L.wire({ from: B, to: wa, carries: I });
+  L.wire({ from: wb, to: C, carries: [term('R2')] });
+  L.wire({ from: C, to: r2a, via: [{ x: BENCH_RIGHT, y: BENCH_BOTTOM }], carries: [term('R2')] });
+  L.wire({ from: r2b, to: D, carries: [term('R2')] });
+  L.wire({ from: D, to: sn, via: [{ x: SRC_X, y: BENCH_BOTTOM }], carries: [term('R2')] });
+
+  return {
+    id: 'meter-bench',
+    title: `Messplatz: Quelle ${sourceOn ? 'eingeschaltet' : 'ausgeschaltet'}, R1 und R2 in Reihe, Drahtbrücke ${bridge ? 'gesteckt' : 'gezogen'}`,
+    circuit: { id: 'meter-bench', components: [src, sw, r1, w1, r2, m1] },
+    schematic: L.build(),
+    probePoints: PROBE_POINTS,
   };
 }

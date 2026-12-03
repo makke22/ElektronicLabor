@@ -5,6 +5,7 @@ import {
   nodeOfPoint,
   ohmScene,
   parallelScene,
+  meterBenchScene,
   seriesScene,
   terminalNodes,
   terminalPoints,
@@ -248,5 +249,71 @@ describe('parallelScene', () => {
     const s = parallelScene({ U: 9, R: [100, 220, 470] });
     const main = s.schematic.wires.find((w) => w.currentSymbol === 'I')!;
     expect(main.carries?.map((t) => t.id)).toEqual(['R1', 'R2', 'R3']);
+  });
+});
+
+describe('meterBenchScene (Messplatz)', () => {
+  const base = { U: 9, R1: 1000, R2: 2200, sourceOn: true, bridge: true };
+  type M = Parameters<typeof meterBenchScene>[0]['meter'];
+  const read = (meter: M, over: Partial<typeof base> = {}) =>
+    readMeter(meterBenchScene({ ...base, ...over, meter }).circuit, 'M1');
+
+  it('Netzliste gültig, Messpunkte liegen auf ihren Knoten und im Raster', () => {
+    const s = meterBenchScene({ ...base, meter: { plus: null, com: null, mode: 'off', range: 20 } });
+    expect(validateCircuit(s.circuit).ok).toBe(true);
+    for (const p of s.probePoints) {
+      expect(p.at.x % GRID).toBe(0);
+      expect(p.at.y % GRID).toBe(0);
+      const hit = Object.entries(s.schematic.nodes).find(([, q]) => q.x === p.at.x && q.y === p.at.y);
+      expect(hit && nodeOfPoint(hit[0])).toBe(p.node);
+    }
+    checkWireCurrents(s);
+  });
+
+  it('Voltmeter parallel zu R1: U₁ = 9 V · 1 kΩ / 3,2 kΩ (Belastung durch 10 MΩ vernachlässigbar)', () => {
+    const r = read({ plus: 'A', com: 'B', mode: 'V_DC', range: 20 });
+    close(r.value, (9 * 1000) / 3200, 1e-3);
+    expect(r.display).toBe('2.81');
+  });
+
+  it('vertauschte Leitungen: Minus vor dem Wert', () => {
+    expect(read({ plus: 'B', com: 'A', mode: 'V_DC', range: 20 }).display).toBe('-2.81');
+  });
+
+  it('zu kleiner Bereich: OL; zu großer Bereich: weniger Stellen', () => {
+    expect(read({ plus: 'A', com: 'D', mode: 'V_DC', range: 2 }).display).toBe('OL');
+    expect(read({ plus: 'A', com: 'D', mode: 'V_DC', range: 200 }).display).toBe('9.0');
+  });
+
+  it('Amperemeter in der Lücke (Brücke gezogen): I = 9 V / (3,2 kΩ + 10 Ω)', () => {
+    const r = read({ plus: 'B', com: 'C', mode: 'A_DC_mA', range: 0.02 }, { bridge: false });
+    close(r.value, 9 / 3210);
+    expect(r.events).toEqual([]);
+  });
+
+  it('Amperemeter parallel zur Quelle: Sicherung brennt', () => {
+    const r = read({ plus: 'A', com: 'D', mode: 'A_DC_mA', range: 0.2 });
+    expect(r.events.map((e) => e.type)).toContain('fuse-blown');
+    expect(r.events.map((e) => e.type)).toContain('ammeter-parallel');
+  });
+
+  it('Voltmeter in Reihe (in der Lücke): fast die ganze Quellenspannung, kaum Strom', () => {
+    const r = read({ plus: 'B', com: 'C', mode: 'V_DC', range: 20 }, { bridge: false });
+    close(r.value, (9 * 10e6) / (10e6 + 3200), 1e-6);
+  });
+
+  it('Ohmmeter unter Spannung: Err; spannungsfrei: R1', () => {
+    const on = read({ plus: 'A', com: 'B', mode: 'OHM', range: 2000 });
+    expect(on.display).toBe('Err');
+    expect(on.events.map((e) => e.type)).toContain('ohm-under-voltage');
+    const off = read({ plus: 'A', com: 'B', mode: 'OHM', range: 2000 }, { sourceOn: false });
+    close(off.value, 1000, 1e-6);
+    // R2 spannungsfrei bei gesteckter Brücke: kein Parallelpfad, weil S1 offen ist
+    close(read({ plus: 'C', com: 'D', mode: 'OHM', range: 20e3 }, { sourceOn: false }).value, 2200, 1e-6);
+  });
+
+  it('nicht angeschlossene Messspitze: Spannung 0, Ohmmeter OL', () => {
+    expect(read({ plus: 'A', com: null, mode: 'V_DC', range: 20 }).value).toBe(0);
+    expect(read({ plus: null, com: 'D', mode: 'OHM', range: 2000 }).display).toBe('OL');
   });
 });

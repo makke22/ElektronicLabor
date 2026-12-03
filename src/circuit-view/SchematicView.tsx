@@ -65,6 +65,10 @@ export interface SchematicViewProps {
   flow?: boolean;
   /** zugänglicher Name der Grafik (Standard: Titel der Szene) */
   label?: string;
+  /** weitere Punkte, die im sichtbaren Bereich liegen sollen (z. B. Ablage der Messspitzen) */
+  extend?: readonly Point[];
+  /** zusätzliche SVG-Ebene in Schaltplan-Koordinaten über allem (z. B. Messspitzen) */
+  overlay?: ReactNode;
   /** Bauteilwerte neben den Symbolen zeigen (Standard: ja; z. B. in Übungen ausblenden, um nichts zu verraten) */
   showValues?: boolean;
   className?: string | undefined;
@@ -113,6 +117,11 @@ function renderSymbol(c: Component, p: PartPlacement): ReactNode {
     case 'wire':
     case 'isource': {
       const [a, b] = terminalPoints(p);
+      if (c.kind === 'wire' && c.removed) {
+        // gezogene Drahtbrücke: zwei kurze Enden mit Lücke
+        const q = (t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        return <path className={styles.plainWire} d={`${pathD([a, q(0.25)])}${pathD([q(0.75), b])}`} />;
+      }
       return <path className={styles.plainWire} d={pathD([a, b])} />;
     }
   }
@@ -194,6 +203,8 @@ export function SchematicView({
   flow = false,
   label,
   showValues = true,
+  extend,
+  overlay,
   className,
 }: SchematicViewProps) {
   const { reduced } = useReducedMotionSafe();
@@ -229,6 +240,7 @@ export function SchematicView({
       t.forEach(bump);
     }
     const junctions = [...count.values()].filter((e) => e.n >= 3).map((e) => e.p);
+    if (extend) all.push(...extend);
     const xs = all.map((p) => p.x);
     const ys = all.map((p) => p.y);
     const minX = Math.min(...xs) - PAD_X;
@@ -236,7 +248,7 @@ export function SchematicView({
     const width = Math.max(...xs) + PAD_X - minX;
     const height = Math.max(...ys) + PAD_Y - minY;
     return { wires, junctions, viewBox: { minX, minY, width, height } };
-  }, [schematic, circuit]);
+  }, [schematic, circuit, extend]);
 
   /* ── Stromfluss ── */
   const flowData = useMemo(() => {
@@ -488,6 +500,7 @@ export function SchematicView({
               </g>
             );
           })}
+        {overlay}
       </svg>
     </div>
   );
