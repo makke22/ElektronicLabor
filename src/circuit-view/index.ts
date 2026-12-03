@@ -20,6 +20,7 @@ export type {
   LabelSide,
   OhmParams,
   ParallelParams,
+  ParallelSceneParams,
   PartPlacement,
   Point,
   Rotation,

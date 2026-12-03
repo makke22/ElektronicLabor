@@ -2,6 +2,7 @@
 
 Interaktiver Elektronik-Simulator als Offline-PWA für Elektro-Lehrlinge (1./2. Klasse) am BBZ Bruneck (Südtirol). Schüler simulieren, messen und üben Grundlagen der Elektronik – auf Deutsch, mit Normen nach CEI / CEI EN.
 
+- **Sprache:** Antworten an den Nutzer immer auf Deutsch.
 - **Wo wir stehen und was als Nächstes kommt:** `docs/PLAN.md` § 15 (Projektstand). Bitte zu Beginn jeder Sitzung lesen.
 - Vollständiger Plan: `docs/PLAN.md`, Entscheidungen: `docs/adr/`, Engine-Vertrag: `docs/engine-api.md`, Reviews: `docs/reviews/`, Gerätetest: `docs/testing/geraetetest.md`.
 - Live: https://makke22.github.io/ElektronicLabor/ · Repo: https://github.com/makke22/ElektronicLabor

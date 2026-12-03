@@ -1,3 +1,15 @@
+.voltage {
+  --bar-fill: var(--q-voltage-fill);
+  --bar-vivid: var(--q-voltage-vivid);
+  --bar-fg: var(--q-voltage-fg);
+}
+
+.current {
+  --bar-fill: var(--q-current-fill);
+  --bar-vivid: var(--q-current-vivid);
+  --bar-fg: var(--q-current-fg);
+}
+
 .root {
   display: flex;
   flex-direction: column;
@@ -20,26 +32,26 @@
   justify-content: center;
   flex-basis: 0;
   min-width: calc(var(--border-width) * 2);
-  background: var(--q-voltage-fill);
-  border-top: var(--space-4) solid var(--q-voltage-vivid);
+  background: var(--bar-fill);
+  border-top: var(--space-4) solid var(--bar-vivid);
 }
 
 .segmentLabel {
   font-size: var(--text-footnote);
   line-height: var(--leading-footnote);
   font-weight: var(--weight-semibold);
-  color: var(--q-voltage-fg);
+  color: var(--bar-fg);
 }
 
 .total {
   display: flex;
   justify-content: flex-end;
   padding-top: var(--space-4);
-  border-top: var(--border-width) solid var(--q-voltage-fg);
+  border-top: var(--border-width) solid var(--bar-fg);
   font-size: var(--text-footnote);
   line-height: var(--leading-footnote);
   font-weight: var(--weight-semibold);
-  color: var(--q-voltage-fg);
+  color: var(--bar-fg);
 }
 
 .sum {
@@ -56,7 +68,7 @@
 .symbol {
   font-style: italic;
   font-weight: var(--weight-semibold);
-  color: var(--q-voltage-fg);
+  color: var(--bar-fg);
 }
 
 .op {

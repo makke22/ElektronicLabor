@@ -209,6 +209,41 @@ describe('parallelScene', () => {
     expect(junctions).toBe(4); // je 2 oben und unten
   });
 
+  it.each([2, 3, 4, 5, 6])('Amperemeter an jeder Messstelle bei %i Zweigen (Shunt berücksichtigt)', (n) => {
+    const R = [100, 220, 330, 470, 680, 1000].slice(0, n);
+    const shunt = 10; // 20-mA-Bereich
+    const rp = 1 / R.reduce((a, r) => a + 1 / r, 0);
+    for (let at = 0; at <= n; at++) {
+      const s = parallelScene({ U: 9, R, ammeter: { at, range: 0.02 } });
+      checkScene(s);
+      checkWireCurrents(s);
+      // Gesamtstrom: Shunt in Reihe zum Ersatzwiderstand; Zweig k: Shunt in Reihe zu R(k)
+      const expected = at === 0 ? 9 / (rp + shunt) : 9 / (R[at - 1]! + shunt);
+      const reading = readMeter(s.circuit, 'A1');
+      if (!reading.overload) close(reading.value, expected);
+      const sol = solveDC(s.circuit);
+      R.forEach((r, i) => {
+        if (at !== 0 && i !== at - 1) close(sol.branchCurrents.get(`R${i + 1}`), 9 / r);
+      });
+    }
+  });
+
+  it('Messgerät sitzt im Raster zwischen Knoten und Widerstand bzw. in der Hauptleitung', () => {
+    const R = [100, 220, 470];
+    const total = parallelScene({ U: 9, R, ammeter: { at: 0 } });
+    expect(total.schematic.parts.A1).toMatchObject({ rotation: 0 });
+    expect(total.title).toBe('Parallelschaltung mit 3 Widerständen, Amperemeter in der Hauptleitung');
+    const branch = parallelScene({ U: 9, R, ammeter: { at: 2 } });
+    expect(branch.schematic.parts.A1).toMatchObject({ rotation: 90 });
+    expect(branch.schematic.parts.A1!.at.x).toBe(branch.schematic.parts.R2!.at.x);
+    expect(branch.title).toBe('Parallelschaltung mit 3 Widerständen, Amperemeter im Zweig von R₂');
+  });
+
+  it('ungültige Messstelle', () => {
+    expect(() => parallelScene({ U: 9, R: [100, 220], ammeter: { at: 3 } })).toThrow(RangeError);
+    expect(() => parallelScene({ U: 9, R: [100, 220], ammeter: { at: -1 } })).toThrow(RangeError);
+  });
+
   it('Hauptleitung führt die Summe der Zweigströme', () => {
     const s = parallelScene({ U: 9, R: [100, 220, 470] });
     const main = s.schematic.wires.find((w) => w.currentSymbol === 'I')!;

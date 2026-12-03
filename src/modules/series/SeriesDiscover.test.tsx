@@ -43,12 +43,14 @@ describe('Reihenschaltung – Entdecken', () => {
     expect(callout).toHaveTextContent('10 Ω');
   });
 
-  it('akzeptiert auch den gerechneten Wert (innerhalb ±2 %) und meldet falsche Werte', () => {
+  it('der gerechnete Wert gilt als „fast“ (gemessen wird, nicht gerechnet), falsche Werte als falsch', () => {
     render(<SeriesDiscover />);
     fireEvent.change(gap('I'), { target: { value: '8,04' } });
     fireEvent.change(gap('I 2'), { target: { value: '5' } });
+    fireEvent.change(gap('I 3'), { target: { value: '7,96 mA' } });
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
-    expect(gap('I')).not.toHaveAttribute('aria-invalid');
+    expect(gap('I')).toHaveAccessibleDescription(/Trag genau ab, was das Messgerät zeigt/);
+    expect(gap('I 3')).not.toHaveAttribute('aria-invalid');
     expect(gap('I 2')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByText('Überall derselbe Strom')).toBeNull();
   });
@@ -71,7 +73,10 @@ describe('Reihenschaltung – Entdecken', () => {
     }
     // 4 × 10 Ω an 9 V → 225 mA > 200 mA
     expect(screen.getByText('Sicherung durchgebrannt')).toBeInTheDocument();
-    expect(screen.getByText(/Sicherung im Messgerät ist durchgebrannt/)).toBeInTheDocument();
+    expect(screen.getByText(/Es floss mehr als 200 mA/)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('status').some((el) => el.textContent?.startsWith('Achtung: Die Sicherung')),
+    ).toBe(true);
     expect(meter()).toHaveAccessibleName('Amperemeter: keine Anzeige, die Sicherung ist durchgebrannt');
     // Ohne Strom wird nicht geprüft (Sollwert 0 → jede kleine Eingabe wäre „richtig“)
     for (const g of ['I', 'I 2', 'I 3', 'I 4']) fireEvent.change(gap(g), { target: { value: '0' } });
