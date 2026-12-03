@@ -42,7 +42,7 @@ src/
 │                  ExerciseView, DiscoverTasks, RichText, speech)
 ├─ store/          Zustand: Einstellungen, gewählte Ansicht
 └─ app/            AppShell, Sidebar, Toolbar, SettingsSheet, Router (mit ?seed= und ?t=), dev/DevGallery
-e2e/               Playwright (shell.spec.ts, ohm.spec.ts)
+e2e/               Playwright (shell.spec.ts, ohm.spec.ts, series.spec.ts)
 docs/              PLAN.md, adr/, reviews/, screenshots/, testing/
 .claude/agents/    10 Subagenten-Rollen
 .github/           ci.yml, deploy.yml, bootstrap.yml, PR-Vorlage

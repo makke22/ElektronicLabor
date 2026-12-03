@@ -183,29 +183,31 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 
 ### Fertig
 
-| Phase                             | Inhalt                                                                                                                                                                                                                             | Stand                                                                |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1 Plan                            | PLAN.md, ADR 0001–0006, CLAUDE.md, 10 Subagenten                                                                                                                                                                                   | erledigt                                                             |
-| 2 Fundament                       | Repo, CI (Lint, Typecheck, Kontrast, Coverage, Build, E2E), Deploy auf Pages, PWA, Design Tokens, Basiskomponenten, App-Shell                                                                                                      | gemergt (PR 1), live                                                 |
-| 3 Engine                          | MNA-DC-Solver, Sicherungen, Kurzschluss/Floating-Node, Multimeter-Modell, Einheiten, E12/E24; Physik-Review freigegeben, Coverage 99 %                                                                                             | gemergt (PR 18)                                                      |
-| 4 MVP – Bausteine                 | Schaltplan CEI EN 60617 mit Zählpfeilen und Stromfluss, Farbcode CEI EN 60062, Diagramme (uPlot) mit Tabelle/Tastatur/Overlay-Markierungen, Aufgabenprüfung ±2 %, Glossar DE↔IT, gemeinsame Modul-Ansichten                        | auf `feat/ohm`                                                       |
-| 4 MVP – Modul **Ohmsches Gesetz** | Entdecken (Stromkreis, Regler U/R mit E12-Werten, Formeldreieck, U-I-Kennlinie mit Messpunkten und Vergleichsgerade, Überlast-Warnung > 0,25 W, Forscheraufträge), Erklären, Üben (3 Stufen, Neue Werte, Tipp, Lösung, Seed-Links) | fertig auf `feat/ohm`, **PR offen/zu öffnen → CI abwarten → mergen** |
+| Phase                             | Inhalt                                                                                                                                                                                                                                                               | Stand                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1 Plan                            | PLAN.md, ADR 0001–0006, CLAUDE.md, 10 Subagenten                                                                                                                                                                                                                     | erledigt                                                       |
+| 2 Fundament                       | Repo, CI (Lint, Typecheck, Kontrast, Coverage, Build, E2E), Deploy auf Pages, PWA, Design Tokens, Basiskomponenten, App-Shell                                                                                                                                        | gemergt (PR 1), live                                           |
+| 3 Engine                          | MNA-DC-Solver, Sicherungen, Kurzschluss/Floating-Node, Multimeter-Modell, Einheiten, E12/E24; Physik-Review freigegeben, Coverage 99 %                                                                                                                               | gemergt (PR 18)                                                |
+| 4 MVP – Bausteine                 | Schaltplan CEI EN 60617 mit Zählpfeilen und Stromfluss, Farbcode CEI EN 60062, Diagramme (uPlot) mit Tabelle/Tastatur/Overlay-Markierungen, Aufgabenprüfung ±2 %, Glossar DE↔IT, gemeinsame Modul-Ansichten                                                          | gemergt (PR 19)                                                |
+| 4 MVP – Modul **Ohmsches Gesetz** | Entdecken (Stromkreis, Regler U/R mit E12-Werten, Formeldreieck, U-I-Kennlinie mit Messpunkten und Vergleichsgerade, Überlast-Warnung > 0,25 W, Forscheraufträge), Erklären, Üben (3 Stufen, Neue Werte, Tipp, Lösung, Seed-Links)                                   | gemergt (PR 19), live                                          |
+| 4 MVP – Modul **Reihenschaltung** | Entdecken (2–6 Widerstände E12, Amperemeter mit Autorange an jeder Messstelle I, I₂ …, Messwerte eintragen und prüfen, Shunt-Abweichung erklärt, Sicherungswarnung > 200 mA, Spannungsbalken U₁ + U₂ + … = U, Arbeitsblatt-Beispiel 9 V / 100–470 Ω), Erklären, Üben | fertig auf `feat/series`, **PR öffnen → CI abwarten → mergen** |
 
-Prüfstand `feat/ohm`: 600 Unit-Tests, 42 E2E-Tests grün; Physik-Review bestanden (`docs/reviews/phase4-mvp-inhalte.md`); Accessibility-Review bestanden mit Hinweisen (`docs/reviews/phase4-ohm-a11y.md`); Frame-Budget eingehalten (p95 16,8 ms bei 4× Drosselung, vorher 33,4 ms).
+Prüfstand `feat/series`: 619 Unit-Tests, 72 E2E-Tests (Chromium-Projekte) grün; Frame-Budget Reihenschaltung p95 16,8 ms bei 4× Drosselung (vorher 33 ms). Reviews: `docs/reviews/phase4-series-physik.md`, `docs/reviews/phase4-series-a11y.md`.
 
-Bereits vorbereitet: Lerninhalte für Reihen-, Parallelschaltung und Multimeter liegen in `src/content/modules/` (series.ts, parallel.ts, meter.ts). Die Modulordner `src/modules/series` usw. sind noch Platzhalter.
+Ohm-Modul: Physik-Review bestanden (`docs/reviews/phase4-mvp-inhalte.md`); Accessibility-Review bestanden mit Hinweisen (`docs/reviews/phase4-ohm-a11y.md`); Frame-Budget eingehalten (p95 16,8 ms bei 4× Drosselung, vorher 33,4 ms).
+
+Bereits vorbereitet: Lerninhalte für Parallelschaltung und Multimeter liegen in `src/content/modules/` (parallel.ts, meter.ts). Wiederverwendbar aus der Reihenschaltung: `seriesScene` mit Amperemeter (`ammeter`, `measureLabels`, `maxPerRow`), `MeterDisplay`, `measureSeries` (Autorange).
 
 ### Als Nächstes (je Modul ein Branch und ein PR)
 
-1. **Reihenschaltung** (`feat/series`) – inkl. Referenzaufgabe aus dem Fritzing-Beispiel (I, I₂, I₃, I₄), Spannungsteiler, Teilspannungen mit Zählpfeilen.
-2. **Parallelschaltung** (`feat/parallel`).
-3. **Multimeter** (`feat/meter`) – Kernfunktion: Messspitzen per Drag & Drop, Fehlbedienungen (Amperemeter parallel → Sicherung, Ohmmeter unter Spannung, falscher Bereich/OL).
-4. **Breadboard** (`feat/breadboard`) – Fritzing-ähnlich, Farbcode, E-Reihen, synchron mit dem Schaltplan.
-5. Danach Phase 5 (LED, Kondensator, Spule, gemischte Schaltungen) und Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
+1. **Parallelschaltung** (`feat/parallel`) – Teilströme I₁, I₂ … mit Amperemeter, Knotenregel, Ersatzwiderstand.
+2. **Multimeter** (`feat/meter`) – Kernfunktion: Messspitzen per Drag & Drop, Fehlbedienungen (Amperemeter parallel → Sicherung, Ohmmeter unter Spannung, falscher Bereich/OL).
+3. **Breadboard** (`feat/breadboard`) – Fritzing-ähnlich, Farbcode, E-Reihen, synchron mit dem Schaltplan.
+4. Danach Phase 5 (LED, Kondensator, Spule, gemischte Schaltungen) und Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
 
 ### Offene Punkte
 
-- **GapInput:** Antippen der Einheit (z. B. „mA“) setzt den Fokus nicht ins Eingabefeld; das Eingabefeld ist 42 px hoch im 44-px-Rahmen. Beheben vor bzw. mit dem nächsten Modul (`src/ui/components/GapInput`).
+- ~~GapInput: Antippen der Einheit setzt den Fokus nicht ins Feld~~ – behoben auf `feat/series`.
 - **Gerätetest** nach `docs/testing/geraetetest.md` steht aus: VoiceOver auf dem iPad, NVDA unter Windows 11, echtes Windows-Kontrastdesign, Frame-Messung auf einem echten Chromebook.
 - Optional: I einmal ansagen, kurz nachdem der Regler losgelassen wurde.
 - **Glossar – Bestätigung durch den Lehrer ausstehend:** resistenza di limitazione, potenza nominale (potenza dissipabile), funzionamento a vuoto, serie normalizzata.
