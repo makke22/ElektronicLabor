@@ -23,9 +23,7 @@ export function checkReading(id: string, label: string, reading: MeterReading, i
   if (base.value === undefined) return base;
   // eine Stelle daneben ist immer richtig (Rundung der Anzeige, auch bei kleinen Werten)
   if (Math.abs(base.value - shown.value) <= shown.count * 1.000001 || (base.relError ?? 1) <= 0.005) {
-    return base.status === 'correct'
-      ? base
-      : checkAnswer(gap(base.value), input);
+    return base.status === 'correct' ? base : checkAnswer(gap(base.value), input);
   }
   if (base.status !== 'correct') return base;
   return {
