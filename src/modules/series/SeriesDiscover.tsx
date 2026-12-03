@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SchematicView, seriesScene, subscriptDigits } from '../../circuit-view';
 import { checkAnswer, eventMessage, series, type CheckResult } from '../../content';
-import { formatQuantity, solveDC, type MeterReading } from '../../engine';
+import { formatQuantity, solveDC } from '../../engine';
 import { Button } from '../../ui/components/Button';
 import { Callout } from '../../ui/components/Callout';
 import { Card } from '../../ui/components/Card';
@@ -14,6 +14,7 @@ import { Toggle } from '../../ui/components/Toggle';
 import { formatWithUnit } from '../../ui/format';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { MeterDisplay } from '../shared/MeterDisplay';
+import { meterSpoken } from '../shared/meterSpoken';
 import { RichText } from '../shared/RichText';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { R_VALUES } from '../shared/rValues';
@@ -37,14 +38,10 @@ const pointName = (k: number) => (k === 0 ? 'I' : `I${sub(k + 1)}`);
 const pointTex = (k: number) => (k === 0 ? 'I' : `I_${k + 1}`);
 const pointSpoken = (k: number) => (k === 0 ? 'I' : `I ${k + 1}`);
 
-type Where = 'none' | `${number}`;
+/** Nur Widerstände sind antippbar (Amperemeter davor); Quelle und Messgerät bleiben Grafik */
+const isResistor = (id: string) => /^R\d+$/.test(id);
 
-/** Was das Messgerät anzeigt, für Screenreader (wie auf dem Display, mit Dezimalkomma) */
-function readingSpoken(r: MeterReading): string {
-  if (r.events.some((e) => e.type === 'fuse-blown')) return 'nichts mehr: Die Sicherung ist durchgebrannt';
-  if (r.overload) return 'Überlauf, O L';
-  return `${r.display.replace('.', ',')} ${r.unit === 'µA' ? 'Mikroampere' : 'Milliampere'}`;
-}
+type Where = 'none' | `${number}`;
 
 function gapStatus(r: CheckResult): GapStatus {
   if (r.status === 'correct') return 'correct';
@@ -114,6 +111,7 @@ export function SeriesDiscover() {
   }, []);
   // aktueller Stand für Rückrufe, die stabil bleiben sollen (Schaltplan wird nicht bei jedem Reglerschritt neu gebaut)
   const latest = useRef({ source, R });
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   useLayoutEffect(() => {
     latest.current = { source, R };
   });
@@ -126,7 +124,7 @@ export function SeriesDiscover() {
     }
     const k = Number(next);
     const m = measureSeries(latest.current.source, latest.current.R, k);
-    const value = readingSpoken(m.reading);
+    const value = meterSpoken(m.reading);
     setAnnounce(`Amperemeter an Messstelle ${pointSpoken(k)} eingesetzt, vor R ${k + 1}. Es zeigt ${value}.`);
   }, []);
 
@@ -185,12 +183,12 @@ export function SeriesDiscover() {
       (m) => m.reading.overload || m.reading.events.some((e) => e.type === 'fuse-blown'),
     );
     if (blocked || ms.some((m) => !(m.reading.value > 0))) {
+      const note = blocked
+        ? 'Gerade kann das Messgerät nicht messen. Dreh zuerst die Spannung herunter oder nimm größere Widerstände.'
+        : 'Es fließt kein Strom: Die Spannung ist 0 V. Stell zuerst eine Spannung ein und miss dann.';
       setResults([]);
-      setCheckNote(
-        blocked
-          ? 'Gerade kann das Messgerät nicht messen. Dreh zuerst die Spannung herunter oder nimm größere Widerstände.'
-          : 'Es fließt kein Strom: Die Spannung ist 0 V. Stell zuerst eine Spannung ein und miss dann.',
-      );
+      setCheckNote(note);
+      setAnnounce(note);
       return;
     }
     setCheckNote(null);
@@ -208,6 +206,15 @@ export function SeriesDiscover() {
       );
     });
     setResults(next);
+    const correct = next.filter((r) => r.status === 'correct').length;
+    if (correct === n) {
+      setAnnounce('Alles richtig! Überall derselbe Strom. Die Erklärung steht unter dem Prüfen-Knopf.');
+    } else {
+      setAnnounce(
+        `${correct} von ${n} Werten richtig. Lies die Rückmeldung beim Feld und versuch es noch einmal.`,
+      );
+      inputRefs.current[next.findIndex((r) => r.status !== 'correct')]?.focus();
+    }
   };
 
   const meterEvent = measured?.reading.events.find(
@@ -243,6 +250,7 @@ export function SeriesDiscover() {
         flow
         selectedId={at === null ? null : `R${at + 1}`}
         onSelect={selectPart}
+        selectable={isResistor}
         label={`Reihenschaltung: Quelle mit ${spoken(dSource, 'V')} und ${n} Widerstände ${R.map((r) => spoken(r, 'Ω')).join(', ')}${at === null ? '' : `. Amperemeter vor R ${at + 1}`}`}
         className={styles.schematic}
       />
@@ -263,6 +271,9 @@ export function SeriesDiscover() {
               labelSpoken={pointSpoken(k)}
               displayUnit="mA"
               displayUnitSpoken="Milliampere"
+              inputRef={(el) => {
+                inputRefs.current[k] = el;
+              }}
               value={inputs[k] ?? ''}
               onChange={(v) => setInput(k, v)}
               status={r ? gapStatus(r) : undefined}
@@ -392,12 +403,12 @@ export function SeriesDiscover() {
               <Button onClick={check}>Prüfen</Button>
             </div>
             {checkNote && (
-              <Callout variant="info" title="Noch nichts zu prüfen" live="polite">
+              <Callout variant="info" title="Noch nichts zu prüfen">
                 {checkNote}
               </Callout>
             )}
             {allCorrect && (
-              <Callout variant="info" title="Überall derselbe Strom" live="polite">
+              <Callout variant="info" title="Überall derselbe Strom">
                 Du hast an jeder Stelle denselben Strom gemessen. In der Reihenschaltung hat der Strom nur
                 einen Weg: <strong>I = I₂ = I₃ …</strong>
                 {meterEffect &&

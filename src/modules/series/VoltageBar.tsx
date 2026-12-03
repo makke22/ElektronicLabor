@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { formatQuantity } from '../../engine';
 import { subscriptDigits } from '../../circuit-view';
 import styles from './VoltageBar.module.css';
@@ -45,22 +46,26 @@ export function VoltageBar({ parts, total, meter = null }: VoltageBarProps) {
       </div>
       <p className={styles.sum}>
         {parts.map((u, i) => (
-          <span key={i} className={styles.term}>
+          <Fragment key={i}>
             {i > 0 && <span className={styles.op}> + </span>}
-            <span className={styles.symbol}>U{subscriptDigits(String(i + 1))}</span> {fmt(u)}
-          </span>
+            <span className={styles.term}>
+              <span className={styles.symbol}>U{subscriptDigits(String(i + 1))}</span> {fmt(u)}
+            </span>
+          </Fragment>
         ))}
         {meter !== null && (
-          <span className={styles.term}>
+          <>
             <span className={styles.op}> + </span>
-            <span className={styles.symbol}>
-              U<sub>A</sub>
-            </span>{' '}
-            {fmt(meter)}
-          </span>
+            <span className={styles.term}>
+              <span className={styles.symbol}>
+                U<sub>A</sub>
+              </span>{' '}
+              {fmt(meter)}
+            </span>
+          </>
         )}
         <span className={styles.op}> = </span>
-        <strong>{fmt(sum)}</strong>
+        <strong className={styles.term}>{fmt(sum)}</strong>
       </p>
       {meter !== null && (
         <p className={styles.note}>

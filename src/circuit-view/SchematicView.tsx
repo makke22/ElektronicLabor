@@ -59,6 +59,8 @@ export interface SchematicViewProps {
   selectedId?: ComponentId | null;
   /** macht die Bauteile wählbar (Klick/Touch, Tab + Enter/Leertaste) */
   onSelect?: (id: ComponentId) => void;
+  /** welche Bauteile wählbar sind (Standard: alle). Nicht wählbare bleiben Grafik, ohne Tab-Stopp. */
+  selectable?: (id: ComponentId) => boolean;
   /** Stromfluss-Animation (braucht `solution`) */
   flow?: boolean;
   /** zugänglicher Name der Grafik (Standard: Titel der Szene) */
@@ -188,6 +190,7 @@ export function SchematicView({
   annotate,
   selectedId,
   onSelect,
+  selectable,
   flow = false,
   label,
   showValues = true,
@@ -340,24 +343,25 @@ export function SchematicView({
           const value = showValues ? partValue(c) : null;
           const lines = [name, value].filter((s): s is string => !!s);
           const selected = selectedId === c.id;
+          const canSelect = interactive && (selectable?.(c.id) ?? true);
           // ohne Werte nur Bauteilart und Name („Widerstand R1“) – der Wert steht nach dem ersten Komma
           const full = componentAriaLabel(c);
           const plain = showValues ? full : (full.split(',')[0] ?? c.id);
           // Bedienbare Bauteile: Der Name beginnt mit der sichtbaren Beschriftung (WCAG 2.5.3 „Label in Name“),
           // damit man sie auch per Sprachsteuerung („R₁ antippen“) erreicht. Danach die gesprochene Form.
-          const aria = interactive && lines.length ? `${lines.join(' ')}: ${plain}` : plain;
+          const aria = canSelect && lines.length ? `${lines.join(' ')}: ${plain}` : plain;
           return (
             <g
               key={c.id}
               className={styles.part}
               data-id={c.id}
               data-selected={selected || undefined}
-              role={interactive ? 'button' : 'img'}
+              role={canSelect ? 'button' : 'img'}
               aria-label={aria}
-              aria-pressed={interactive ? selected : undefined}
-              tabIndex={interactive ? 0 : undefined}
-              onClick={interactive ? () => onSelect?.(c.id) : undefined}
-              onKeyDown={interactive ? handleKey(c.id) : undefined}
+              aria-pressed={canSelect ? selected : undefined}
+              tabIndex={canSelect ? 0 : undefined}
+              onClick={canSelect ? () => onSelect?.(c.id) : undefined}
+              onKeyDown={canSelect ? handleKey(c.id) : undefined}
             >
               <rect
                 className={styles.hit}

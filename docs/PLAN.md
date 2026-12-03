@@ -192,7 +192,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 | 4 MVP – Modul **Ohmsches Gesetz** | Entdecken (Stromkreis, Regler U/R mit E12-Werten, Formeldreieck, U-I-Kennlinie mit Messpunkten und Vergleichsgerade, Überlast-Warnung > 0,25 W, Forscheraufträge), Erklären, Üben (3 Stufen, Neue Werte, Tipp, Lösung, Seed-Links)                                   | gemergt (PR 19), live                                          |
 | 4 MVP – Modul **Reihenschaltung** | Entdecken (2–6 Widerstände E12, Amperemeter mit Autorange an jeder Messstelle I, I₂ …, Messwerte eintragen und prüfen, Shunt-Abweichung erklärt, Sicherungswarnung > 200 mA, Spannungsbalken U₁ + U₂ + … = U, Arbeitsblatt-Beispiel 9 V / 100–470 Ω), Erklären, Üben | fertig auf `feat/series`, **PR öffnen → CI abwarten → mergen** |
 
-Prüfstand `feat/series`: 619 Unit-Tests, 72 E2E-Tests (Chromium-Projekte) grün; Frame-Budget Reihenschaltung p95 16,8 ms bei 4× Drosselung (vorher 33 ms). Reviews: `docs/reviews/phase4-series-physik.md`, `docs/reviews/phase4-series-a11y.md`.
+Prüfstand `feat/series`: 624 Unit-Tests, 78 E2E-Tests (Chromium-Projekte) grün; Frame-Budget Reihenschaltung p95 16,8 ms bei 4× Drosselung (vorher 33 ms). Reviews: `docs/reviews/phase4-series-physik.md`, `docs/reviews/phase4-series-a11y.md`.
 
 Ohm-Modul: Physik-Review bestanden (`docs/reviews/phase4-mvp-inhalte.md`); Accessibility-Review bestanden mit Hinweisen (`docs/reviews/phase4-ohm-a11y.md`); Frame-Budget eingehalten (p95 16,8 ms bei 4× Drosselung, vorher 33,4 ms).
 
@@ -208,6 +208,7 @@ Bereits vorbereitet: Lerninhalte für Parallelschaltung und Multimeter liegen in
 ### Offene Punkte
 
 - ~~GapInput: Antippen der Einheit setzt den Fokus nicht ins Feld~~ – behoben auf `feat/series`.
+- **Frame-Budget Reihenschaltung bei schnellen Eingaben:** p95 16,8 ms mit dem Messverfahren des Ohm-Reviews, aber 33 ms bei 60 Eingaben/s (`docs/reviews/phase4-series-a11y.md`, Befund 5). Auf echtem Chromebook nachmessen; ggf. Schaltplan-Szene nur bei Änderung von Widerständen/Messstelle neu bauen.
 - **Gerätetest** nach `docs/testing/geraetetest.md` steht aus: VoiceOver auf dem iPad, NVDA unter Windows 11, echtes Windows-Kontrastdesign, Frame-Messung auf einem echten Chromebook.
 - Optional: I einmal ansagen, kurz nachdem der Regler losgelassen wurde.
 - **Glossar – Bestätigung durch den Lehrer ausstehend:** resistenza di limitazione, potenza nominale (potenza dissipabile), funzionamento a vuoto, serie normalizzata.

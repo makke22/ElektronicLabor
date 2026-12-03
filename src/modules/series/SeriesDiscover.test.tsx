@@ -16,7 +16,7 @@ const gap = (name: string) => screen.getByRole('textbox', { name: `${name} in Mi
 describe('Reihenschaltung – Entdecken', () => {
   it('startet mit dem Arbeitsblatt: 9 V, 100/220/330/470 Ω, Amperemeter bei I zeigt 7.96 mA', () => {
     render(<SeriesDiscover />);
-    expect(meter()).toHaveAccessibleName('Amperemeter: 7,96 mA');
+    expect(meter()).toHaveAccessibleName('Amperemeter: 7,96 Milliampere');
     expect(screen.getByText(/Bereich 20 mA/)).toBeInTheDocument();
     for (const g of ['I', 'I 2', 'I 3', 'I 4']) expect(gap(g)).toBeInTheDocument();
     // Maschenregel: Summe der Teilspannungen
@@ -28,7 +28,7 @@ describe('Reihenschaltung – Entdecken', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Ohne' }));
     expect(meter()).toHaveAccessibleName('Amperemeter: nicht eingesetzt');
     fireEvent.click(screen.getByRole('radio', { name: 'I₃' }));
-    expect(meter()).toHaveAccessibleName('Amperemeter: 7,96 mA');
+    expect(meter()).toHaveAccessibleName('Amperemeter: 7,96 Milliampere');
     expect(screen.getByText(/an Messstelle I 3 eingesetzt, vor R 3/)).toBeInTheDocument();
   });
 
@@ -59,7 +59,7 @@ describe('Reihenschaltung – Entdecken', () => {
     fireEvent.click(within(count).getByRole('button', { name: 'Anzahl Widerstände erhöhen' }));
     expect(gap('I 5')).toBeInTheDocument();
     // 9 V / (1120 + 680 + 10) Ω = 4,97 mA
-    expect(meter()).toHaveAccessibleName('Amperemeter: 4,97 mA');
+    expect(meter()).toHaveAccessibleName('Amperemeter: 4,97 Milliampere');
   });
 
   it('warnt, wenn die Sicherung im Messgerät durchbrennt', () => {
@@ -72,12 +72,33 @@ describe('Reihenschaltung – Entdecken', () => {
     // 4 × 10 Ω an 9 V → 225 mA > 200 mA
     expect(screen.getByText('Sicherung durchgebrannt')).toBeInTheDocument();
     expect(screen.getByText(/Sicherung im Messgerät ist durchgebrannt/)).toBeInTheDocument();
-    expect(meter()).toHaveAccessibleName(/, Sicherung durchgebrannt$/);
+    expect(meter()).toHaveAccessibleName('Amperemeter: keine Anzeige, die Sicherung ist durchgebrannt');
     // Ohne Strom wird nicht geprüft (Sollwert 0 → jede kleine Eingabe wäre „richtig“)
     for (const g of ['I', 'I 2', 'I 3', 'I 4']) fireEvent.change(gap(g), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
     expect(screen.getByText('Noch nichts zu prüfen')).toBeInTheDocument();
     expect(screen.queryByText('Überall derselbe Strom')).not.toBeInTheDocument();
+  });
+
+  it('Prüfen sagt das Ergebnis an und setzt den Fokus ins erste falsche Feld', () => {
+    render(<SeriesDiscover />);
+    fireEvent.change(gap('I'), { target: { value: '7,96' } });
+    fireEvent.change(gap('I 2'), { target: { value: '7,96' } });
+    fireEvent.change(gap('I 3'), { target: { value: '3' } });
+    fireEvent.change(gap('I 4'), { target: { value: '7,96' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
+    expect(gap('I 3')).toHaveFocus();
+    expect(
+      screen.getAllByRole('status').some((el) => el.textContent?.startsWith('3 von 4 Werten richtig')),
+    ).toBe(true);
+  });
+
+  it('nur Widerstände sind im Schaltplan bedienbar', () => {
+    render(<SeriesDiscover />);
+    expect(screen.getByRole('button', { name: /^R₂ 220/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Quelle|Spannungsquelle|Amperemeter|Messgerät/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('bei 0 V wird nicht geprüft', () => {
@@ -86,7 +107,12 @@ describe('Reihenschaltung – Entdecken', () => {
     fireEvent.change(slider, { target: { value: '0' } });
     for (const g of ['I', 'I 2', 'I 3', 'I 4']) fireEvent.change(gap(g), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
-    expect(screen.getByText(/Es fließt kein Strom/)).toBeInTheDocument();
+    expect(screen.getByText('Noch nichts zu prüfen').closest('[class]')!.parentElement).toHaveTextContent(
+      /Es fließt kein Strom/,
+    );
+    expect(
+      screen.getAllByRole('status').some((el) => /Es fließt kein Strom/.test(el.textContent ?? '')),
+    ).toBe(true);
     expect(screen.queryByText('Überall derselbe Strom')).not.toBeInTheDocument();
   });
 

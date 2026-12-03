@@ -1,5 +1,6 @@
 import type { MeterReading } from '../../engine';
 import { cx } from '../../ui/cx';
+import { meterSpoken } from './meterSpoken';
 import styles from './MeterDisplay.module.css';
 
 export interface MeterDisplayProps {
@@ -20,13 +21,7 @@ export interface MeterDisplayProps {
  */
 export function MeterDisplay({ title, reading, range, idle = '– – –', className }: MeterDisplayProps) {
   const text = reading ? reading.display : idle;
-  const spoken = !reading
-    ? `${title}: nicht eingesetzt`
-    : reading.overload
-      ? `${title}: Überlauf, O L`
-      : `${title}: ${reading.display.replace('.', ',')} ${reading.unit}${
-          reading.events.some((e) => e.type === 'fuse-blown') ? ', Sicherung durchgebrannt' : ''
-        }`;
+  const spoken = `${title}: ${reading ? meterSpoken(reading) : 'nicht eingesetzt'}`;
   return (
     <div className={cx(styles.meter, className)} role="img" aria-label={spoken}>
       <div className={styles.head}>
