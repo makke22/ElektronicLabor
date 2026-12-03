@@ -2,6 +2,7 @@ export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Callout, type CalloutProps, type CalloutVariant } from './Callout';
 export { Card, type CardProps } from './Card';
 export { Formula, type FormulaProps } from './Formula';
+export { GapInput, type GapInputProps, type GapStatus } from './GapInput';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { Legend, type LegendProps } from './Legend';
 export { QuantityBadge, type QuantityBadgeProps } from './QuantityBadge';

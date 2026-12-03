@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cx } from '../cx';
 import { formatNumber, NARROW_NBSP } from '../format';
 import { QUANTITIES, type Quantity } from '../quantities';
@@ -9,8 +10,8 @@ export interface QuantityBadgeProps {
   value: number | string;
   /** Einheit; Standard ist die SI-Einheit der Größe (V, A, Ω, W). Leer lassen, wenn `value` sie enthält. */
   unit?: string;
-  /** Formelzeichen; Standard U, I, R, P. Indizes z. B. „U₁“. */
-  symbol?: string;
+  /** Formelzeichen; Standard U, I, R, P. Indizes z. B. „U₁“ oder als Formel-Element. */
+  symbol?: ReactNode;
   fractionDigits?: number;
   size?: 'regular' | 'large';
   className?: string | undefined;

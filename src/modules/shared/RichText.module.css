@@ -1,0 +1,8 @@
+/* Inline-Formeln übernehmen die Schriftgröße des umgebenden Texts */
+span.math {
+  font-size: inherit;
+}
+
+span.math :global(.katex) {
+  font-size: 1.1em;
+}
