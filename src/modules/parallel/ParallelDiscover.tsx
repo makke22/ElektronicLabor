@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { parallelScene, SchematicView, subscriptDigits } from '../../circuit-view';
-import { checkAnswer, eventMessage, parallel, type CheckResult } from '../../content';
+import { eventMessage, parallel, type CheckResult } from '../../content';
 import { formatQuantity, solveDC } from '../../engine';
 import { Button } from '../../ui/components/Button';
 import { Callout } from '../../ui/components/Callout';
@@ -13,6 +13,7 @@ import { Stepper } from '../../ui/components/Stepper';
 import { Toggle } from '../../ui/components/Toggle';
 import { formatWithUnit } from '../../ui/format';
 import { rangeLabel } from '../shared/autorange';
+import { checkReading } from '../shared/checkReading';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { MeterDisplay } from '../shared/MeterDisplay';
 import { meterSpoken } from '../shared/meterSpoken';
@@ -27,7 +28,7 @@ const U_MAX = 24;
 /** Startbeispiel: 12 V an 1 kΩ, 2,2 kΩ und 4,7 kΩ (Teilströme 12 mA, 5,45 mA, 2,55 mA) */
 const EXAMPLE = { U: 12, R: [1000, 2200, 4700] } as const;
 /** Werte, die beim Hinzufügen eines 4., 5. oder 6. Zweigs vorgeschlagen werden */
-const EXTRA = [10_000, 3300, 22_000];
+const EXTRA = [10_000, 3300, 6800];
 
 const idx = (r: number) => Math.max(0, R_VALUES.indexOf(r));
 const fmt = (v: number, unit: string) => formatQuantity(v, unit);
@@ -38,6 +39,36 @@ const pointName = (k: number) => (k === 0 ? 'I' : `I${sub(k)}`);
 const pointTex = (k: number) => (k === 0 ? 'I' : `I_${k}`);
 const pointSpoken = (k: number) => (k === 0 ? 'I' : `I ${k}`);
 const pointPlace = (k: number) => (k === 0 ? 'in der Hauptleitung' : `im Zweig von R ${k}`);
+
+/**
+ * Was die gemessenen Werte zur Knotenregel sagen. Das Amperemeter verändert den Strom dort, wo es
+ * steckt – in kleinen Bereichen (Innenwiderstand bis 1 kΩ) stark. Darum abgestuft erklären.
+ */
+function nodeDeviation({ sum, total }: { sum: number; total: number }) {
+  const dev = Math.abs(sum - total) / total;
+  if (dev <= 0.001) return null;
+  const values = (
+    <>
+      {' '}
+      Deine Teilströme ergeben zusammen {fmt(sum, 'A')}, für I hast du {fmt(total, 'A')} gemessen.
+    </>
+  );
+  if (dev <= 0.05) {
+    return (
+      <>
+        {values} Der kleine Unterschied kommt vom Amperemeter: Es hat selbst einen kleinen Widerstand und
+        verändert den Strom dort, wo es gerade steckt.
+      </>
+    );
+  }
+  return (
+    <>
+      {values} Der Unterschied ist groß, weil das Amperemeter bei so kleinen Strömen einen großen
+      Innenwiderstand hat (im kleinsten Bereich 1 kΩ). Es bremst den Strom dort, wo es gerade steckt. Dreh die
+      Spannung höher oder nimm kleinere Widerstände – dann stört das Messgerät weniger.
+    </>
+  );
+}
 
 /** Nur Widerstände sind antippbar (Amperemeter in ihren Zweig); Quelle und Messgerät bleiben Grafik */
 const isResistor = (id: string) => /^R\d+$/.test(id);
@@ -182,19 +213,7 @@ export function ParallelDiscover() {
       return;
     }
     setCheckNote(null);
-    const next = ms.map((m, k) =>
-      checkAnswer(
-        {
-          id: `I${k}`,
-          label: pointTex(k),
-          unit: 'A',
-          displayUnit: 'mA',
-          expected: m.reading.value,
-          tolerance: 0.02,
-        },
-        inputs[k] ?? '',
-      ),
-    );
+    const next = ms.map((m, k) => checkReading(`I${k}`, pointTex(k), m.reading, inputs[k] ?? ''));
     setResults(next);
     const correct = next.filter((r) => r.status === 'correct').length;
     if (correct === next.length) {
@@ -402,14 +421,7 @@ export function ParallelDiscover() {
               <Callout variant="info" title="Knotenregel">
                 Die Teilströme ergeben zusammen den Gesamtstrom: <strong>I = I₁ + I₂ …</strong> Am Knoten geht
                 kein Strom verloren.
-                {Math.abs(nodeSums.sum - nodeSums.total) / nodeSums.total > 0.001 && (
-                  <>
-                    {' '}
-                    Deine Teilströme ergeben zusammen {fmt(nodeSums.sum, 'A')}, für I hast du{' '}
-                    {fmt(nodeSums.total, 'A')} gemessen. Der kleine Unterschied kommt vom Amperemeter: Es hat
-                    selbst einen kleinen Widerstand und verändert den Strom dort, wo es gerade steckt.
-                  </>
-                )}
+                {nodeDeviation(nodeSums)}
               </Callout>
             )}
           </Card>

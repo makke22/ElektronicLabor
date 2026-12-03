@@ -43,12 +43,14 @@ describe('Reihenschaltung – Entdecken', () => {
     expect(callout).toHaveTextContent('10 Ω');
   });
 
-  it('akzeptiert auch den gerechneten Wert (innerhalb ±2 %) und meldet falsche Werte', () => {
+  it('der gerechnete Wert gilt als „fast“ (gemessen wird, nicht gerechnet), falsche Werte als falsch', () => {
     render(<SeriesDiscover />);
     fireEvent.change(gap('I'), { target: { value: '8,04' } });
     fireEvent.change(gap('I 2'), { target: { value: '5' } });
+    fireEvent.change(gap('I 3'), { target: { value: '7,96 mA' } });
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
-    expect(gap('I')).not.toHaveAttribute('aria-invalid');
+    expect(gap('I')).toHaveAccessibleDescription(/Trag genau ab, was das Messgerät zeigt/);
+    expect(gap('I 3')).not.toHaveAttribute('aria-invalid');
     expect(gap('I 2')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByText('Überall derselbe Strom')).toBeNull();
   });

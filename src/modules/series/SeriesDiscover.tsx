@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SchematicView, seriesScene, subscriptDigits } from '../../circuit-view';
-import { checkAnswer, eventMessage, series, type CheckResult } from '../../content';
+import { eventMessage, series, type CheckResult } from '../../content';
 import { formatQuantity, solveDC } from '../../engine';
 import { Button } from '../../ui/components/Button';
 import { Callout } from '../../ui/components/Callout';
@@ -12,6 +12,7 @@ import { Slider } from '../../ui/components/Slider';
 import { Stepper } from '../../ui/components/Stepper';
 import { Toggle } from '../../ui/components/Toggle';
 import { formatWithUnit } from '../../ui/format';
+import { checkReading } from '../shared/checkReading';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { MeterDisplay } from '../shared/MeterDisplay';
 import { meterSpoken } from '../shared/meterSpoken';
@@ -193,17 +194,7 @@ export function SeriesDiscover() {
     }
     setCheckNote(null);
     const next = ms.map((m, k) => {
-      return checkAnswer(
-        {
-          id: `I${k}`,
-          label: pointTex(k),
-          unit: 'A',
-          displayUnit: 'mA',
-          expected: m.reading.value,
-          tolerance: 0.02,
-        },
-        inputs[k] ?? '',
-      );
+      return checkReading(`I${k}`, pointTex(k), m.reading, inputs[k] ?? '');
     });
     setResults(next);
     const correct = next.filter((r) => r.status === 'correct').length;

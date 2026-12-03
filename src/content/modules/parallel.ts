@@ -108,18 +108,19 @@ export const explain: ExplainSection[] = [
 export const discover: DiscoverTask[] = [
   {
     id: 'spannung-messen',
-    task: 'Schalte „Werte im Schaltplan zeigen“ ein. Vergleiche die Spannungen $U_1$, $U_2$ … mit $U$.',
+    task: 'Nimm das Amperemeter heraus (Messstelle „Ohne“) und schalte „Werte im Schaltplan zeigen“ ein. Vergleiche die Spannungen $U_1$, $U_2$ … mit $U$.',
     observation: 'An jedem Widerstand liegt dieselbe Spannung wie an der Quelle.',
   },
   {
     id: 'zweig-dazu',
-    task: 'Schalte einen weiteren Widerstand parallel. Was passiert mit dem Gesamtstrom $I$?',
+    task: 'Nimm das Amperemeter heraus und lass die Werte im Schaltplan anzeigen. Schalte dann einen weiteren Widerstand parallel. Was passiert mit dem Gesamtstrom $I$?',
     observation: 'Der Gesamtstrom wird größer. Die Teilströme in den anderen Zweigen bleiben gleich.',
   },
   {
     id: 'knoten',
     task: 'Miss die Teilströme und den Gesamtstrom. Zähle die Teilströme zusammen.',
-    observation: 'Die Summe der Teilströme ist genau der Gesamtstrom (Knotenregel).',
+    observation:
+      'Die Summe der Teilströme ist der Gesamtstrom (Knotenregel). Kleine Unterschiede beim Messen kommen vom Amperemeter selbst.',
   },
   {
     id: 'kleinster-r',
@@ -371,10 +372,10 @@ export const errors = {
   ...BASE_ERRORS,
   'short-circuit':
     'Kurzschluss! Ein Zweig hat fast keinen Widerstand – zum Beispiel eine Drahtbrücke parallel zu den Widerständen. ' +
-    'Der Strom nimmt den leichtesten Weg ({current}). Entferne die Brücke, dann teilt sich der Strom wieder auf.',
+    'Fast der ganze Strom fließt durch die Brücke ({current}). Entferne die Brücke, dann teilt sich der Strom wieder auf.',
   'fuse-blown':
     'Die Sicherung im Messgerät ist durchgebrannt: Es floss mehr als 200 mA ({current}). ' +
-    'In der Hauptleitung fließt die Summe aller Teilströme – dort wird es zuerst zu viel. ' +
+    'In der Hauptleitung fließt die Summe aller Teilströme – dort wird es meist zuerst zu viel. Aber auch ein einzelner Zweig mit kleinem Widerstand kann zu viel Strom führen. ' +
     'Dreh die Spannung herunter oder nimm größere Widerstände. ' +
     'Für große Ströme steckst du die rote Leitung in die 10-A-Buchse und stellst den Drehschalter auf 10 A.',
   'meter-overload':

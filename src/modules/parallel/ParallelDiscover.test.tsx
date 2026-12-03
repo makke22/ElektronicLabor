@@ -74,6 +74,39 @@ describe('Parallelschaltung – Entdecken', () => {
     expect(meter()).toHaveAccessibleName('Amperemeter: 11,88 Milliampere');
   });
 
+  it('der 6. Zweig bekommt einen Normwert aus dem Regelbereich (6,8 kΩ)', () => {
+    render(<ParallelDiscover />);
+    const inc = screen.getByRole('button', { name: 'Anzahl Zweige erhöhen' });
+    for (let k = 0; k < 3; k++) fireEvent.click(inc);
+    expect(within(screen.getByRole('group', { name: 'R₆' })).getByText(/6,8\skΩ/)).toBeInTheDocument();
+    expect(screen.queryByText('Sicherung durchgebrannt')).not.toBeInTheDocument();
+  });
+
+  it('kleine Spannung: großer Unterschied zur Knotenregel wird erklärt (Innenwiderstand)', () => {
+    render(<ParallelDiscover />);
+    fireEvent.change(screen.getByRole('slider', { name: /Spannung U/ }), { target: { value: '0.3' } });
+    const shown: string[] = [];
+    for (const [k, point] of ['I', 'I₁', 'I₂', 'I₃'].entries()) {
+      fireEvent.click(screen.getByRole('radio', { name: point }));
+      const name = meter().getAttribute('aria-label')!;
+      const [, num, unit] = /: ([\d,]+) (Mikro|Milli)ampere/.exec(name)!;
+      const mA = Number(num!.replace(',', '.')) / (unit === 'Mikro' ? 1000 : 1);
+      shown[k] = String(mA).replace('.', ',');
+    }
+    GAPS.forEach((g, k) => fireEvent.change(gap(g), { target: { value: shown[k] } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
+    const callout = screen.getByText('Knotenregel').closest('[role]')!;
+    expect(callout).toHaveTextContent(/Der Unterschied ist groß/);
+    expect(callout).toHaveTextContent(/Innenwiderstand/);
+  });
+
+  it('der gerechnete Gesamtstrom (ohne Messgerät) gilt nicht als abgelesen', () => {
+    render(<ParallelDiscover />);
+    fireEvent.change(gap('I'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
+    expect(gap('I')).toHaveAccessibleDescription(/Trag genau ab/);
+  });
+
   it('nur Widerstände sind im Schaltplan bedienbar', () => {
     render(<ParallelDiscover />);
     expect(screen.getByRole('button', { name: /^R₃ 4,7\skΩ/ })).toBeInTheDocument();
