@@ -19,7 +19,7 @@ import { RichText } from '../shared/RichText';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { R_VALUES } from '../shared/rValues';
 import { measureSeries, rangeLabel } from './measure';
-import { VoltageBar } from './VoltageBar';
+import { SumBar } from '../shared/SumBar';
 import styles from './SeriesDiscover.module.css';
 
 const U_MAX = 24;
@@ -309,7 +309,22 @@ export function SeriesDiscover() {
   );
 
   const voltageBar = useMemo(
-    () => <VoltageBar parts={parts} total={dSource} meter={meterVoltage} />,
+    () => (
+      <SumBar
+        quantity="voltage"
+        parts={parts}
+        total={dSource}
+        extra={
+          meterVoltage === null
+            ? null
+            : {
+                index: 'A',
+                value: meterVoltage,
+                note: 'fällt am Amperemeter ab: Es hat selbst einen kleinen Widerstand. Ohne Messgerät teilen sich die Widerstände die ganze Spannung.',
+              }
+        }
+      />
+    ),
     [parts, dSource, meterVoltage],
   );
   const tasks = useMemo(() => <DiscoverTasks tasks={series.discover} />, []);

@@ -171,6 +171,16 @@ export interface SeriesParams extends ParallelParams {
   /** höchstens so viele Widerstände in einer Reihe, danach läuft die Masche um (Standard 4, mit Messplatz 3) */
   maxPerRow?: number;
 }
+export interface ParallelSceneParams extends ParallelParams {
+  /**
+   * Amperemeter an Messstelle `at`: 0 = Hauptleitung (Gesamtstrom I), k = Zweig von R(k) (Teilstrom Iₖ).
+   * Bereich in A (Standard 0,2 A).
+   */
+  ammeter?: { at: number; range?: number } | null;
+  /** höhere Zweige mit Platz für ein Messgerät (Standard: an, sobald gemessen wird) */
+  spacious?: boolean;
+}
+
 export interface OhmParams {
   U: number;
   R: number;
@@ -218,19 +228,40 @@ const term = (id: ComponentId, sign: 1 | -1 = 1): WireCurrentTerm => ({ id, sign
  * Parallelschaltung mit n Zweigen (n = 1 ergibt den einfachen Stromkreis für das Ohmsche Gesetz).
  * Quelle links senkrecht (+ oben), Widerstände senkrecht nebeneinander, Knotenpunkte an den Abzweigen.
  */
-function buildParallel(id: string, U: number, values: number[], title: string): Scene {
+function buildParallel(
+  id: string,
+  U: number,
+  values: number[],
+  title: string,
+  ammeter: { at: number; range?: number } | null = null,
+  roomy = false,
+): Scene {
   const n = values.length;
   const pitch = 20 * GRID; // 160
-  const yMid = TOP + 12 * GRID; // 160
-  const bottom = yMid + 12 * GRID; // 256
-  const src: Component = { kind: 'vsource', id: 'U1', pos: '1', neg: '0', U };
+  // Mit Messplatz sind die Zweige höher: Das Amperemeter sitzt zwischen Knoten und Widerstand.
+  const yMid = TOP + (roomy ? 24 : 12) * GRID; // 256 bzw. 160
+  const bottom = yMid + 12 * GRID;
+  const at = ammeter?.at ?? -1;
+  // Gesamtstrom: Messgerät zwischen Quelle (+) (Knoten „s“) und erstem Abzweig (Knoten „1“)
+  const src: Component = { kind: 'vsource', id: 'U1', pos: at === 0 ? 's' : '1', neg: '0', U };
   const resistors: Component[] = values.map((R, i) => ({
     kind: 'resistor',
     id: `R${i + 1}`,
-    a: '1',
+    a: at === i + 1 ? 'm' : '1',
     b: '0',
     R,
   }));
+  const meter: Component | null =
+    ammeter === null
+      ? null
+      : {
+          kind: 'meter',
+          id: 'A1',
+          plus: at === 0 ? 's' : '1',
+          com: at === 0 ? '1' : 'm',
+          mode: 'A_DC_mA',
+          range: ammeter.range ?? 0.2,
+        };
   const L = new LayoutBuilder();
   const [sp, sn] = L.place(src, {
     at: { x: SRC_X, y: yMid },
@@ -252,24 +283,42 @@ function buildParallel(id: string, U: number, values: number[], title: string): 
       voltageSymbol: single ? 'U' : `U${subscriptDigits(String(i + 1))}`,
     });
     // Zweigleitungen oben (Knotenpunkt → Widerstand) und unten (Widerstand → Knotenpunkt)
-    L.wire({
-      from: top[i]!,
-      to: ra,
-      carries: [term(r.id)],
-      currentSymbol: single ? undefined : `I${subscriptDigits(String(i + 1))}`,
-    });
+    const currentSymbol = single ? undefined : `I${subscriptDigits(String(i + 1))}`;
+    if (meter && at === i + 1) {
+      const [mp, mc] = L.place(meter, {
+        at: { x: xs[i]!, y: (TOP + yMid - PART_SPAN / 2) / 2 },
+        rotation: 90,
+        label: '',
+        labelSide: 'left',
+      });
+      L.wire({ from: top[i]!, to: mp, carries: [term(r.id)], currentSymbol });
+      L.wire({ from: mc, to: ra, carries: [term(r.id)] });
+    } else {
+      L.wire({ from: top[i]!, to: ra, carries: [term(r.id)], currentSymbol });
+    }
     L.wire({ from: rb, to: bot[i]!, carries: [term(r.id)] });
   });
 
   // Hauptleitung oben: Quelle → erster Abzweig, dann Schiene zwischen den Abzweigen
   const rest = (k: number) => resistors.slice(k).map((r) => term(r.id));
-  L.wire({
-    from: sp,
-    to: top[0]!,
-    via: [{ x: SRC_X, y: TOP }],
-    carries: rest(0),
-    currentSymbol: 'I',
-  });
+  if (meter && at === 0) {
+    const [mp, mc] = L.place(meter, {
+      at: { x: (SRC_X + xs[0]!) / 2, y: TOP },
+      rotation: 0,
+      label: '',
+      labelSide: 'below',
+    });
+    L.wire({ from: sp, to: mp, via: [{ x: SRC_X, y: TOP }], carries: rest(0), currentSymbol: 'I' });
+    L.wire({ from: mc, to: top[0]!, carries: rest(0) });
+  } else {
+    L.wire({
+      from: sp,
+      to: top[0]!,
+      via: [{ x: SRC_X, y: TOP }],
+      carries: rest(0),
+      currentSymbol: 'I',
+    });
+  }
   for (let k = 1; k < n; k++) {
     L.wire({ from: top[k - 1]!, to: top[k]!, carries: rest(k) });
     L.wire({ from: bot[k]!, to: bot[k - 1]!, carries: rest(k) });
@@ -279,7 +328,7 @@ function buildParallel(id: string, U: number, values: number[], title: string): 
   return {
     id,
     title,
-    circuit: { id, components: [src, ...resistors] },
+    circuit: { id, components: meter ? [src, meter, ...resistors] : [src, ...resistors] },
     schematic: L.build(),
   };
 }
@@ -289,10 +338,31 @@ export function ohmScene({ U, R }: OhmParams): Scene {
   return buildParallel('ohm', U, [R], 'Stromkreis mit einem Widerstand');
 }
 
-/** Parallelschaltung mit 2–6 Zweigen nebeneinander, Knotenpunkte nach CEI EN 60617. */
-export function parallelScene({ U, R }: ParallelParams): Scene {
-  checkCount(R.length, 'parallelScene');
-  return buildParallel(`parallel-${R.length}`, U, R, `Parallelschaltung mit ${R.length} Widerständen`);
+/**
+ * Parallelschaltung mit 2–6 Zweigen nebeneinander, Knotenpunkte nach CEI EN 60617.
+ * Mit `ammeter` sitzt ein Amperemeter `A1` in der Hauptleitung (at = 0, Gesamtstrom I) oder im
+ * Zweig von R(at) (Teilstrom). Rot = plus auf der Seite zur Quelle (+).
+ */
+export function parallelScene({ U, R, ammeter = null, spacious }: ParallelSceneParams): Scene {
+  const n = R.length;
+  checkCount(n, 'parallelScene');
+  if (ammeter !== null && (!Number.isInteger(ammeter.at) || ammeter.at < 0 || ammeter.at > n)) {
+    throw new RangeError(`parallelScene: Messstelle ${ammeter.at} gibt es nicht (0 bis ${n})`);
+  }
+  const where =
+    ammeter === null
+      ? ''
+      : ammeter.at === 0
+        ? ', Amperemeter in der Hauptleitung'
+        : `, Amperemeter im Zweig von R${subscriptDigits(String(ammeter.at))}`;
+  return buildParallel(
+    `parallel-${n}`,
+    U,
+    R,
+    `Parallelschaltung mit ${n} Widerständen${where}`,
+    ammeter,
+    spacious ?? ammeter !== null,
+  );
 }
 
 /**

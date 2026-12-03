@@ -108,8 +108,8 @@ export const explain: ExplainSection[] = [
 export const discover: DiscoverTask[] = [
   {
     id: 'spannung-messen',
-    task: 'Miss mit dem Voltmeter die Spannung an jedem Widerstand.',
-    observation: 'Überall zeigt es dieselbe Spannung wie an der Quelle.',
+    task: 'Schalte „Werte im Schaltplan zeigen“ ein. Vergleiche die Spannungen $U_1$, $U_2$ … mit $U$.',
+    observation: 'An jedem Widerstand liegt dieselbe Spannung wie an der Quelle.',
   },
   {
     id: 'zweig-dazu',
@@ -372,6 +372,14 @@ export const errors = {
   'short-circuit':
     'Kurzschluss! Ein Zweig hat fast keinen Widerstand – zum Beispiel eine Drahtbrücke parallel zu den Widerständen. ' +
     'Der Strom nimmt den leichtesten Weg ({current}). Entferne die Brücke, dann teilt sich der Strom wieder auf.',
+  'fuse-blown':
+    'Die Sicherung im Messgerät ist durchgebrannt: Es floss mehr als 200 mA ({current}). ' +
+    'In der Hauptleitung fließt die Summe aller Teilströme – dort wird es zuerst zu viel. ' +
+    'Dreh die Spannung herunter oder nimm größere Widerstände. ' +
+    'Für große Ströme steckst du die rote Leitung in die 10-A-Buchse und stellst den Drehschalter auf 10 A.',
+  'meter-overload':
+    'Das Display zeigt **OL** (Overload): Der Strom ist größer als 199,9 mA – mehr zeigt auch der größte mA-Bereich nicht an. ' +
+    'Dreh die Spannung herunter oder nimm größere Widerstände.',
 };
 
 export const parallel: ModuleContent = {
