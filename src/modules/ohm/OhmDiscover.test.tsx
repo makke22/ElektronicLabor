@@ -64,4 +64,21 @@ describe('Ohm – Entdecken', () => {
     fireEvent.change(screen.getByRole('slider', { name: 'Spannung U' }), { target: { value: '24' } });
     expect(screen.getByText('Zu viel Leistung')).toBeInTheDocument();
   });
+
+  it('meldet die Überlast einmal über eine Live-Region, nicht bei jedem Reglerschritt', () => {
+    render(<OhmDiscover />);
+    const live = screen
+      .getAllByRole('status')
+      .find((el) => el.textContent === '' && el.closest('section[aria-labelledby="ohm-circuit-title"]'))!;
+    expect(live).toBeDefined();
+    const u = screen.getByRole('slider', { name: 'Spannung U' });
+    fireEvent.change(u, { target: { value: '20' } });
+    const text = live.textContent;
+    expect(text).toMatch(/^Achtung: zu viel Leistung/);
+    fireEvent.change(u, { target: { value: '24' } });
+    // gleicher Text → keine neue Ansage
+    expect(live.textContent).toBe(text);
+    fireEvent.change(u, { target: { value: '5' } });
+    expect(live.textContent).toBe('');
+  });
 });

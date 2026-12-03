@@ -14,7 +14,7 @@ function TaskItem({ task, index }: { task: DiscoverTask; index: number }) {
         {index + 1}
       </span>
       <div className={styles.body}>
-        <p className={styles.task}>
+        <p id={`${id}-task`} className={styles.task}>
           <RichText text={task.task} />
         </p>
         <Button
@@ -22,6 +22,7 @@ function TaskItem({ task, index }: { task: DiscoverTask; index: number }) {
           className={styles.toggle}
           aria-expanded={open}
           aria-controls={id}
+          aria-describedby={`${id}-task`}
           onClick={() => setOpen((o) => !o)}
         >
           {open ? 'Beobachtung ausblenden' : 'Was beobachtest du?'}

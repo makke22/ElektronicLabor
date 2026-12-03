@@ -171,7 +171,8 @@ export function FormulaTriangle({ U, I, R, initial = 'I' }: FormulaTriangleProps
       </div>
       <div className={styles.result}>
         <div aria-live="polite" className={styles.formula}>
-          <Formula tex={meta.formula} label={meta.spoken} display />
+          {/* key: neues Element statt geändertem aria-label – sonst melden Screenreader den Wechsel nicht */}
+          <Formula key={sought} tex={meta.formula} label={meta.spoken} display />
         </div>
         {withValues ? (
           <Formula tex={withValues} label={texToSpeech(withValues)} display className={styles.values} />

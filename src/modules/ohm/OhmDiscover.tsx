@@ -67,6 +67,7 @@ export function OhmDiscover() {
   };
 
   const full = points.length >= MAX_POINTS;
+  const overloaded = P > P_RATED;
 
   return (
     <ModuleLayout
@@ -98,7 +99,13 @@ export function OhmDiscover() {
                 <QuantityBadge quantity="power" value={fmt(P, 'W')} unit="" size="large" />
               </li>
             </ul>
-            {P > P_RATED && (
+            {/* Live-Region mit festem Text: meldet nur das Überschreiten der Grenze, nicht jeden Reglerschritt */}
+            <p role="status" className="visually-hidden">
+              {overloaded
+                ? 'Achtung: zu viel Leistung. Der Widerstand würde heiß und brennt durch. Nimm weniger Spannung oder einen größeren Widerstand.'
+                : ''}
+            </p>
+            {overloaded && (
               <Callout variant="warning" title="Zu viel Leistung">
                 Der Widerstand setzt {fmt(P, 'W')} in Wärme um. Ein Schüler-Widerstand hält nur{' '}
                 {formatWithUnit(P_RATED, 'W', 2)} aus – er würde heiß und brennt durch. Nimm weniger Spannung
