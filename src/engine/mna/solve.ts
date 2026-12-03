@@ -309,6 +309,14 @@ function runPass(c: Circuit, nodeIndex: Map<NodeId, number>, nNodes: number, sta
   return { phi, island, iab, ta, tb, ronSets, loopSources, needClamp, numericOk };
 }
 
+/**
+ * Sicherung löst erst über dem Nennstrom aus. Relative Toleranz wie bei `isOverload`: Genau der
+ * Nennstrom (bis auf Rundungsfehler der Gleitkommarechnung) brennt sie nicht durch.
+ */
+function exceeds(current: number, rated: number): boolean {
+  return Math.abs(current) > rated * (1 + 1e-9);
+}
+
 /** Interner Löser: liefert zusätzlich lokale Potentiale und Inseln (für readMeter). */
 export function solveCore(c: Circuit): CoreResult {
   const nodes: NodeId[] = [GROUND];
@@ -342,14 +350,14 @@ export function solveCore(c: Circuit): CoreResult {
       if (pass.ta[i]! < 0) continue;
       const I = pass.iab[i]!;
       if (comp.kind === 'fuse') {
-        if (Math.abs(I) > comp.Irated) {
+        if (exceeds(I, comp.Irated)) {
           state.blown.add(comp.id);
           events.push({ type: 'fuse-blown', fuseId: comp.id, current: I });
           changed = true;
         }
       } else if (comp.kind === 'meter') {
         if (comp.mode === 'A_DC_mA' || comp.mode === 'A_DC_10A') {
-          if (Math.abs(I) > ammeterSpec(comp.mode, comp.range).fuse) {
+          if (exceeds(I, ammeterSpec(comp.mode, comp.range).fuse)) {
             state.blown.add(meterFuseId(comp.id));
             events.push({ type: 'fuse-blown', fuseId: meterFuseId(comp.id), current: I });
             events.push({ type: 'ammeter-parallel', meterId: comp.id, current: I });

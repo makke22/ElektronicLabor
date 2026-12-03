@@ -377,7 +377,12 @@ export const errors = {
     'Prüf, ob alle Drahtbrücken stecken.',
   'fuse-blown':
     'Die Sicherung im Messgerät ist durchgebrannt: Es floss mehr als 200 mA ({current}). ' +
-    'Die mA-Buchse ist nur bis 200 mA abgesichert. Dreh die Spannung herunter oder nimm größere Widerstände. Für große Ströme hat das Messgerät die 10-A-Buchse.',
+    'Die mA-Buchse ist nur bis 200 mA abgesichert. Dreh die Spannung herunter oder nimm größere Widerstände. ' +
+    'Für große Ströme steckst du die rote Leitung in die 10-A-Buchse und stellst den Drehschalter auf 10 A. ' +
+    'Achtung: Bei so viel Strom werden kleine Widerstände sehr heiß.',
+  'meter-overload':
+    'Das Display zeigt **OL** (Overload): Der Strom ist größer als 199,9 mA – mehr zeigt auch der größte mA-Bereich nicht an. ' +
+    'Dreh die Spannung herunter oder nimm größere Widerstände.',
 };
 
 export const series: ModuleContent = {

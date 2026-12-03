@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SchematicView, seriesScene, subscriptDigits } from '../../circuit-view';
 import { checkAnswer, eventMessage, series, type CheckResult } from '../../content';
-import { formatQuantity, GROUND, solveDC } from '../../engine';
+import { formatQuantity, solveDC, type MeterReading } from '../../engine';
 import { Button } from '../../ui/components/Button';
 import { Callout } from '../../ui/components/Callout';
 import { Card } from '../../ui/components/Card';
@@ -39,6 +39,13 @@ const pointSpoken = (k: number) => (k === 0 ? 'I' : `I ${k + 1}`);
 
 type Where = 'none' | `${number}`;
 
+/** Was das Messgerät anzeigt, für Screenreader (wie auf dem Display, mit Dezimalkomma) */
+function readingSpoken(r: MeterReading): string {
+  if (r.events.some((e) => e.type === 'fuse-blown')) return 'nichts mehr: Die Sicherung ist durchgebrannt';
+  if (r.overload) return 'Überlauf, O L';
+  return `${r.display.replace('.', ',')} ${r.unit === 'µA' ? 'Mikroampere' : 'Milliampere'}`;
+}
+
 function gapStatus(r: CheckResult): GapStatus {
   if (r.status === 'correct') return 'correct';
   if (r.status === 'wrong') return 'wrong';
@@ -57,6 +64,8 @@ export function SeriesDiscover() {
   const [inputs, setInputs] = useState<string[]>([]);
   const [results, setResults] = useState<(CheckResult | null)[]>([]);
   const [announce, setAnnounce] = useState('');
+  /** Hinweis, warum „Prüfen“ gerade nichts prüft (kein Strom) */
+  const [checkNote, setCheckNote] = useState<string | null>(null);
 
   const R = useMemo(() => rIdx.map((i) => R_VALUES[i] ?? 100), [rIdx]);
   const n = R.length;
@@ -70,11 +79,6 @@ export function SeriesDiscover() {
   // Schaltung ohne Messgerät: Teilspannungen, Ersatzwiderstand, Strom (wie gerechnet)
   const plain = useMemo(() => seriesScene({ U: dSource, R, measureLabels: true }), [dSource, R]);
   const solution = useMemo(() => solveDC(plain.circuit), [plain]);
-  const I = solution.branchCurrents.get('R1') ?? 0;
-  const parts = useMemo(() => {
-    const v = (node: string) => (node === GROUND ? 0 : (solution.nodeVoltages.get(node) ?? 0));
-    return R.map((_, i) => v(String(i + 1)) - v(i === n - 1 ? GROUND : String(i + 2)));
-  }, [solution, R, n]);
 
   // Schaltung mit Amperemeter an der gewählten Stelle (mit Bereichswahl wie Autorange)
   const measured = useMemo(() => (at === null ? null : measureSeries(source, R, at)), [source, R, at]);
@@ -95,7 +99,19 @@ export function SeriesDiscover() {
     [at, solution, shown],
   );
 
-  const resetChecks = useCallback(() => setResults((prev) => (prev.length ? [] : prev)), []);
+  // Strom und Teilspannungen aus derselben Lösung wie der Schaltplan: Mit Messgerät fällt an
+  // dessen Shunt ein kleiner Teil der Spannung ab (eigener Abschnitt im Balken).
+  const I = shownSolution.branchCurrents.get('R1') ?? 0;
+  const parts = useMemo(
+    () => R.map((r, i) => r * (shownSolution.branchCurrents.get(`R${i + 1}`) ?? 0)),
+    [shownSolution, R],
+  );
+  const meterVoltage = at === null ? null : dSource - parts.reduce((a, b) => a + b, 0);
+
+  const resetChecks = useCallback(() => {
+    setResults((prev) => (prev.length ? [] : prev));
+    setCheckNote(null);
+  }, []);
   // aktueller Stand für Rückrufe, die stabil bleiben sollen (Schaltplan wird nicht bei jedem Reglerschritt neu gebaut)
   const latest = useRef({ source, R });
   useLayoutEffect(() => {
@@ -110,7 +126,7 @@ export function SeriesDiscover() {
     }
     const k = Number(next);
     const m = measureSeries(latest.current.source, latest.current.R, k);
-    const value = m.reading.overload ? 'Überlauf' : spoken(m.reading.value, 'A');
+    const value = readingSpoken(m.reading);
     setAnnounce(`Amperemeter an Messstelle ${pointSpoken(k)} eingesetzt, vor R ${k + 1}. Es zeigt ${value}.`);
   }, []);
 
@@ -163,8 +179,22 @@ export function SeriesDiscover() {
   };
 
   const check = () => {
-    const next = R.map((_, k) => {
-      const m = measureSeries(source, R, k);
+    const ms = R.map((_, k) => measureSeries(source, R, k));
+    // Ohne Strom ist der Sollwert 0 – dann wäre jede kleine Eingabe „richtig“. Erst messen, wenn Strom fließt.
+    const blocked = ms.find(
+      (m) => m.reading.overload || m.reading.events.some((e) => e.type === 'fuse-blown'),
+    );
+    if (blocked || ms.some((m) => !(m.reading.value > 0))) {
+      setResults([]);
+      setCheckNote(
+        blocked
+          ? 'Gerade kann das Messgerät nicht messen. Dreh zuerst die Spannung herunter oder nimm größere Widerstände.'
+          : 'Es fließt kein Strom: Die Spannung ist 0 V. Stell zuerst eine Spannung ein und miss dann.',
+      );
+      return;
+    }
+    setCheckNote(null);
+    const next = ms.map((m, k) => {
       return checkAnswer(
         {
           id: `I${k}`,
@@ -267,7 +297,10 @@ export function SeriesDiscover() {
     [rIdx, setCount, setR],
   );
 
-  const voltageBar = useMemo(() => <VoltageBar parts={parts} total={dSource} />, [parts, dSource]);
+  const voltageBar = useMemo(
+    () => <VoltageBar parts={parts} total={dSource} meter={meterVoltage} />,
+    [parts, dSource, meterVoltage],
+  );
   const tasks = useMemo(() => <DiscoverTasks tasks={series.discover} />, []);
 
   return (
@@ -336,13 +369,19 @@ export function SeriesDiscover() {
               idle="– – –"
             />
             {meterEvent && (
-              <Callout variant="warning" title="Messgerät überlastet" live="polite">
+              <Callout
+                variant="warning"
+                title={
+                  meterEvent.type === 'fuse-blown' ? 'Sicherung durchgebrannt' : 'Messbereich überschritten'
+                }
+                live="polite"
+              >
                 <RichText text={eventMessage(meterEvent, series.errors)} />
               </Callout>
             )}
             <p className={styles.footnote}>
               Das Messgerät zeigt einen Dezimalpunkt statt eines Kommas – so wie echte Geräte. Den Bereich
-              wählt es selbst.
+              wählt es selbst. Zeigt es µA, rechne in mA um (1000 µA = 1 mA).
             </p>
             <p role="status" className="visually-hidden">
               {announce}
@@ -352,6 +391,11 @@ export function SeriesDiscover() {
             <div className={styles.actions}>
               <Button onClick={check}>Prüfen</Button>
             </div>
+            {checkNote && (
+              <Callout variant="info" title="Noch nichts zu prüfen" live="polite">
+                {checkNote}
+              </Callout>
+            )}
             {allCorrect && (
               <Callout variant="info" title="Überall derselbe Strom" live="polite">
                 Du hast an jeder Stelle denselben Strom gemessen. In der Reihenschaltung hat der Strom nur

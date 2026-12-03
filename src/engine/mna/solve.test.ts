@@ -318,6 +318,27 @@ describe('solveDC – Sicherungen', () => {
     expectClose(s.branchCurrents.get('U1'), 1);
   });
 
+  it('genau der Nennstrom löst nicht aus (Rundungsfehler)', () => {
+    // 4,2 V an 10 Ω + 10 Ω + 1 Ω (Shunt-ähnlich): rechnerisch genau 0,2 A
+    for (const [u, r] of [
+      [4.2, [10, 10, 1]],
+      [4.6, [12, 10, 1]],
+      [0.6, [1, 1, 1]],
+    ] as const) {
+      const s = solveDC(
+        circuit(
+          V('U1', 'n1', G, u),
+          F('F1', 'n1', 'n2', 0.2),
+          R('R1', 'n2', 'n3', r[0]),
+          R('R2', 'n3', 'n4', r[1]),
+          R('R3', 'n4', G, r[2]),
+        ),
+      );
+      expect(s.events).toEqual([]);
+      expectClose(s.branchCurrents.get('F1'), 0.2, 1e-6);
+    }
+  });
+
   it('bereits durchgebrannte Sicherung ist offen, ohne neues Event', () => {
     const s = solveDC(circuit(V('U1', 'n1', G, 10), F('F1', 'n1', 'n2', 1, true), R('R1', 'n2', G, 100)));
     expect(s.events.filter((e) => e.type === 'fuse-blown')).toEqual([]);

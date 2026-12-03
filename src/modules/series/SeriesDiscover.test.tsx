@@ -70,7 +70,33 @@ describe('Reihenschaltung – Entdecken', () => {
       for (let k = 0; k < 40; k++) if (!(dec as HTMLButtonElement).disabled) fireEvent.click(dec);
     }
     // 4 × 10 Ω an 9 V → 225 mA > 200 mA
-    expect(screen.getByText('Messgerät überlastet')).toBeInTheDocument();
+    expect(screen.getByText('Sicherung durchgebrannt')).toBeInTheDocument();
     expect(screen.getByText(/Sicherung im Messgerät ist durchgebrannt/)).toBeInTheDocument();
+    expect(meter()).toHaveAccessibleName(/, Sicherung durchgebrannt$/);
+    // Ohne Strom wird nicht geprüft (Sollwert 0 → jede kleine Eingabe wäre „richtig“)
+    for (const g of ['I', 'I 2', 'I 3', 'I 4']) fireEvent.change(gap(g), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
+    expect(screen.getByText('Noch nichts zu prüfen')).toBeInTheDocument();
+    expect(screen.queryByText('Überall derselbe Strom')).not.toBeInTheDocument();
+  });
+
+  it('bei 0 V wird nicht geprüft', () => {
+    render(<SeriesDiscover />);
+    const slider = screen.getByRole('slider', { name: /Spannung U/ });
+    fireEvent.change(slider, { target: { value: '0' } });
+    for (const g of ['I', 'I 2', 'I 3', 'I 4']) fireEvent.change(gap(g), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
+    expect(screen.getByText(/Es fließt kein Strom/)).toBeInTheDocument();
+    expect(screen.queryByText('Überall derselbe Strom')).not.toBeInTheDocument();
+  });
+
+  it('Strom und Teilspannungen passen zum Schaltplan: Spannung am Amperemeter eigener Abschnitt', () => {
+    render(<SeriesDiscover />);
+    const sum = screen.getByText(/U₁/, { selector: 'span' }).closest('p')!;
+    // 7,9646 mA · 10 Ω = 79,6 mV am Shunt; Summe bleibt 9 V
+    expect(sum).toHaveTextContent(/UA\s?79,6\smV/);
+    expect(sum).toHaveTextContent('= 9 V');
+    fireEvent.click(screen.getByRole('radio', { name: 'Ohne' }));
+    expect(sum.textContent).not.toMatch(/UA/);
   });
 });

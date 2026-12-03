@@ -63,6 +63,22 @@
   color: var(--color-label-secondary);
 }
 
+.meter {
+  background: var(--q-resistance-fill);
+  border-top-color: var(--q-resistance-vivid);
+}
+
+.meter .segmentLabel {
+  color: var(--q-resistance-fg);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  color: var(--color-label-secondary);
+}
+
 @media (forced-colors: active) {
   .segment {
     border: var(--border-width) solid CanvasText;

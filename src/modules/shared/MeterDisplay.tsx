@@ -24,7 +24,9 @@ export function MeterDisplay({ title, reading, range, idle = '– – –', clas
     ? `${title}: nicht eingesetzt`
     : reading.overload
       ? `${title}: Überlauf, O L`
-      : `${title}: ${reading.display.replace('.', ',')} ${reading.unit}`;
+      : `${title}: ${reading.display.replace('.', ',')} ${reading.unit}${
+          reading.events.some((e) => e.type === 'fuse-blown') ? ', Sicherung durchgebrannt' : ''
+        }`;
   return (
     <div className={cx(styles.meter, className)} role="img" aria-label={spoken}>
       <div className={styles.head}>
