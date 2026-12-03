@@ -40,6 +40,9 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 - `isource`: der eingeprägte Wert `I`.
 - `meter`: Strom von `plus` nach `com` durch das Messgerät.
 - `power`: P = U·I im Verbraucherzählpfeilsystem; Widerstände ≥ 0, eine liefernde Quelle < 0. Summe aller Leistungen = 0 (Energieerhaltung, Toleranz 1e-9 relativ).
+  - `vsource` mit Ri: `power[quelle]` ist die Leistung an den Klemmen, also −U_K·I = −(U₀·I − I²·Ri). Der Verlust I²·Ri im Innenwiderstand steckt damit bereits in der Quellenleistung, Σ P = 0 bleibt erfüllt.
+  - `isource`: P = (φ(from) − φ(to))·I.
+  - `meter`: Leistung im Messgerät (Shunt bzw. Innenwiderstand) ≥ 0; im Ohm-Modus die Leistung der Prüfstromquelle.
 
 ## Multimeter-Modell
 
@@ -47,15 +50,23 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 |---|---|---|
 | `off` | offen | – |
 | `V_DC` | 10 MΩ | 0.2, 2, 20, 200, 600 V |
-| `A_DC_mA` | Shunt 1 Ω + Sicherung 0,2 A (in Reihe) | 0.0002, 0.002, 0.02, 0.2 A |
+| `A_DC_mA` | Shunt je Bereich (200 µA: 1 kΩ, 2 mA: 100 Ω, 20 mA: 10 Ω, 200 mA: 1 Ω) + Sicherung 0,2 A (in Reihe) | 0.0002, 0.002, 0.02, 0.2 A |
 | `A_DC_10A` | Shunt 0,01 Ω + Sicherung 10 A | 10 A |
-| `OHM` | Prüfstromquelle 1 mA (Bereich ≤ 2 kΩ) bzw. 1 µA (Bereich ≥ 20 kΩ), Leerlaufspannung begrenzt; Anzeige = U/I | 200, 2000, 20e3, 200e3, 2e6, 20e6 Ω |
+| `OHM` | Prüfstromquelle je Bereich: 200 Ω und 2 kΩ: 1 mA, 20 kΩ: 100 µA, 200 kΩ: 10 µA, 2 MΩ: 1 µA, 20 MΩ: 100 nA (Messspannung bei Vollausschlag ≈ 0,2–2 V); Anzeige = U/I | 200, 2000, 20e3, 200e3, 2e6, 20e6 Ω |
 
 - Anzeige 3½ Stellen: höchstens ±1999 Digits. |Messwert| > Bereichsendwert·(1999/2000) → `display: 'OL'`, `overload: true`, Event `meter-overload`.
 - Dezimalstellen ergeben sich aus dem Bereich (2 V → "1.234", 20 V → "12.34", 200 mA → "123.4" mit Einheit mA).
 - Ohmmessung: Liegt zwischen den Prüfspitzen bei ausgeschaltetem Messgerät eine Spannung |U| > 0,1 V an (Quelle in der Schaltung aktiv), Event `ohm-under-voltage` und `display: 'Err'`.
-- Amperemeter parallel zu einer Quelle oder einem Bauteil mit Spannung: Der geringe Shunt-Widerstand führt zu großem Strom → Sicherung brennt (`fuse-blown` für die interne Sicherung, `id` = `${meterId}:fuse`) und zusätzlich `ammeter-parallel`, wenn der Strom ohne Sicherung > Irated wäre. Danach zeigt das Gerät `0.0` bzw. bleibt bei 0.
+- Amperemeter parallel zu einer Quelle oder einem Bauteil mit Spannung: Der geringe Shunt-Widerstand führt zu großem Strom → Sicherung brennt (`fuse-blown` mit `fuseId` = `${meterId}:fuse` für die interne Sicherung) und zusätzlich `ammeter-parallel`, wenn der Strom ohne Sicherung > Irated wäre. Danach zeigt das Gerät `0.0` bzw. bleibt bei 0.
 - Nicht angeschlossene Leitung (`plus` oder `com` null): Anzeige `0.00` (V/A) bzw. `OL` (Ω).
+
+## Normbezüge und Darstellung
+
+- Messgeräte: CEI EN 61010-1 und CEI EN 61010-2-033 (Handmultimeter, Messkategorien CAT); Gerätesicherungen: CEI EN 60127.
+- In der UI heißt der Nennstrom der Sicherung I_N (Feld `Irated` nur intern).
+- Das Display zeigt wie reale Geräte einen Dezimalpunkt; `formatQuantity` nutzt das deutsche Dezimalkomma. Die UI erklärt das einmal.
+- µ wird als U+00B5 (MICRO SIGN) ausgegeben; `parseQuantity` akzeptiert U+00B5, U+03BC und `u`.
+- Die Sicherung löst didaktisch vereinfacht sofort bei |I| > I_N aus (keine Zeit-Strom-Kennlinie).
 
 ## Kurzschluss / Sonderfälle
 

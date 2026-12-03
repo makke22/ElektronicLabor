@@ -104,8 +104,8 @@ export interface Solution {
   /** Knotenpotentiale gegen GROUND in V (GROUND = 0). Knoten ohne Verbindung zu einer Quelle: NaN. */
   nodeVoltages: Map<NodeId, number>;
   /**
-   * Bauteilströme in A. Vorzeichen: positiv, wenn der Strom im Bauteil von a→b
-   * (Resistor/Switch/Wire/Fuse), von pos durch die Quelle nach neg … siehe docs/engine-api.md.
+   * Bauteilströme in A. Resistor/Switch/Wire/Fuse: positiv von a nach b.
+   * vsource: positiv bei Abgabe (in der Quelle von neg nach pos). Details: docs/engine-api.md.
    */
   branchCurrents: Map<ComponentId, number>;
   /** Umgesetzte Leistung in W je Bauteil (Verbraucher > 0, Quelle liefert < 0). */
