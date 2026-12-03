@@ -31,7 +31,7 @@ describe('10a formatQuantity', () => {
     expect(formatQuantity(470, 'Ω')).toBe(`470${NNBSP}Ω`);
     expect(formatQuantity(1e-7, 'F')).toBe(`100${NNBSP}nF`);
     expect(formatQuantity(2.2e-11, 'F')).toBe(`22${NNBSP}pF`);
-    expect(formatQuantity(1e-5, 'F')).toMatch(new RegExp(`^10${NNBSP}[µμ]F$`));
+    expect(formatQuantity(1e-5, 'F')).toMatch(new RegExp(`^10${NNBSP}\u00B5F$`) /* Vertrag: µ = U+00B5 */);
   });
 
   it('kein Dezimalpunkt, kein normales Leerzeichen vor der Einheit', () => {
@@ -122,7 +122,7 @@ describe('10c siPrefix', () => {
     expect(siPrefix(9).factor).toBe(1);
     expect(siPrefix(9).symbol).toBe('');
     expect(siPrefix(1e-5).factor).toBe(1e-6);
-    expect(siPrefix(1e-5).symbol).toMatch(/^[µμ]$/);
+    expect(siPrefix(1e-5).symbol).toBe('\u00B5');
   });
 });
 

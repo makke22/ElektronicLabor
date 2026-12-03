@@ -295,7 +295,9 @@ describe('5 Spannungsteiler und Innenwiderstand', () => {
     expectClose(i(s, 'RL'), 0.5);
     expectClose(u(s, 'n1'), 8); // Klemmenspannung
     expectClose(p(s, 'RL'), 4);
-    expectPowerBalance(s); // Verlust in Ri muss in der Quellenleistung stecken
+    // Vertrag: Klemmenleistung −U_K·I = −(U₀·I − I²·Ri) = −(4,5 − 0,5) = −4 W
+    expectClose(p(s, 'U1'), -4);
+    expectPowerBalance(s); // Verlust in Ri steckt in der Quellenleistung
   });
 
   it('Leistungsanpassung: RL = Ri = 2 Ω → U_K = U₀/2 = 4,5 V, P_L = U₀²/(4Ri) = 10,125 W', () => {
@@ -342,6 +344,18 @@ describe('6 Stromquelle', () => {
     const s = solveDC(circuit(I('I1', G, 'n1', 0.01), R('R1', 'n1', 'n2', 470), R('R2', 'n2', G, 330)));
     expectClose(u(s, 'n1'), 8);
     expectClose(u(s, 'n2'), 3.3);
+  });
+
+  it('Stromquelle nimmt Leistung auf: P = (φ(from) − φ(to))·I = +0,11 W', () => {
+    // 12 V über 100 Ω an n2 ; Stromquelle innen von n2 nach 0 mit 10 mA
+    // φ(n2) = 12 − 0,01·100 = 11 V ; P_I = 11 V · 0,01 A = 0,11 W ; P_R = 0,01 W ; P_U = −0,12 W
+    const s = solveDC(circuit(V('U1', 'n1', G, 12), R('R1', 'n1', 'n2', 100), I('I1', 'n2', G, 0.01)));
+    expectClose(u(s, 'n2'), 11);
+    expectClose(i(s, 'I1'), 0.01);
+    expectClose(p(s, 'I1'), 0.11);
+    expectClose(p(s, 'R1'), 0.01);
+    expectClose(p(s, 'U1'), -0.12);
+    expectPowerBalance(s);
   });
 
   it('umgekehrte Richtung: innen von n1 nach 0 → φ(n1) = −10 V', () => {
@@ -492,9 +506,12 @@ describe('11 Robustheit und Validierung', () => {
     expectClose(i(s, 'R1'), 9 / 470);
   });
 
-  it('Widerstand nur an einer Seite angeschlossen: freier Knoten floating', () => {
+  it('offenes Bauteilende ist kein floating-node: Knoten nimmt Potential an, I = 0', () => {
+    // Vertrag: n9 hat über R2 einen Pfad zur Masse → φ(n9) = φ(n1) = 9 V, Strom in R2 = 0
     const s = solveDC(circuit(V('U1', 'n1', G, 9), R('R1', 'n1', G, 470), R('R2', 'n1', 'n9', 1000)));
-    expect(s.events.some((e) => e.type === 'floating-node')).toBe(true);
+    expect(s.events.some((e) => e.type === 'floating-node')).toBe(false);
+    expectClose(u(s, 'n9'), 9, 1e-9);
+    expect(Math.abs(i(s, 'R2') as number)).toBeLessThan(1e-12);
     expectClose(i(s, 'R1'), 9 / 470);
   });
 

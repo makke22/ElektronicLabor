@@ -184,7 +184,8 @@ describe('8a Voltmeter (V_DC, Ri = 10 MΩ)', () => {
 });
 
 // ---------------------------------------------------------------------------
-describe('8b Amperemeter (A_DC_mA: 1 Ω + 0,2 A ; A_DC_10A: 0,01 Ω + 10 A)', () => {
+describe('8b Amperemeter (A_DC_mA: Shunt je Bereich + 0,2 A ; A_DC_10A: 0,01 Ω + 10 A)', () => {
+  // Vertrag (geändert): Shunt 200 µA → 1 kΩ, 2 mA → 100 Ω, 20 mA → 10 Ω, 200 mA → 1 Ω
   // Drahtbrücke W1 zwischen n2 und n2b gezogen, Amperemeter plus = n2, com = n2b
   const seriesWithAmmeter = (mode: MeterMode, range: number, swap = false): Circuit =>
     circuit(
@@ -197,43 +198,100 @@ describe('8b Amperemeter (A_DC_mA: 1 Ω + 0,2 A ; A_DC_10A: 0,01 Ω + 10 A)', ()
       R('R4', 'n4', G, 470),
     );
 
-  it('in Reihe statt Drahtbrücke, 20-mA-Bereich → "8.03" mA', () => {
-    // R_ges = 1120 Ω + 1 Ω Shunt = 1121 Ω ; I = 9/1121 = 8,028546 mA (ohne Messgerät 8,035714 mA)
+  it('in Reihe statt Drahtbrücke, 20-mA-Bereich (Shunt 10 Ω) → "7.96" mA', () => {
+    // R_ges = 1120 Ω + 10 Ω Shunt = 1130 Ω ; I = 9/1130 = 7,964602 mA (ohne Messgerät 8,035714 mA, −0,88 %)
     const c = seriesWithAmmeter('A_DC_mA', 0.02);
     const r = readMeter(c, 'M1');
-    expectClose(r.value, 9 / 1121);
+    expectClose(r.value, 9 / 1130);
     expect(r.unit).toBe('mA');
-    expect(r.display).toBe('8.03');
+    expect(r.display).toBe('7.96');
     const s = solveDC(c);
-    expectClose(s.branchCurrents.get('M1'), 9 / 1121); // plus → com positiv
-    for (const id of ['R1', 'R2', 'R3', 'R4']) expectClose(s.branchCurrents.get(id), 9 / 1121);
+    expectClose(s.branchCurrents.get('M1'), 9 / 1130); // plus → com positiv
+    for (const id of ['R1', 'R2', 'R3', 'R4']) expectClose(s.branchCurrents.get(id), 9 / 1130);
+    // Bürdenspannung am Messgerät: U = I · 10 Ω = 79,65 mV
+    expectClose(
+      (s.nodeVoltages.get('n2') as number) - (s.nodeVoltages.get('n2b') as number),
+      (9 / 1130) * 10,
+    );
   });
 
-  it('200-mA-Bereich → "8.0" mA (1 Nachkommastelle)', () => {
+  it('200-mA-Bereich (Shunt 1 Ω): I = 9/1121 = 8,0285 mA → "8.0" mA', () => {
     const r = readMeter(seriesWithAmmeter('A_DC_mA', 0.2), 'M1');
+    expectClose(r.value, 9 / 1121);
     expect(r.display).toBe('8.0');
     expect(r.unit).toBe('mA');
   });
 
   it('2-mA-Bereich → OL', () => {
+    // auch mit 100-Ω-Shunt: I = 9/1220 = 7,377 mA > 1,999 mA
     const r = readMeter(seriesWithAmmeter('A_DC_mA', 0.002), 'M1');
     expect(r.display).toBe('OL');
     expect(r.overload).toBe(true);
     expect(r.events.some((e) => e.type === 'meter-overload')).toBe(true);
   });
 
-  it('vertauschte Leitungen → "-8.03"', () => {
+  it('vertauschte Leitungen → "-7.96"', () => {
     const r = readMeter(seriesWithAmmeter('A_DC_mA', 0.02, true), 'M1');
-    expect(r.display).toBe('-8.03');
-    expectClose(r.value, -9 / 1121);
+    expect(r.display).toBe('-7.96');
+    expectClose(r.value, -9 / 1130);
   });
 
   it('Anzeige höchstens 3½ Stellen und passend zum Wert', () => {
-    for (const range of [0.02, 0.2]) {
+    const cases: [number, number][] = [
+      [0.02, 9 / 1130],
+      [0.2, 9 / 1121],
+    ];
+    for (const [range, I] of cases) {
       const r = readMeter(seriesWithAmmeter('A_DC_mA', range), 'M1');
       expectThreeAndHalfDigits(r);
-      expect(Math.abs(displaySI(r) - 9 / 1121)).toBeLessThanOrEqual(range / 2000 / 2 + 1e-12);
+      expect(Math.abs(displaySI(r) - I)).toBeLessThanOrEqual(range / 2000 / 2 + 1e-12);
     }
+  });
+
+  describe('Belastungsfehler des Shunts je Bereich: 1 V an 10 kΩ bzw. 1 kΩ', () => {
+    const loop = (Rx: number, range: number): Circuit =>
+      circuit(
+        V('U1', 'n1', G, 1),
+        { kind: 'wire', id: 'W1', a: 'n1', b: 'n2', removed: true },
+        M('n1', 'n2', 'A_DC_mA', range),
+        R('Rx', 'n2', G, Rx),
+      );
+
+    it('200 µA (1 kΩ): 1 V / 11 kΩ = 90,909 µA statt 100 µA → "90.9" µA', () => {
+      const r = readMeter(loop(10e3, 0.0002), 'M1');
+      expectClose(r.value, 1 / 11e3);
+      expect(r.unit).toBe('\u00B5A');
+      expect(r.display).toBe('90.9');
+    });
+
+    it('2 mA (100 Ω): 1 V / 1100 Ω = 0,90909 mA → "0.909" mA', () => {
+      const r = readMeter(loop(1e3, 0.002), 'M1');
+      expectClose(r.value, 1 / 1100);
+      expect(r.unit).toBe('mA');
+      expect(decimals(r.display)).toBe(3);
+      expectClose(Number.parseFloat(r.display), 0.909, 1e-9);
+    });
+
+    it('20 mA (10 Ω): 1 V / 1010 Ω = 0,990099 mA → "0.99" mA', () => {
+      const r = readMeter(loop(1e3, 0.02), 'M1');
+      expectClose(r.value, 1 / 1010);
+      expectClose(Number.parseFloat(r.display), 0.99, 1e-9);
+      expect(decimals(r.display)).toBe(2);
+    });
+
+    it('200 mA (1 Ω): 1 V / 1001 Ω = 0,999001 mA → "1.0" mA', () => {
+      const r = readMeter(loop(1e3, 0.2), 'M1');
+      expectClose(r.value, 1 / 1001);
+      expect(r.display).toBe('1.0');
+    });
+
+    it('Leistung im Messgerät = I²·R_Shunt ≥ 0, Σ P = 0', () => {
+      // 2-mA-Bereich: P = (1/1100)² · 100 Ω = 82,645 µW
+      const s = solveDC(loop(1e3, 0.002));
+      expectClose(s.power.get('M1'), (1 / 1100) ** 2 * 100);
+      const sum = [...s.power.values()].reduce((x, y) => x + y, 0);
+      expect(Math.abs(sum) / (1 / 1100)).toBeLessThan(1e-9);
+    });
   });
 
   it('10-A-Bereich: 230 V an 52,9 Ω → 230/52,91 = 4,347 A → "4.35" A', () => {
@@ -374,6 +432,44 @@ describe('8c Ohmmeter', () => {
       expect(ev.meterId).toBe('M1');
       expectClose(Math.abs(ev.voltage), 3.776785714285714);
     }
+  });
+
+  describe('Prüfstrom je Bereich (Vertrag: 1 mA, 1 mA, 100 µA, 10 µA, 1 µA, 100 nA)', () => {
+    // Messspannung an den Spitzen U = I_Prüf · Rx (Betrag, Polarität nicht festgelegt)
+    const cases: [number, number, number][] = [
+      // [Bereich, Rx, I_Prüf]
+      [200, 100, 1e-3], // U = 0,1 V
+      [2000, 1500, 1e-3], // U = 1,5 V
+      [20e3, 4700, 100e-6], // U = 0,47 V
+      [200e3, 100e3, 10e-6], // U = 1 V
+      [2e6, 1e6, 1e-6], // U = 1 V
+      [20e6, 10e6, 100e-9], // U = 1 V
+    ];
+    for (const [range, Rx, Ip] of cases) {
+      it(`Bereich ${range} Ω, Rx = ${Rx} Ω → |U| = ${Ip * Rx} V, |I| = ${Ip} A, Anzeige = Rx`, () => {
+        const c = circuit(R('Rx', 'n1', G, Rx), M('n1', G, 'OHM', range));
+        const s = solveDC(c);
+        expectClose(Math.abs(s.nodeVoltages.get('n1') as number), Ip * Rx);
+        expectClose(Math.abs(s.branchCurrents.get('Rx') as number), Ip);
+        const r = readMeter(c, 'M1');
+        expectClose(r.value, Rx);
+        expect(r.overload).toBe(false);
+        expect(Math.abs(displaySI(r) - Rx)).toBeLessThanOrEqual(range / 2000 / 2 + 1e-9);
+      });
+    }
+
+    it('10 MΩ im 20-MΩ-Bereich → "10.00" MΩ', () => {
+      const r = readMeter(circuit(R('Rx', 'n1', G, 10e6), M('n1', G, 'OHM', 20e6)), 'M1');
+      expect(r.unit).toBe('MΩ');
+      expect(r.display).toBe('10.00');
+    });
+
+    it('Leerlaufbegrenzung max(3 V; 1,5·I·Bereich): 10 MΩ im 2-MΩ-Bereich bräuchte 10 V → OL', () => {
+      const c = circuit(R('Rx', 'n1', G, 10e6), M('n1', G, 'OHM', 2e6));
+      expect(readMeter(c, 'M1').display).toBe('OL');
+      // Spannung an den Spitzen höchstens 3 V
+      expect(Math.abs(solveDC(c).nodeVoltages.get('n1') as number)).toBeLessThanOrEqual(3 + 1e-9);
+    });
   });
 
   it('nicht angeschlossenes Ohmmeter → OL', () => {
