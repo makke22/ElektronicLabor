@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import type uPlot from 'uplot';
 import { formatQuantity } from '../engine';
-import { Chart, type ChartSeries } from './Chart';
+import { Chart, type ChartMarker, type ChartSeries } from './Chart';
 import { UI_LINE_PATTERNS, buildUIData, type UIChartLine, type UIPoint } from './uiData';
 
 export type { UIChartLine, UIPoint } from './uiData';
@@ -38,9 +38,25 @@ export function UIChart({
   className,
   onInstance,
 }: UIChartProps) {
+  // Der Arbeitspunkt gehört nicht zu den Daten: er liegt als Markierung darüber.
+  // So zeichnet ein Reglerschritt weder Achsen noch Gitter neu (Frame-Budget).
+  // Er liegt auf der Geraden und innerhalb 0…Umax, ändert also die Achsenbereiche nicht.
   const built = useMemo(
-    () => buildUIData(lines, Umax, samples, operatingPoint, measurements),
-    [lines, Umax, samples, operatingPoint, measurements],
+    () => buildUIData(lines, Umax, samples, undefined, measurements),
+    [lines, Umax, samples, measurements],
+  );
+  const markers = useMemo<ChartMarker[]>(
+    () => [
+      {
+        label: 'Arbeitspunkt',
+        color: 'label',
+        marker: 'diamond',
+        markerSize: 16,
+        x: operatingPoint?.U ?? null,
+        y: operatingPoint?.I ?? null,
+      },
+    ],
+    [operatingPoint],
   );
 
   const series = useMemo<ChartSeries[]>(
@@ -64,14 +80,6 @@ export function UIChart({
         markerSize: 11,
         values: built.meas,
       },
-      {
-        label: 'Arbeitspunkt',
-        color: 'label',
-        showLine: false,
-        marker: 'diamond',
-        markerSize: 16,
-        values: built.op,
-      },
     ],
     [lines, built],
   );
@@ -88,6 +96,7 @@ export function UIChart({
       y={{ symbol: 'I', unit: 'A', color: 'current', range: built.yRange }}
       xValues={built.x}
       series={series}
+      markers={operatingPoint ? markers : undefined}
       height={height}
       className={className}
       onInstance={onInstance}

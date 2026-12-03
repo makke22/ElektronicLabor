@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { memo, useDeferredValue, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { tex } from '../../content';
 import { formatQuantity } from '../../engine';
 import { Formula } from '../../ui/components/Formula';
@@ -89,7 +89,9 @@ export function FormulaTriangle({ U, I, R, initial = 'I' }: FormulaTriangleProps
   const id = useId();
   const values: Record<TriangleQuantity, number> = { U, I, R };
   const meta = META[sought];
-  const withValues = valueTex(sought, U, I, R);
+  // KaTeX ist teuer: die Formel mit Werten folgt dem Regler mit niedriger Priorität.
+  // Beim schnellen Ziehen überspringt React Zwischenstände, Regler und Werte bleiben flüssig.
+  const withValues = useDeferredValue(valueTex(sought, U, I, R));
 
   const move = (delta: number) => {
     const k = ORDER.indexOf(sought);
@@ -175,7 +177,7 @@ export function FormulaTriangle({ U, I, R, initial = 'I' }: FormulaTriangleProps
           <Formula key={sought} tex={meta.formula} label={meta.spoken} display />
         </div>
         {withValues ? (
-          <Formula tex={withValues} label={texToSpeech(withValues)} display className={styles.values} />
+          <ValueFormula tex={withValues} />
         ) : (
           <p className={styles.note}>Bei U = 0 fließt kein Strom. Dann kannst du R so nicht bestimmen.</p>
         )}
@@ -183,3 +185,8 @@ export function FormulaTriangle({ U, I, R, initial = 'I' }: FormulaTriangleProps
     </div>
   );
 }
+
+/** Formel mit Werten; memo, damit nur ein neuer TeX-Text KaTeX erneut aufruft. */
+const ValueFormula = memo(function ValueFormula({ tex: t }: { tex: string }) {
+  return <Formula tex={t} label={texToSpeech(t)} display className={styles.values} />;
+});

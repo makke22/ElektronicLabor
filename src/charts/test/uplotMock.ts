@@ -12,6 +12,10 @@ export class FakeUPlot {
   series: { show: boolean }[];
   cursor: { idx: number | null; left: number; top: number } = { idx: null, left: -10, top: -10 };
   bbox = { left: 0, top: 0, width: 500, height: 200 };
+  scales: Record<string, { min: number | null; max: number | null }> = {
+    x: { min: -1e9, max: 1e9 },
+    y: { min: -1e9, max: 1e9 },
+  };
   setDataCalls = 0;
   redrawCalls = 0;
   destroyed = false;

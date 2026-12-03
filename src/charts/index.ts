@@ -1,5 +1,5 @@
 export { Chart } from './Chart';
-export type { ChartAxis, ChartColor, ChartProps, ChartSeries } from './Chart';
+export type { ChartAxis, ChartColor, ChartMarker, ChartProps, ChartSeries } from './Chart';
 export { DASH, LINE_WIDTH, dashArray } from './series';
 export type { LinePattern, MarkerShape } from './series';
 export { UIChart } from './UIChart';

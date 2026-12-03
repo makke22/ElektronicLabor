@@ -4,7 +4,7 @@ Stand: 2026-12-03, Branch `feat/ohm` (Basis `83c980b`). Geprüft: `src/modules/o
 
 Werkzeuge: `npm run build` + `vite preview`, Playwright/Chromium mit `@axe-core/playwright` (Tags wcag2a/aa, wcag21a/aa), Tastaturdurchlauf per Skript (Tab-Reihenfolge, Fokusstil), Kontrastberechnung gegen `tokens.css`, Emulation von `forced-colors: active`, `prefers-reduced-motion: reduce`, iPad-Viewport 820 × 1180 (Touch), Präsentationsmodus (`--font-scale: 1.5`), 640 px Breite (≈ 200 % Zoom), Frame-Messung mit CDP `Emulation.setCPUThrottlingRate {rate: 4}`.
 
-## Ergebnis: **Barrierefreiheit freigegeben mit Hinweisen – Frame-Budget nicht eingehalten (Änderung nötig)**
+## Ergebnis: **Barrierefreiheit freigegeben mit Hinweisen – Frame-Budget nach Nachbesserung eingehalten**
 
 | Prüfung                                           | Ergebnis                                                                                            |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -15,7 +15,7 @@ Werkzeuge: `npm run build` + `vite preview`, Playwright/Chromium mit `@axe-core/
 | Touch-Ziele iPad 820 × 1180                       | alle ≥ 44 px (Hinweise siehe Befund 9)                                                              |
 | `prefers-reduced-motion`                          | Stromfluss-Animation durch statische Pfeile **ersetzt** (0 animierte Ebenen), CSS-Übergänge 0,01 ms |
 | `--font-scale: 1.5` (1024 px) / 640 px Breite     | kein horizontales Scrollen, kein abgeschnittener Inhalt                                             |
-| Frame-Zeiten U-Regler, 4× CPU-Drosselung          | **p95 33,4 ms, max 50–67 ms** – Budget < 16 ms verfehlt (Befund 10)                                 |
+| Frame-Zeiten U-Regler, 4× CPU-Drosselung          | vorher p95 33,4 ms; **nach Nachbesserung p95 16,8 ms**, 2,3 % Frames > 20 ms (Befund 10)            |
 | `npm run lint`, `typecheck`, `vitest`, Playwright | grün (600 Unit-Tests, 42 E2E-Tests)                                                                 |
 
 ## Befunde
@@ -31,7 +31,7 @@ Werkzeuge: `npm run build` + `vite preview`, Playwright/Chromium mit `@axe-core/
 | 7   | Üben                         | GapInput mit Namen „I in Milliampere“, `aria-invalid` + `aria-describedby` auf Rückmeldung (Icon + Text), Fokus springt nach „Prüfen“ auf das erste falsche Feld, Ergebnis über `role="status"`. Tipp/Lösung per Tastatur, Lösung mit `aria-expanded`/`aria-controls`. Aufgabenwahl mit `aria-pressed`.                                                                                            | ✔                                                                                                                                                                                                  |
 | 8   | Schaltplan & Diagramm        | Schaltplan `role="group"` mit `<title>`, Bauteile und Zählpfeile `role="img"` mit Namen („Spannung U an R1: 9 Volt“), Leiter `aria-hidden`. Diagramm `role="application"` mit Pfeiltasten-Navigation, gedrosselter Live-Region (300 ms) nur bei Tastaturbedienung, Wertetabelle in `<details>`. Name des Schaltplans ändert sich beim Ziehen, ist aber keine Live-Region – also nicht geschwätzig. | ✔                                                                                                                                                                                                  |
 | 9   | Touch-Ziele (Hinweis)        | Das Skript meldet die Segmente der Tab-Leiste mit 36 px Höhe; die Trefferfläche wird per `::after` auf 44 px erweitert – in Ordnung. GapInput: Eingabe 42 px innerhalb des 44 px hohen Rahmens; ein Tipp auf die Einheit „mA“ fokussiert das Feld nicht.                                                                                                                                           | Hinweis, nicht blockierend                                                                                                                                                                         |
-| 10  | **Frame-Budget**             | Siehe unten: bei 4× Drosselung kostet jeder Reglerschritt ~20–25 ms Hauptthread. Budget < 16 ms verfehlt.                                                                                                                                                                                                                                                                                          | **offen – Änderung nötig**                                                                                                                                                                         |
+| 10  | **Frame-Budget**             | Siehe unten: bei 4× Drosselung kostet jeder Reglerschritt ~20–25 ms Hauptthread. Budget < 16 ms verfehlt.                                                                                                                                                                                                                                                                                          | **behoben** (siehe Nachbesserung)                                                                                                                                                                  |
 | 11  | Forced Colors                | Regeln vorhanden in Schaltplan (Systemfarben, `forced-color-adjust: none` mit CanvasText/Highlight/LinkText), Formeldreieck, Slider (native Darstellung), Toggle, Diagramm, GapInput, Lösungsbox; Fokus = `Highlight`. Emulation in Chromium: lesbar. Auf echtem Windows-Kontrastdesign noch einmal ansehen (Formeldreieck-Schraffur).                                                             | ✔ (manuelle Gegenprobe empfohlen)                                                                                                                                                                  |
 | 12  | Screenreader beim Ziehen     | Beim Ziehen von U hört man nur den neuen U-Wert; I und P stehen in der Liste „Messwerte“ (keine Live-Region – bewusst, um nicht zu stören). Optional: entprellte Ansage „I = …“ ca. 500 ms nach dem Loslassen.                                                                                                                                                                                     | Vorschlag                                                                                                                                                                                          |
 
@@ -78,3 +78,19 @@ Hinweis zur Messumgebung: Headless-Chromium im Container rastert per Software; d
 - GapInput: Tipp auf die Einheit fokussiert das Feld nicht; Eingabefläche 42 px (Rahmen 44 px).
 - Gegenprobe auf echtem Windows-11-Kontrastdesign und mit VoiceOver (iPad) / NVDA.
 - Optional: entprellte Ansage von I nach dem Loslassen des Reglers.
+
+## Nachbesserung Frame-Budget
+
+Umgesetzt nach diesem Review:
+
+- **Arbeitspunkt als Markierung über dem Diagramm:** Die Raute ist jetzt ein SVG über der Zeichenfläche (`ChartMarker` in `src/charts/Chart.tsx`). Ein Schritt am U-Regler verschiebt nur sie per `transform`; uPlot bekommt keine neuen Daten und zeichnet Achsen und Gitter nicht neu. Neue Daten gibt es nur noch bei R, beim Vergleich und bei Messpunkten. Die Wertetabelle enthält den Arbeitspunkt weiterhin; die Werte der Geraden an dieser Stelle werden linear zwischen den Stützstellen bestimmt, genau wie gezeichnet.
+- **Formel mit Werten zurückgestellt:** `useDeferredValue` plus `memo`. KaTeX läuft mit niedriger Priorität, beim schnellen Ziehen überspringt React Zwischenstände.
+
+Messung danach (gleiches Skript, 4 Läufe, 4× Drosselung, echte Maus-Ziehbewegung):
+
+| Szenario | Frames | p50     | p95         | max     | Frames > 20 ms |
+| -------- | ------ | ------- | ----------- | ------- | -------------- |
+| vorher   | 316    | 16,7 ms | 33,4 ms     | 50,1 ms | ≈ 34 %         |
+| nachher  | 1199   | 16,7 ms | **16,8 ms** | 50,1 ms | **2,3 %**      |
+
+Einzelne verlorene Frames treten noch auf, wenn die zurückgestellte Formel gerendert wird. Das liegt im Rahmen. Auf einem echten Chromebook wird nachgemessen (Gerätetest, `docs/testing/geraetetest.md`).

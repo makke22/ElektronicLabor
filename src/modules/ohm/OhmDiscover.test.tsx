@@ -20,13 +20,18 @@ describe('Ohm – Entdecken', () => {
     expect(screen.getByText('Leistung').parentElement).toHaveTextContent('P = 172 mW');
   });
 
-  it('Regler ändern → I-Anzeige ändert sich, das Diagramm wird per setData aktualisiert', () => {
+  it('Regler ändern → I-Anzeige ändert sich; nur R ändert die Diagrammdaten', () => {
     render(<OhmDiscover />);
     const chart = instances[0]!;
     const before = chart.setDataCalls;
+    const diamond = () => screen.getByTestId('chart-marker').getAttribute('transform');
+    const at9 = diamond();
     const u = screen.getByRole('slider', { name: 'Spannung U' });
     fireEvent.change(u, { target: { value: '4.5' } });
     expect(currentBadge()).toHaveTextContent('I = 9,57 mA');
+    // U verschiebt nur die Raute (Frame-Budget): keine neuen Daten, kein Neuzeichnen der Achsen
+    expect(chart.setDataCalls).toBe(before);
+    expect(diamond()).not.toBe(at9);
     const r = screen.getByRole('slider', { name: 'Widerstand R' });
     fireEvent.change(r, { target: { value: String(R_VALUES.indexOf(1000)) } });
     expect(r).toHaveAttribute('aria-valuetext', '1 Kiloohm');

@@ -52,6 +52,21 @@ export interface ChartSeries {
   values: readonly (number | null)[];
 }
 
+/**
+ * Einzelne Markierung über dem Diagramm (z. B. Arbeitspunkt), die sich oft ändert.
+ * Sie liegt als SVG über der Zeichenfläche: Verschieben zeichnet weder Achsen noch Gitter neu.
+ */
+export interface ChartMarker {
+  label: string;
+  color: ChartColor;
+  marker: MarkerShape;
+  /** Größe in CSS-Pixeln */
+  markerSize?: number | undefined;
+  /** Lage in SI-Einheiten; `null` blendet die Markierung aus */
+  x: number | null;
+  y: number | null;
+}
+
 export interface ChartProps {
   /** Sichtbare Bildunterschrift */
   caption: ReactNode;
@@ -62,6 +77,8 @@ export interface ChartProps {
   /** x-Werte in SI-Einheiten, aufsteigend */
   xValues: readonly number[];
   series: readonly ChartSeries[];
+  /** Bewegliche Markierungen über der Zeichenfläche (ändern die Daten nicht) */
+  markers?: readonly ChartMarker[] | undefined;
   /** Höhe der Zeichenfläche in CSS-Pixeln */
   height?: number | undefined;
   className?: string | undefined;
@@ -86,6 +103,37 @@ function autoRange(min: number | null, max: number | null): [number, number] {
 
 function hasValues(s: ChartSeries): boolean {
   return s.values.some((v) => v != null);
+}
+
+const NO_MARKERS: readonly ChartMarker[] = [];
+
+/** Wert einer gezeichneten Linie an der Stelle xv (linear zwischen den Stützstellen, wie gezeichnet) */
+function valueAt(xs: readonly number[], vals: readonly (number | null)[], xv: number): number | null {
+  for (let k = 0; k < xs.length; k++) {
+    const xk = xs[k]!;
+    if (xk === xv) return vals[k] ?? null;
+    if (xk > xv) {
+      const a = vals[k - 1];
+      const b = vals[k];
+      if (k === 0 || a == null || b == null) return null;
+      const xa = xs[k - 1]!;
+      return a + ((b - a) * (xv - xa)) / (xk - xa);
+    }
+  }
+  return null;
+}
+
+/** SVG-Pfad einer Markierung um (0, 0), passend zu drawMarker */
+function markerPath(shape: MarkerShape, size: number): string {
+  const r = size / 2;
+  if (shape === 'cross') return `M${-r} ${-r}L${r} ${r}M${r} ${-r}L${-r} ${r}`;
+  if (shape === 'diamond') return `M0 ${-r}L${r} 0L0 ${r}L${-r} 0Z`;
+  if (shape === 'square') {
+    const q = r * 0.85;
+    return `M${-q} ${-q}H${q}V${q}H${-q}Z`;
+  }
+  const c = r * 0.8;
+  return `M${-c} 0A${c} ${c} 0 1 0 ${c} 0A${c} ${c} 0 1 0 ${-c} 0Z`;
 }
 
 interface Live {
@@ -157,11 +205,13 @@ function drawMarker(
  */
 export function Chart(props: ChartProps) {
   const { caption, label, x, y, xValues, series, height = 280, className } = props;
+  const markers = props.markers ?? NO_MARKERS;
   const uid = useId();
   const hintId = `${uid}-hint`;
   const holderRef = useRef<HTMLDivElement>(null);
   const uRef = useRef<uPlot | null>(null);
   const lastDataRef = useRef<uPlot.AlignedData | null>(null);
+  const markerRefs = useRef<(SVGGElement | null)[]>([]);
   const announceRef = useRef<{ timer: ReturnType<typeof setTimeout> | null; pending: string | null }>({
     timer: null,
     pending: null,
@@ -175,9 +225,14 @@ export function Chart(props: ChartProps) {
     () => axisPrefix(Math.max(maxAbs(xValues), maxAbs(x.range ?? []))),
     [xValues, x.range],
   );
+  // Ohne festen Bereich zählen auch die Markierungen (bei festem Bereich bestimmt er die Einheit)
+  const markerYMax = y.range ? 0 : maxAbs(markers.map((m) => m.y));
   const yPrefix = useMemo(
-    () => axisPrefix(series.reduce((m, s) => Math.max(m, maxAbs(s.values)), y.range ? maxAbs(y.range) : 0)),
-    [series, y.range],
+    () =>
+      axisPrefix(
+        series.reduce((m, s) => Math.max(m, maxAbs(s.values)), y.range ? maxAbs(y.range) : markerYMax),
+      ),
+    [series, y.range, markerYMax],
   );
 
   const data = useMemo(
@@ -197,6 +252,43 @@ export function Chart(props: ChartProps) {
       theme: liveRef.current?.theme ?? readChartTheme(holderRef.current ?? document.documentElement),
     };
   });
+
+  /** Markierungen direkt im DOM verschieben – ohne Neuzeichnen des Canvas */
+  const placeMarkers = useCallback((inst?: uPlot) => {
+    const u = inst ?? uRef.current;
+    const ms = liveRef.current?.props.markers ?? NO_MARKERS;
+    const pr = uPlot.pxRatio || 1;
+    ms.forEach((m, i) => {
+      const g = markerRefs.current[i];
+      if (!g) return;
+      const xs = u?.scales.x;
+      const ys = u?.scales.y;
+      const inside =
+        u != null &&
+        m.x != null &&
+        m.y != null &&
+        Number.isFinite(m.x) &&
+        Number.isFinite(m.y) &&
+        xs?.min != null &&
+        xs.max != null &&
+        ys?.min != null &&
+        ys.max != null &&
+        m.x >= xs.min &&
+        m.x <= xs.max &&
+        m.y >= ys.min &&
+        m.y <= ys.max;
+      if (!inside) {
+        g.style.display = 'none';
+        return;
+      }
+      const px = u.bbox.left / pr + u.valToPos(m.x!, 'x');
+      const py = u.bbox.top / pr + u.valToPos(m.y!, 'y');
+      g.style.display = '';
+      g.setAttribute('transform', `translate(${px.toFixed(2)} ${py.toFixed(2)})`);
+    });
+  }, []);
+
+  useLayoutEffect(() => placeMarkers(), [markers, placeMarkers]);
 
   const onInstanceRef = useRef(props.onInstance);
   useLayoutEffect(() => {
@@ -354,7 +446,7 @@ export function Chart(props: ChartProps) {
       ],
       hooks: {
         setCursor: [(u) => setCursorIdx(u.cursor.idx ?? null)],
-        draw: [draw],
+        draw: [draw, (inst) => placeMarkers(inst)],
       },
     };
 
@@ -362,6 +454,7 @@ export function Chart(props: ChartProps) {
     uRef.current = u;
     lastDataRef.current = data;
     onInstanceRef.current?.(u);
+    placeMarkers(u);
 
     // Größe an den Container binden
     let ro: ResizeObserver | null = null;
@@ -397,6 +490,18 @@ export function Chart(props: ChartProps) {
     // `data` wird beim Anlegen einmal übernommen, danach per setData (Effekt unten)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [structure]);
+
+  type LegendEntry = Pick<ChartSeries, 'label' | 'color' | 'pattern' | 'showLine' | 'marker'>;
+  const legendItems = useMemo(
+    (): { key: string; s: LegendEntry }[] => [
+      ...series.flatMap((s, i) => (hasValues(s) ? [{ key: `s${i}`, s }] : [])),
+      ...markers.map((m, i) => ({
+        key: `m${i}`,
+        s: { label: m.label, color: m.color, showLine: false, marker: m.marker },
+      })),
+    ],
+    [series, markers],
+  );
 
   // Datenänderung: setData statt Neuaufbau
   useEffect(() => {
@@ -502,9 +607,9 @@ export function Chart(props: ChartProps) {
   return (
     <figure className={[styles.figure, className].filter(Boolean).join(' ')}>
       <ul className={styles.legend} aria-label={`Legende: ${label}`}>
-        {visibleSeries.map(({ s, i }) => {
+        {legendItems.map(({ key, s }) => {
           return (
-            <li key={i} className={styles.legendItem} data-color={s.color}>
+            <li key={key} className={styles.legendItem} data-color={s.color}>
               <svg className={styles.swatch} viewBox="0 0 32 16" aria-hidden="true" focusable="false">
                 {s.showLine !== false && (
                   <line
@@ -563,6 +668,27 @@ export function Chart(props: ChartProps) {
         onKeyDown={onKeyDown}
       >
         <div ref={holderRef} className={styles.plot} aria-hidden="true" style={{ minHeight: height }} />
+        {markers.length > 0 && (
+          <svg className={styles.markers} aria-hidden="true" focusable="false">
+            {markers.map((m, i) => (
+              <g
+                key={i}
+                ref={(el) => {
+                  markerRefs.current[i] = el;
+                }}
+                data-color={m.color}
+                data-testid="chart-marker"
+                className={styles.marker}
+                style={{ display: 'none' }}
+              >
+                <path
+                  d={markerPath(m.marker, m.markerSize ?? 12)}
+                  className={m.marker === 'cross' ? styles.markerStroke : styles.markerFill}
+                />
+              </g>
+            ))}
+          </svg>
+        )}
       </div>
       <p id={hintId} className="visually-hidden">
         {`${xTitle} nach rechts, ${yTitle} nach oben. Pfeiltasten links und rechts wählen einen Punkt, Pos1 und Ende springen an den Anfang und das Ende.`}
@@ -584,20 +710,22 @@ export function Chart(props: ChartProps) {
                       {s.label}: {yTitle}
                     </th>
                   ))}
+                  {markers.map((m, i) => (
+                    <th key={`m${i}`} scope="col">
+                      {m.label}: {yTitle}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {xValues.map((xv, k) =>
-                  visibleSeries.some(({ s }) => s.values[k] != null) ? (
-                    <tr key={k}>
-                      <th scope="row">{formatSignificant(xv / xPrefix.factor)}</th>
-                      {visibleSeries.map(({ s, i }) => {
-                        const v = s.values[k];
-                        return <td key={i}>{v != null ? formatSignificant(v / yPrefix.factor) : '–'}</td>;
-                      })}
-                    </tr>
-                  ) : null,
-                )}
+                {tableRows(xValues, visibleSeries, markers).map(({ xv, cells }) => (
+                  <tr key={xv}>
+                    <th scope="row">{formatSignificant(xv / xPrefix.factor)}</th>
+                    {cells.map((v, c) => (
+                      <td key={c}>{v != null ? formatSignificant(v / yPrefix.factor) : '–'}</td>
+                    ))}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -609,4 +737,27 @@ export function Chart(props: ChartProps) {
       </div>
     </figure>
   );
+}
+
+/** Tabellenzeilen: alle x-Werte mit mindestens einem Wert, dazu die Lage der Markierungen. */
+function tableRows(
+  xValues: readonly number[],
+  visible: readonly { s: ChartSeries }[],
+  markers: readonly ChartMarker[],
+): { xv: number; cells: (number | null)[] }[] {
+  const xs = new Set<number>();
+  xValues.forEach((xv, k) => {
+    if (visible.some(({ s }) => s.values[k] != null)) xs.add(xv);
+  });
+  for (const m of markers) if (m.x != null && m.y != null && Number.isFinite(m.x)) xs.add(m.x);
+  return [...xs]
+    .sort((a, b) => a - b)
+    .map((xv) => {
+      const k = xValues.indexOf(xv);
+      const cells = visible.map(({ s }) =>
+        k >= 0 ? (s.values[k] ?? null) : s.showLine === false ? null : valueAt(xValues, s.values, xv),
+      );
+      for (const m of markers) cells.push(m.x === xv && m.y != null ? m.y : null);
+      return { xv, cells };
+    });
 }
