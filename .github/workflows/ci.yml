@@ -41,15 +41,16 @@ jobs:
     needs: check
     # Sonst läuft ein hängender Schritt bis zu 6 Stunden
     timeout-minutes: 25
+    # Offizielles Playwright-Image: Browser und Systembibliotheken sind schon drin.
+    # Die Installation per `playwright install --with-deps` hing auf den Runnern.
+    # Version muss zu @playwright/test in package.json passen.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+      # Node bringt das Image mit
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
-        timeout-minutes: 10
       - run: npm run build
       - run: npm run e2e
         env:
