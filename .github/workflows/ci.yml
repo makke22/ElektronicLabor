@@ -16,6 +16,7 @@ jobs:
   check:
     name: Lint · Typecheck · Unit-Tests · Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,6 +39,8 @@ jobs:
     name: E2E (Chromium, WebKit, iPad, Chromebook, Windows)
     runs-on: ubuntu-latest
     needs: check
+    # Sonst läuft ein hängender Schritt bis zu 6 Stunden
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,6 +49,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 10
       - run: npm run build
       - run: npm run e2e
         env:
