@@ -73,7 +73,10 @@ describe('Reihenschaltung – Entdecken', () => {
     }
     // 4 × 10 Ω an 9 V → 225 mA > 200 mA
     expect(screen.getByText('Sicherung durchgebrannt')).toBeInTheDocument();
-    expect(screen.getByText(/Sicherung im Messgerät ist durchgebrannt/)).toBeInTheDocument();
+    expect(screen.getByText(/Es floss mehr als 200 mA/)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('status').some((el) => el.textContent?.startsWith('Achtung: Die Sicherung')),
+    ).toBe(true);
     expect(meter()).toHaveAccessibleName('Amperemeter: keine Anzeige, die Sicherung ist durchgebrannt');
     // Ohne Strom wird nicht geprüft (Sollwert 0 → jede kleine Eingabe wäre „richtig“)
     for (const g of ['I', 'I 2', 'I 3', 'I 4']) fireEvent.change(gap(g), { target: { value: '0' } });

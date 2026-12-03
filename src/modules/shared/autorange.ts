@@ -15,7 +15,24 @@ export interface AutorangeMeasurement {
  * durchgebrannte Sicherung (wie ein Multimeter mit Autorange). Liegt der Strom über 200 mA,
  * bleibt das Ergebnis des größten Bereichs (OL bzw. Sicherung).
  */
-export function autorange(build: (range: number) => Circuit): AutorangeMeasurement {
+const cache = new Map<string, AutorangeMeasurement>();
+const CACHE_SIZE = 32;
+
+export function autorange(build: (range: number) => Circuit, key?: string): AutorangeMeasurement {
+  // Frame-Budget: Derselbe Zustand wird beim Regelschritt sofort (Anzeige) und kurz danach mit
+  // niedriger Priorität (Schaltplan) gemessen – das zweite Mal aus dem Zwischenspeicher.
+  if (key !== undefined) {
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const m = measure(build);
+    if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
+    cache.set(key, m);
+    return m;
+  }
+  return measure(build);
+}
+
+function measure(build: (range: number) => Circuit): AutorangeMeasurement {
   let last: AutorangeMeasurement | null = null;
   for (const range of MA_RANGES) {
     const reading = readMeter(build(range), 'A1');

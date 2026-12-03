@@ -56,6 +56,24 @@ test('Reflow: bei 320 px Breite scrollt die Seite nicht seitlich (auch mit 6 Zwe
   expect(await overflow(), '6 Zweige').toBeLessThanOrEqual(0);
 });
 
+test('Messstellen-Auswahl bei 320 px mit 6 Zweigen: Segmente groß genug, Beschriftung nicht abgeschnitten', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/parallel');
+  const increase = page.getByRole('button', { name: 'Anzahl Zweige erhöhen' });
+  for (let k = 0; k < 3; k++) await increase.click();
+  const radios = page.getByRole('radiogroup', { name: 'Messstelle des Amperemeters' }).getByRole('radio');
+  await expect(radios).toHaveCount(8);
+  for (const radio of await radios.all()) {
+    const box = (await radio.boundingBox())!;
+    expect(box.width, await radio.innerText()).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(36); // + unsichtbare Fläche ringsum → 44 px
+    const clipped = await radio.locator('span span').evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(clipped, await radio.innerText()).toBe(false);
+  }
+});
+
 test('Üben: Vorlage Teilströme lässt sich öffnen', async ({ page }) => {
   await page.goto(`./#/parallel?seed=${SEED}&t=${TEMPLATE}`);
   await expect(page.getByRole('tab', { name: 'Üben' })).toHaveAttribute('aria-selected', 'true');

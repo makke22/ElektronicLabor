@@ -16,6 +16,7 @@ import { checkReading } from '../shared/checkReading';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { MeterDisplay } from '../shared/MeterDisplay';
 import { meterSpoken } from '../shared/meterSpoken';
+import { useAnnounce } from '../shared/useAnnounce';
 import { RichText } from '../shared/RichText';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { R_VALUES } from '../shared/rValues';
@@ -61,7 +62,7 @@ export function SeriesDiscover() {
   const [showValues, setShowValues] = useState(false);
   const [inputs, setInputs] = useState<string[]>([]);
   const [results, setResults] = useState<(CheckResult | null)[]>([]);
-  const [announce, setAnnounce] = useState('');
+  const [announce, setAnnounce] = useAnnounce();
   /** Hinweis, warum „Prüfen“ gerade nichts prüft (kein Strom) */
   const [checkNote, setCheckNote] = useState<string | null>(null);
 
@@ -111,23 +112,28 @@ export function SeriesDiscover() {
     setCheckNote(null);
   }, []);
   // aktueller Stand für Rückrufe, die stabil bleiben sollen (Schaltplan wird nicht bei jedem Reglerschritt neu gebaut)
-  const latest = useRef({ source, R });
+  const latest = useRef({ source, R, where });
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   useLayoutEffect(() => {
-    latest.current = { source, R };
+    latest.current = { source, R, where };
   });
 
-  const place = useCallback((next: Where) => {
-    setWhere(next);
-    if (next === 'none') {
-      setAnnounce('Amperemeter entfernt.');
-      return;
-    }
-    const k = Number(next);
-    const m = measureSeries(latest.current.source, latest.current.R, k);
-    const value = meterSpoken(m.reading);
-    setAnnounce(`Amperemeter an Messstelle ${pointSpoken(k)} eingesetzt, vor R ${k + 1}. Es zeigt ${value}.`);
-  }, []);
+  const place = useCallback(
+    (next: Where) => {
+      setWhere(next);
+      if (next === 'none') {
+        setAnnounce('Amperemeter entfernt.');
+        return;
+      }
+      const k = Number(next);
+      const m = measureSeries(latest.current.source, latest.current.R, k);
+      const value = meterSpoken(m.reading);
+      setAnnounce(
+        `Amperemeter an Messstelle ${pointSpoken(k)} eingesetzt, vor R ${k + 1}. Es zeigt ${value}.`,
+      );
+    },
+    [setAnnounce],
+  );
 
   const selectPart = useCallback(
     (id: string) => {
@@ -145,10 +151,14 @@ export function SeriesDiscover() {
         while (next.length < count) next.push(idx(EXTRA[next.length - 4] ?? 1000));
         return next;
       });
-      setWhere((w) => (w !== 'none' && Number(w) >= count ? (String(count - 1) as Where) : w));
+      const w = latest.current.where;
+      if (w !== 'none' && Number(w) >= count) {
+        setWhere(String(count - 1) as Where);
+        setAnnounce(`Amperemeter jetzt an Messstelle ${pointSpoken(count - 1)}, vor R ${count}.`);
+      }
       resetChecks();
     },
-    [resetChecks],
+    [resetChecks, setAnnounce],
   );
 
   const setR = useCallback(
@@ -378,6 +388,7 @@ export function SeriesDiscover() {
               value={where}
               onChange={place}
               size="small"
+              wrap
             />
             <MeterDisplay
               title="Amperemeter"
@@ -391,7 +402,6 @@ export function SeriesDiscover() {
                 title={
                   meterEvent.type === 'fuse-blown' ? 'Sicherung durchgebrannt' : 'Messbereich überschritten'
                 }
-                live="polite"
               >
                 <RichText text={eventMessage(meterEvent, series.errors)} />
               </Callout>
@@ -402,6 +412,14 @@ export function SeriesDiscover() {
             </p>
             <p role="status" className="visually-hidden">
               {announce}
+            </p>
+            {/* feste Region: Warnungen des Messgeräts werden zuverlässig angesagt */}
+            <p role="status" className="visually-hidden">
+              {meterEvent
+                ? meterEvent.type === 'fuse-blown'
+                  ? 'Achtung: Die Sicherung im Messgerät ist durchgebrannt.'
+                  : 'Achtung: Messbereich überschritten, das Display zeigt O L.'
+                : ''}
             </p>
 
             {gapFields}

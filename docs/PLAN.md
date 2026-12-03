@@ -193,7 +193,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 | 4 MVP – Modul **Reihenschaltung**   | Entdecken (2–6 Widerstände E12, Amperemeter mit Autorange an jeder Messstelle I, I₂ …, Messwerte eintragen und prüfen, Shunt-Abweichung erklärt, Sicherungswarnung > 200 mA, Spannungsbalken U₁ + U₂ + … = U, Arbeitsblatt-Beispiel 9 V / 100–470 Ω), Erklären, Üben | gemergt (PR 20)                                                  |
 | 4 MVP – Modul **Parallelschaltung** | Entdecken (2–6 Zweige E12, Amperemeter mit Autorange in Hauptleitung I und jedem Zweig I₁ …, Messwerte prüfen, Knotenregel mit Messgeräte-Abweichung, Sicherungswarnung, Balken I₁ + … = I, Beispiel 12 V / 1–2,2–4,7 kΩ), Erklären, Üben                            | fertig auf `feat/parallel`, **PR öffnen → CI abwarten → mergen** |
 
-Prüfstand `feat/parallel`: 643 Unit-Tests, 111 E2E-Tests (Chromium-Projekte) grün. Reviews: `docs/reviews/phase4-parallel-physik.md`, `docs/reviews/phase4-parallel-a11y.md`.
+Prüfstand `feat/parallel`: 653 Unit-Tests, 114 E2E-Tests (Chromium-Projekte) grün. Reviews: `docs/reviews/phase4-parallel-physik.md`, `docs/reviews/phase4-parallel-a11y.md`.
 
 Reihenschaltung: Frame-Budget Reihenschaltung p95 16,8 ms bei 4× Drosselung (vorher 33 ms). Reviews: `docs/reviews/phase4-series-physik.md`, `docs/reviews/phase4-series-a11y.md`.
 
@@ -210,7 +210,7 @@ Bereits vorbereitet: Lerninhalte für das Multimeter liegen in `src/content/modu
 ### Offene Punkte
 
 - ~~GapInput: Antippen der Einheit setzt den Fokus nicht ins Feld~~ – behoben auf `feat/series`.
-- **Frame-Budget Reihenschaltung bei schnellen Eingaben:** p95 16,8 ms mit dem Messverfahren des Ohm-Reviews, aber 33 ms bei 60 Eingaben/s (`docs/reviews/phase4-series-a11y.md`, Befund 5). Auf echtem Chromebook nachmessen; ggf. Schaltplan-Szene nur bei Änderung von Widerständen/Messstelle neu bauen.
+- **Frame-Budget Reihen- und Parallelschaltung bei schnellen Eingaben** (Parallel: 6 Zweige, eine Eingabe pro Frame → 33 % Frames > 20 ms, `docs/reviews/phase4-parallel-a11y.md`). Reihenschaltung: p95 16,8 ms mit dem Messverfahren des Ohm-Reviews, aber 33 ms bei 60 Eingaben/s (`docs/reviews/phase4-series-a11y.md`, Befund 5). Auf echtem Chromebook nachmessen; ggf. Schaltplan-Szene nur bei Änderung von Widerständen/Messstelle neu bauen.
 - **Gerätetest** nach `docs/testing/geraetetest.md` steht aus: VoiceOver auf dem iPad, NVDA unter Windows 11, echtes Windows-Kontrastdesign, Frame-Messung auf einem echten Chromebook.
 - Optional: I einmal ansagen, kurz nachdem der Regler losgelassen wurde.
 - **Glossar – Bestätigung durch den Lehrer ausstehend:** resistenza di limitazione, potenza nominale (potenza dissipabile), funzionamento a vuoto, serie normalizzata.

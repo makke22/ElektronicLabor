@@ -6,5 +6,8 @@ import { autorange, type AutorangeMeasurement } from '../shared/autorange';
  * Messstelle 0 = Hauptleitung (Gesamtstrom I), k = Zweig von R(k) (Teilstrom Iₖ).
  */
 export function measureParallel(U: number, R: readonly number[], at: number): AutorangeMeasurement {
-  return autorange((range) => parallelScene({ U, R: [...R], ammeter: { at, range } }).circuit);
+  return autorange(
+    (range) => parallelScene({ U, R: [...R], ammeter: { at, range } }).circuit,
+    `parallel|${U}|${R.join(',')}|${at}`,
+  );
 }

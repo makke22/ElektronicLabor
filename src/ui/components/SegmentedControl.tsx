@@ -24,6 +24,8 @@ export interface SegmentedControlProps<T extends string> {
   /** Präfix für die Element-IDs (z. B. damit ein Tabpanel per aria-labelledby darauf verweisen kann) */
   idPrefix?: string;
   size?: 'regular' | 'small';
+  /** viele Optionen: Segmente brechen in weitere Zeilen um (Mindestbreite je Segment, Touch-Ziel ≥ 44 px) */
+  wrap?: boolean;
   className?: string | undefined;
 }
 
@@ -35,6 +37,7 @@ export function SegmentedControl<T extends string>({
   variant = 'radio',
   idPrefix,
   size = 'regular',
+  wrap = false,
   className,
 }: SegmentedControlProps<T>) {
   const autoId = useId();
@@ -83,7 +86,7 @@ export function SegmentedControl<T extends string>({
       role={isTabs ? 'tablist' : 'radiogroup'}
       aria-label={label}
       aria-orientation={isTabs ? 'horizontal' : undefined}
-      className={cx(styles.root, size === 'small' && styles.small, className)}
+      className={cx(styles.root, size === 'small' && styles.small, wrap && styles.wrap, className)}
     >
       {options.map((option, i) => {
         const selected = i === selectedIndex;

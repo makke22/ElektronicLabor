@@ -107,6 +107,18 @@ describe('Parallelschaltung – Entdecken', () => {
     expect(gap('I')).toHaveAccessibleDescription(/Trag genau ab/);
   });
 
+  it('weniger Zweige: Das Amperemeter wandert und das wird angesagt', () => {
+    render(<ParallelDiscover />);
+    fireEvent.click(screen.getByRole('radio', { name: 'I₃' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Anzahl Zweige verringern' }));
+    expect(screen.getByRole('radio', { name: 'I₂' })).toHaveAttribute('aria-checked', 'true');
+    expect(
+      screen
+        .getAllByRole('status')
+        .some((el) => el.textContent?.startsWith('Der Zweig ist weg. Amperemeter jetzt im Zweig von R 2')),
+    ).toBe(true);
+  });
+
   it('nur Widerstände sind im Schaltplan bedienbar', () => {
     render(<ParallelDiscover />);
     expect(screen.getByRole('button', { name: /^R₃ 4,7\skΩ/ })).toBeInTheDocument();

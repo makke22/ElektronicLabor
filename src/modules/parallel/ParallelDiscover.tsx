@@ -17,6 +17,7 @@ import { checkReading } from '../shared/checkReading';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { MeterDisplay } from '../shared/MeterDisplay';
 import { meterSpoken } from '../shared/meterSpoken';
+import { useAnnounce } from '../shared/useAnnounce';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { RichText } from '../shared/RichText';
 import { R_VALUES } from '../shared/rValues';
@@ -92,7 +93,7 @@ export function ParallelDiscover() {
   const [showValues, setShowValues] = useState(false);
   const [inputs, setInputs] = useState<string[]>([]);
   const [results, setResults] = useState<(CheckResult | null)[]>([]);
-  const [announce, setAnnounce] = useState('');
+  const [announce, setAnnounce] = useAnnounce();
   /** Hinweis, warum „Prüfen“ gerade nichts prüft (kein Strom) */
   const [checkNote, setCheckNote] = useState<string | null>(null);
 
@@ -130,24 +131,27 @@ export function ParallelDiscover() {
     setCheckNote(null);
   }, []);
   // aktueller Stand für Rückrufe, die stabil bleiben sollen
-  const latest = useRef({ source, R });
+  const latest = useRef({ source, R, where });
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   useLayoutEffect(() => {
-    latest.current = { source, R };
+    latest.current = { source, R, where };
   });
 
-  const place = useCallback((next: Where) => {
-    setWhere(next);
-    if (next === 'none') {
-      setAnnounce('Amperemeter entfernt.');
-      return;
-    }
-    const k = Number(next);
-    const m = measureParallel(latest.current.source, latest.current.R, k);
-    setAnnounce(
-      `Amperemeter ${pointPlace(k)} eingesetzt, Messstelle ${pointSpoken(k)}. Es zeigt ${meterSpoken(m.reading)}.`,
-    );
-  }, []);
+  const place = useCallback(
+    (next: Where) => {
+      setWhere(next);
+      if (next === 'none') {
+        setAnnounce('Amperemeter entfernt.');
+        return;
+      }
+      const k = Number(next);
+      const m = measureParallel(latest.current.source, latest.current.R, k);
+      setAnnounce(
+        `Amperemeter ${pointPlace(k)} eingesetzt, Messstelle ${pointSpoken(k)}. Es zeigt ${meterSpoken(m.reading)}.`,
+      );
+    },
+    [setAnnounce],
+  );
 
   const selectPart = useCallback(
     (id: string) => {
@@ -165,10 +169,16 @@ export function ParallelDiscover() {
         while (next.length < count) next.push(idx(EXTRA[next.length - 3] ?? 10_000));
         return next;
       });
-      setWhere((w) => (w !== 'none' && Number(w) > count ? (String(count) as Where) : w));
+      const w = latest.current.where;
+      if (w !== 'none' && Number(w) > count) {
+        setWhere(String(count) as Where);
+        setAnnounce(
+          `Der Zweig ist weg. Amperemeter jetzt ${pointPlace(count)}, Messstelle ${pointSpoken(count)}.`,
+        );
+      }
       resetChecks();
     },
-    [resetChecks],
+    [resetChecks, setAnnounce],
   );
 
   const setR = useCallback(
@@ -382,6 +392,7 @@ export function ParallelDiscover() {
               value={where}
               onChange={place}
               size="small"
+              wrap
             />
             <MeterDisplay
               title="Amperemeter"
@@ -395,7 +406,6 @@ export function ParallelDiscover() {
                 title={
                   meterEvent.type === 'fuse-blown' ? 'Sicherung durchgebrannt' : 'Messbereich überschritten'
                 }
-                live="polite"
               >
                 <RichText text={eventMessage(meterEvent, parallel.errors)} />
               </Callout>
@@ -406,6 +416,14 @@ export function ParallelDiscover() {
             </p>
             <p role="status" className="visually-hidden">
               {announce}
+            </p>
+            {/* feste Region: Warnungen des Messgeräts werden zuverlässig angesagt */}
+            <p role="status" className="visually-hidden">
+              {meterEvent
+                ? meterEvent.type === 'fuse-blown'
+                  ? 'Achtung: Die Sicherung im Messgerät ist durchgebrannt.'
+                  : 'Achtung: Messbereich überschritten, das Display zeigt O L.'
+                : ''}
             </p>
 
             {gapFields}
