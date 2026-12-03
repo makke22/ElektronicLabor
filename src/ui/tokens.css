@@ -51,6 +51,7 @@
   --color-accent: #007aff;
   --color-accent-fg: #0066cc;
   --color-accent-strong: #0066cc;
+  --color-accent-strong-hover: #005ab4;
   --color-accent-tint: #e5f0ff;
 
   /* Systemfarben */
@@ -122,6 +123,7 @@
     --color-accent: #0a84ff;
     --color-accent-fg: #409cff;
     --color-accent-strong: #0064d2;
+    --color-accent-strong-hover: #0058b9;
     --color-accent-tint: #0b2a4a;
 
     --color-red: #ff453a;
@@ -188,6 +190,7 @@
   --color-accent: #0a84ff;
   --color-accent-fg: #409cff;
   --color-accent-strong: #0064d2;
+  --color-accent-strong-hover: #0058b9;
   --color-accent-tint: #0b2a4a;
 
   --color-red: #ff453a;

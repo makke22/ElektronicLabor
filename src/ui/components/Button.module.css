@@ -17,6 +17,7 @@
   user-select: none;
   transition:
     background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
     opacity var(--duration-fast) var(--ease-standard),
     transform var(--duration-fast) var(--ease-standard);
 }
@@ -35,8 +36,10 @@
   color: var(--color-on-accent);
 }
 
+/* Hover nie über Transparenz: die senkt den Textkontrast unter 4,5:1.
+   Die dunklere Fläche erhöht ihn nur. */
 .filled:hover:not(:disabled) {
-  opacity: 0.88;
+  background: var(--color-accent-strong-hover);
 }
 
 .tinted {
@@ -45,7 +48,7 @@
 }
 
 .tinted:hover:not(:disabled) {
-  opacity: 0.8;
+  border-color: var(--color-accent-fg);
 }
 
 .plain {

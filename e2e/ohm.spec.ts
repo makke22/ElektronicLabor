@@ -64,6 +64,8 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.getByRole('button', { name: 'Prüfen' }).click();
         await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
         await page.getByRole('button', { name: 'Lösung zeigen' }).click();
+        // Hover-Zustand mitprüfen: WebKit setzt ihn nach Layout-Sprüngen auch ohne Mausbewegung
+        await page.getByRole('button', { name: /^Tipp \d* ?anzeigen$/ }).hover();
       }
       const result = await new AxeBuilder({ page } as unknown as ConstructorParameters<typeof AxeBuilder>[0])
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

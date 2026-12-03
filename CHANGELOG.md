@@ -19,6 +19,8 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ### Behoben
 
+- Buttons: Hover über Transparenz senkte den Textkontrast unter 4,5:1 (in Safari/iPad aufgefallen). Jetzt Rahmen bzw. dunklere Fläche, eigener Token `--color-accent-strong-hover`.
+- CI: E2E-Tests laufen im offiziellen Playwright-Container (die Browser-Installation hing), Jobs mit Zeitlimit.
 - Breite Fenster: Regler und Formeldreieck stehen jetzt rechts neben der Simulation statt alle Karten in einer schmalen Spalte. Die Reglerspalte bleibt nur bei ausreichender Fensterhöhe beim Scrollen stehen.
 - Flüssigere Regler im Ohm-Modul: Der Arbeitspunkt im Diagramm wird nur noch verschoben statt neu gezeichnet, die Formel mit Werten folgt mit niedriger Priorität (Frame-Budget bei 4-facher CPU-Drosselung eingehalten).
 - Screenreader hören jetzt die Überlast-Warnung, den Wechsel im Formeldreieck und zu welchem Forscherauftrag ein „Was beobachtest du?“ gehört.
