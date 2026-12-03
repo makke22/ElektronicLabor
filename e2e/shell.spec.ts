@@ -1,23 +1,27 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+
+/** Auf schmalen Viewports (iPad hochkant) ist die Sidebar eingeklappt und muss erst geöffnet werden. */
+async function openSidebarIfCollapsed(page: Page) {
+  const toggle = page.getByRole('button', { name: 'Seitenleiste öffnen' });
+  if (await toggle.isVisible()) await toggle.click();
+}
 
 test('Startseite lädt und zeigt die Module', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1, name: 'ElektroLab' })).toBeVisible();
+  await expect(page.getByRole('main')).toContainText('Ohmsches Gesetz');
+  await openSidebarIfCollapsed(page);
   await expect(page.getByRole('navigation')).toContainText('Ohmsches Gesetz');
 });
 
-test('Navigation zu einem Modul per Sidebar', async ({ page, isMobile }) => {
-  test.skip(!!isMobile, 'Sidebar ist auf Mobilgeräten eingeklappt – eigener Test');
+test('Navigation zu einem Modul per Sidebar', async ({ page }) => {
   await page.goto('./');
-  const nav = page.getByRole('navigation');
-  if (!(await nav.getByRole('link', { name: /Reihenschaltung/ }).isVisible())) {
-    await page
-      .getByRole('button', { name: /Seitenleiste|Module/ })
-      .first()
-      .click();
-  }
-  await nav.getByRole('link', { name: /Reihenschaltung/ }).click();
+  await openSidebarIfCollapsed(page);
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: /Reihenschaltung/ })
+    .click();
   await expect(page).toHaveURL(/#\/series/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Reihenschaltung');
 });
