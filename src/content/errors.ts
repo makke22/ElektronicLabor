@@ -10,7 +10,7 @@ export const BASE_ERRORS: ErrorTexts = {
     'Such die Verbindung, die direkt von Plus nach Minus führt, und entferne sie.',
   'fuse-blown':
     'Die Sicherung ist durchgebrannt. Durch sie floss mehr Strom als erlaubt ({current}). ' +
-    'Such zuerst die Ursache – meist ein Kurzschluss oder ein falsch gestecktes Messgerät. Dann setz die Sicherung zurück.',
+    'Such zuerst die Ursache – meist ein Kurzschluss oder ein falsch gestecktes Messgerät. Dann ersetz die Sicherung durch eine gleiche (in der Simulation: zurücksetzen).',
   'floating-node':
     'Ein Teil der Schaltung hängt in der Luft: Er hat keine Verbindung zur Quelle. ' +
     'Prüf, ob alle Drahtbrücken stecken und der Stromkreis geschlossen ist.',

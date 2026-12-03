@@ -131,7 +131,7 @@ export const explain: ExplainSection[] = [
       },
       {
         type: 'p',
-        text: 'Bei den Schülerschaltungen von 10 Ω bis 100 kΩ ist der Fehler meist kleiner als 1 %.',
+        text: 'Beim Voltmeter ist der Fehler in den Schülerschaltungen (10 Ω bis 100 kΩ) meist kleiner als 1 %. Am Shunt des Amperemeters fallen bei vollem Messbereich etwa 0,2 V ab (Bürdenspannung). Bei kleiner Quellenspannung zeigt es dann einige Prozent zu wenig an.',
       },
     ],
   },
@@ -141,20 +141,20 @@ export const explain: ExplainSection[] = [
     body: [
       {
         type: 'p',
-        text: 'Messgeräte und Messleitungen sind nach **CEI EN 61010** in Messkategorien (CAT) eingeteilt. Die Kategorie sagt, wo du messen darfst. Auf dem Gerät steht zum Beispiel „CAT III 600 V“.',
+        text: 'Messgeräte und Messleitungen sind nach **CEI EN 61010-1** und **CEI EN 61010-2-033** in Messkategorien (CAT) eingeteilt. Die Kategorie sagt, wo du messen darfst. Auf dem Gerät steht zum Beispiel „CAT III 600 V“.',
       },
       {
         type: 'list',
         items: [
-          'CAT II: Geräte an der Steckdose (230 V / 50 Hz).',
-          'CAT III: feste Installation im Gebäude, zum Beispiel die Unterverteilung.',
-          'CAT IV: Hausanschluss und Zähler.',
+          'CAT II: Stromkreise, die über die Steckdose versorgt werden, z. B. Haushaltsgeräte (230 V / 50 Hz).',
+          'CAT III: feste Gebäudeinstallation und Verteilung, zum Beispiel die Unterverteilung.',
+          'CAT IV: Einspeisung der Anlage, zum Beispiel Hausanschluss und Zähler.',
         ],
       },
       {
         type: 'note',
         variant: 'warning',
-        text: 'Kontrolliere vor jeder Messung Gerät und Messleitungen auf Schäden. Messleitungen müssen dieselbe CAT-Stufe haben wie das Gerät. Im Labor arbeitest du nur mit Kleinspannung bis 24 V.',
+        text: 'Kontrolliere vor jeder Messung Gerät und Messleitungen auf Schäden. Gerät und Messleitungen brauchen mindestens die CAT-Stufe und Spannung der Messstelle. Es gilt der kleinere Wert von beiden. Im Labor arbeitest du nur mit Kleinspannung bis 24 V.',
       },
     ],
   },
@@ -200,7 +200,7 @@ export const errors: ErrorTexts = {
     'Setz es in Reihe: Drahtbrücke ziehen, Messgerät in die Lücke.',
   'fuse-blown':
     'Die Gerätesicherung im Multimeter ist durchgebrannt ({current}). Meist lag das Amperemeter parallel zu einer Spannung. ' +
-    'Prüf den Messaufbau: Amperemeter immer in Reihe. Dann setz die Sicherung zurück.',
+    'Prüf den Messaufbau: Amperemeter immer in Reihe. Dann ersetz die Sicherung durch eine gleiche (in der Simulation: zurücksetzen).',
   'short-circuit':
     'Kurzschluss! Eine Messleitung oder Drahtbrücke verbindet Plus direkt mit Minus ({current}). ' +
     'Prüf, ob das Messgerät im Strombereich steht und an einer Spannung hängt. Für Spannungsmessungen: Wahlschalter auf V und rote Leitung in VΩ.',

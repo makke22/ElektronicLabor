@@ -251,7 +251,7 @@ const partialVoltages: ExerciseTemplate = {
           (k) =>
             `$U_${k} = R_${k} \\cdot I = ${tex(R[k - 1] ?? 0, 'Ω')} \\cdot ${tex(s.Itotal, 'A')} = ${tex(s.U(k), 'V')}$`,
         ),
-        `Kontrolle: $${tex(s.U(1), 'V')} + ${tex(s.U(2), 'V')} + ${tex(s.U(3), 'V')} = ${tex(U, 'V')}$`,
+        `Kontrolle: $${tex(s.U(1), 'V')} + ${tex(s.U(2), 'V')} + ${tex(s.U(3), 'V')} \\approx ${tex(U, 'V')}$`,
       ],
       circuit: { kind: 'series', U, R },
     };

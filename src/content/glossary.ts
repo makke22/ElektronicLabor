@@ -201,7 +201,7 @@ export const glossary: readonly GlossaryEntry[] = [
     it: 'fusibile',
     symbol: 'I_\\text{N}',
     unit: 'A (Ampere)',
-    note: 'Unterbricht den Stromkreis, wenn der Strom zu groß wird.',
+    note: 'Unterbricht den Stromkreis, wenn der Strom zu groß wird. $I_\\text{N}$ ist ihr Bemessungsstrom.',
   },
   { id: 'schalter', de: 'Schalter', it: 'interruttore', note: 'Öffnet oder schließt den Stromkreis.' },
   { id: 'leiter', de: 'Leiter', it: 'conduttore', note: 'Material, das den Strom gut leitet, z. B. Kupfer.' },
@@ -320,7 +320,7 @@ export const glossary: readonly GlossaryEntry[] = [
     it: 'circuito oscillante',
     symbol: 'f_0',
     unit: 'Hz (Hertz)',
-    note: 'Spule und Kondensator tauschen Energie aus.',
+    note: 'Spule und Kondensator tauschen Energie aus; $f_0$ ist die Resonanzfrequenz.',
   },
   {
     id: 'transformator',

@@ -71,7 +71,9 @@ export const TOLERANCE_COLORS = {
   0.5: 'grün',
   0.25: 'blau',
   0.1: 'violett',
-  0.05: 'grau',
+  0.05: 'orange',
+  0.02: 'gelb',
+  0.01: 'grau',
   5: 'gold',
   10: 'silber',
 } as const satisfies Record<number, BandColorName>;

@@ -52,6 +52,8 @@ export interface SchematicViewProps {
   flow?: boolean;
   /** zugänglicher Name der Grafik (Standard: Titel der Szene) */
   label?: string;
+  /** Bauteilwerte neben den Symbolen zeigen (Standard: ja; z. B. in Übungen ausblenden, um nichts zu verraten) */
+  showValues?: boolean;
   className?: string;
 }
 
@@ -170,6 +172,7 @@ export function SchematicView({
   onSelect,
   flow = false,
   label,
+  showValues = true,
   className,
 }: SchematicViewProps) {
   const { reduced } = useReducedMotionSafe();
@@ -293,10 +296,11 @@ export function SchematicView({
           const vertical = isVertical(p);
           const side: LabelSide = p.labelSide ?? (vertical ? 'right' : 'above');
           const name = p.label ?? defaultLabel(c.id);
-          const value = partValue(c);
+          const value = showValues ? partValue(c) : null;
           const lines = [name, value].filter((s): s is string => !!s);
           const selected = selectedId === c.id;
-          const aria = componentAriaLabel(c);
+          // ohne Werte nur Bauteilart und Name („Widerstand R1“) – der Wert steht nach dem ersten Komma
+          const aria = showValues ? componentAriaLabel(c) : (componentAriaLabel(c).split(',')[0] ?? c.id);
           return (
             <g
               key={c.id}

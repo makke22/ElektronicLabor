@@ -183,7 +183,7 @@ const current: ExerciseTemplate = {
       gaps: [gap('I', 'I', 'A', s.I(1))],
       hints: [
         'Deck im Formeldreieck $I$ ab: $I = \\dfrac{U}{R}$.',
-        `Setz in Grundeinheiten ein: $R = ${R}\\,\\Omega$. Das Ergebnis ist in A – mal 1000 ergibt mA.`,
+        `Setz in Grundeinheiten ein: $R = ${R}\\,\\Omega$. Das Ergebnis ist in A. Rechne dann in die Einheit neben dem Eingabefeld um (1 A = 1000 mA = 1 000 000 µA).`,
       ],
       solution: [
         '$I = \\dfrac{U}{R}$',

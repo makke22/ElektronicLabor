@@ -221,7 +221,7 @@ function ChartSection({ label }: { label: (s: string) => string }) {
 }
 
 const seriesDemo = seriesScene({ U: 9, R: [100, 220, 330, 470] });
-const parallelDemo = parallelScene({ U: 9, R: [100, 220, 470] });
+const parallelDemo = parallelScene({ U: 9, R: [330, 470, 1000] });
 const seriesSolution = solveDC(seriesDemo.circuit);
 const parallelSolution = solveDC(parallelDemo.circuit);
 const bands470 = colorBands(470);
