@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeUPlot, installBrowserStubs, instances, resetInstances } from '../../charts/test/uplotMock';
 import { OhmDiscover } from './OhmDiscover';
-import { R_VALUES } from './rValues';
+import { R_VALUES } from '../shared/rValues';
 
 vi.mock('uplot', () => ({ default: FakeUPlot }));
 

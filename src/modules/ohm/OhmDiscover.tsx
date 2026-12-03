@@ -14,7 +14,7 @@ import { PlusIcon, TrashIcon } from '../../ui/icons';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { FormulaTriangle } from './FormulaTriangle';
-import { R_DEFAULT_INDEX, R_VALUES } from './rValues';
+import { R_DEFAULT_INDEX, R_VALUES } from '../shared/rValues';
 import styles from './OhmDiscover.module.css';
 
 const U_MAX = 24;

@@ -61,7 +61,8 @@ function spokenUnit(unit: BaseUnit, displayUnit: string): string {
 }
 
 function sceneFor(c: ExerciseCircuit): Scene {
-  if (c.kind === 'series') return seriesScene({ U: c.U, R: c.R });
+  // kleine Abbildung neben dem Text: ab 3 Widerständen umbrechen, sonst wird sie zu breit
+  if (c.kind === 'series') return seriesScene({ U: c.U, R: c.R, maxPerRow: 2 });
   if (c.kind === 'parallel') return parallelScene({ U: c.U, R: c.R });
   return ohmScene({ U: c.U, R: c.R[0] ?? 0 });
 }

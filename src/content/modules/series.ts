@@ -375,6 +375,9 @@ export const errors = {
   'floating-node':
     'Der Stromkreis ist offen. In der Reihenschaltung gibt es nur einen Weg – fehlt ein Stück, fließt nirgends Strom. ' +
     'Prüf, ob alle Drahtbrücken stecken.',
+  'fuse-blown':
+    'Die Sicherung im Messgerät ist durchgebrannt: Es floss mehr als 200 mA ({current}). ' +
+    'Die mA-Buchse ist nur bis 200 mA abgesichert. Dreh die Spannung herunter oder nimm größere Widerstände. Für große Ströme hat das Messgerät die 10-A-Buchse.',
 };
 
 export const series: ModuleContent = {

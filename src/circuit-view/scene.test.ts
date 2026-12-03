@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { solveDC, validateCircuit } from '../engine';
+import { readMeter, solveDC, validateCircuit } from '../engine';
 import {
   GRID,
   nodeOfPoint,
@@ -101,6 +101,60 @@ describe('seriesScene', () => {
       return acc + (sol.nodeVoltages.get(n)! - next);
     }, 0);
     close(sum, 9);
+  });
+
+  it('Fritzing-Aufgabe: Amperemeter an jeder Stelle zeigt denselben Strom (mit Shunt 7,96 mA)', () => {
+    const R = [100, 220, 330, 470];
+    const readings = [0, 1, 2, 3].map((at) => {
+      const s = seriesScene({ U: 9, R, ammeter: { at, range: 0.02 } });
+      checkScene(s);
+      checkWireCurrents(s);
+      expect(validateCircuit(s.circuit).ok).toBe(true);
+      return readMeter(s.circuit, 'A1');
+    });
+    for (const r of readings) {
+      // 20-mA-Bereich: Shunt 10 Ω → I = 9 V / 1130 Ω = 7,9646 mA (ohne Messgerät 8,0357 mA)
+      expect(r.display).toBe('7.96');
+      expect(r.unit).toBe('mA');
+      close(r.value, 9 / 1130, 1e-3);
+    }
+  });
+
+  it.each([2, 3, 5, 6])('setzt das Amperemeter bei %i Widerständen an jede Stelle', (n) => {
+    const R = Array.from({ length: n }, (_, i) => 100 * (i + 1));
+    const total = R.reduce((a, b) => a + b, 0);
+    for (let at = 0; at < n; at++) {
+      const s = seriesScene({ U: 12, R, ammeter: { at } });
+      checkScene(s);
+      checkWireCurrents(s);
+      // 200-mA-Bereich: Shunt 1 Ω
+      close(readMeter(s.circuit, 'A1').value, 12 / (total + 1), 1e-3);
+      // Messgerät liegt im Raster und nicht auf einem Widerstand
+      const m = s.schematic.parts['A1']!;
+      expect(m.at.x % GRID).toBe(0);
+      expect(m.at.y % GRID).toBe(0);
+      for (const r of R.map((_, i) => s.schematic.parts[`R${i + 1}`]!)) {
+        expect(Math.hypot(r.at.x - m.at.x, r.at.y - m.at.y)).toBeGreaterThanOrEqual(GRID * 12);
+      }
+    }
+  });
+
+  it('beschriftet die Messstellen mit I, I₂, I₃, I₄', () => {
+    const s = seriesScene({ U: 9, R: [100, 220, 330, 470], measureLabels: true });
+    const symbols = s.schematic.wires.map((w) => w.currentSymbol).filter(Boolean);
+    expect(symbols).toEqual(['I', 'I₂', 'I₃', 'I₄']);
+  });
+
+  it('bricht mit maxPerRow früher um (kleine Abbildung in Übungen)', () => {
+    const s = seriesScene({ U: 9, R: [100, 220, 330, 470], maxPerRow: 2 });
+    checkScene(s);
+    checkWireCurrents(s);
+    const ys = new Set(['R1', 'R2', 'R3', 'R4'].map((id) => s.schematic.parts[id]!.at.y));
+    expect(ys.size).toBe(2);
+  });
+
+  it('lehnt eine Messstelle außerhalb der Schaltung ab', () => {
+    expect(() => seriesScene({ U: 9, R: [100, 220], ammeter: { at: 2 } })).toThrow(RangeError);
   });
 
   it.each([2, 3, 4, 5, 6])('baut %i Widerstände als Rechteckmasche', (n) => {

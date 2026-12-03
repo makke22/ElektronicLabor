@@ -1,0 +1,76 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeUPlot, installBrowserStubs, resetInstances } from '../../charts/test/uplotMock';
+import { SeriesDiscover } from './SeriesDiscover';
+
+vi.mock('uplot', () => ({ default: FakeUPlot }));
+
+beforeEach(() => {
+  resetInstances();
+  installBrowserStubs();
+});
+
+const meter = () => screen.getByRole('img', { name: /^Amperemeter:/ });
+const gap = (name: string) => screen.getByRole('textbox', { name: `${name} in Milliampere` });
+
+describe('Reihenschaltung – Entdecken', () => {
+  it('startet mit dem Arbeitsblatt: 9 V, 100/220/330/470 Ω, Amperemeter bei I zeigt 7.96 mA', () => {
+    render(<SeriesDiscover />);
+    expect(meter()).toHaveAccessibleName('Amperemeter: 7,96 mA');
+    expect(screen.getByText(/Bereich 20 mA/)).toBeInTheDocument();
+    for (const g of ['I', 'I 2', 'I 3', 'I 4']) expect(gap(g)).toBeInTheDocument();
+    // Maschenregel: Summe der Teilspannungen
+    expect(screen.getByText(/U₁/, { selector: 'span' }).closest('p')).toHaveTextContent('= 9 V');
+  });
+
+  it('Messstelle wählen: per Auswahl und durch Antippen eines Widerstands', () => {
+    render(<SeriesDiscover />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Ohne' }));
+    expect(meter()).toHaveAccessibleName('Amperemeter: nicht eingesetzt');
+    fireEvent.click(screen.getByRole('radio', { name: 'I₃' }));
+    expect(meter()).toHaveAccessibleName('Amperemeter: 7,96 mA');
+    expect(screen.getByText(/an Messstelle I 3 eingesetzt, vor R 3/)).toBeInTheDocument();
+  });
+
+  it('prüft die Messwerte und erklärt, warum das Messgerät etwas weniger zeigt', () => {
+    render(<SeriesDiscover />);
+    for (const g of ['I', 'I 2', 'I 3', 'I 4']) fireEvent.change(gap(g), { target: { value: '7,96' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
+    const callout = screen.getByText('Überall derselbe Strom').closest('[role]')!;
+    expect(callout).toHaveTextContent('nur einen Weg');
+    // 8,04 mA gerechnet, Shunt im 20-mA-Bereich 10 Ω
+    expect(callout).toHaveTextContent('8,04 mA');
+    expect(callout).toHaveTextContent('10 Ω');
+  });
+
+  it('akzeptiert auch den gerechneten Wert (innerhalb ±2 %) und meldet falsche Werte', () => {
+    render(<SeriesDiscover />);
+    fireEvent.change(gap('I'), { target: { value: '8,04' } });
+    fireEvent.change(gap('I 2'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
+    expect(gap('I')).not.toHaveAttribute('aria-invalid');
+    expect(gap('I 2')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText('Überall derselbe Strom')).toBeNull();
+  });
+
+  it('mehr Widerstände → weitere Messstelle, kleinerer Strom', () => {
+    render(<SeriesDiscover />);
+    const count = screen.getByRole('group', { name: 'Anzahl Widerstände' });
+    fireEvent.click(within(count).getByRole('button', { name: 'Anzahl Widerstände erhöhen' }));
+    expect(gap('I 5')).toBeInTheDocument();
+    // 9 V / (1120 + 680 + 10) Ω = 4,97 mA
+    expect(meter()).toHaveAccessibleName('Amperemeter: 4,97 mA');
+  });
+
+  it('warnt, wenn die Sicherung im Messgerät durchbrennt', () => {
+    render(<SeriesDiscover />);
+    for (const name of ['R₁', 'R₂', 'R₃', 'R₄']) {
+      const g = screen.getByRole('group', { name });
+      const dec = within(g).getByRole('button', { name: `${name} verringern` });
+      for (let k = 0; k < 40; k++) if (!(dec as HTMLButtonElement).disabled) fireEvent.click(dec);
+    }
+    // 4 × 10 Ω an 9 V → 225 mA > 200 mA
+    expect(screen.getByText('Messgerät überlastet')).toBeInTheDocument();
+    expect(screen.getByText(/Sicherung im Messgerät ist durchgebrannt/)).toBeInTheDocument();
+  });
+});

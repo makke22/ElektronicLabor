@@ -154,13 +154,23 @@ export function defaultLabel(id: ComponentId): string {
 
 /* ───────────── Szenen-Generatoren ───────────── */
 
-export interface SeriesParams {
+export interface ParallelParams {
   /** Quellenspannung in V */
   U: number;
   /** 2–6 Widerstandswerte in Ω */
   R: number[];
 }
-export type ParallelParams = SeriesParams;
+
+export interface SeriesParams extends ParallelParams {
+  /** Amperemeter an Messstelle `at` (0 = zwischen Quelle (+) und R₁); Bereich in A (Standard 0,2 A) */
+  ammeter?: { at: number; range?: number } | null;
+  /** Messstellen mit I, I₂, I₃ … beschriften */
+  measureLabels?: boolean;
+  /** mehr Abstand zwischen den Widerständen (Standard: an, sobald gemessen wird) */
+  spacious?: boolean;
+  /** höchstens so viele Widerstände in einer Reihe, danach läuft die Masche um (Standard 4, mit Messplatz 3) */
+  maxPerRow?: number;
+}
 export interface OhmParams {
   U: number;
   R: number;
@@ -287,28 +297,58 @@ export function parallelScene({ U, R }: ParallelParams): Scene {
 
 /**
  * Reihenschaltung mit 2–6 Widerständen als Rechteckmasche.
- * Bis 4 Widerstände liegen alle oben; bei 5–6 läuft die Masche um (oben hin, unten zurück).
+ * Bis 4 Widerstände (mit Messplatz: bis 3) liegen alle oben; sonst läuft die Masche um (oben hin,
+ * unten zurück).
+ *
+ * Messstellen: Stelle k (0 … n−1) ist der Leiterzug **vor** R(k+1) – Stelle 0 liegt zwischen Quelle (+)
+ * und R₁. Mit `ammeter` sitzt dort ein Amperemeter `A1` (rot = plus auf der Seite zur Quelle (+)).
+ * `measureLabels` beschriftet die Stellen mit I, I₂, I₃ … (wie im Arbeitsblatt).
  */
-export function seriesScene({ U, R }: SeriesParams): Scene {
+export function seriesScene({
+  U,
+  R,
+  ammeter = null,
+  measureLabels = false,
+  spacious,
+  maxPerRow,
+}: SeriesParams): Scene {
   const n = R.length;
   checkCount(n, 'seriesScene');
+  if (ammeter !== null && (!Number.isInteger(ammeter.at) || ammeter.at < 0 || ammeter.at >= n)) {
+    throw new RangeError(`seriesScene: Messstelle ${ammeter.at} gibt es nicht (0 bis ${n - 1})`);
+  }
   const id = `series-${n}`;
-  const nTop = n <= 4 ? n : Math.ceil(n / 2);
+  // Platz für ein Messgerät zwischen den Widerständen
+  const roomy = spacious ?? (ammeter !== null || measureLabels);
+  // Mit Messplatz wird die Masche ab 4 Widerständen umgebrochen, sonst wird sie zu flach
+  const nTop = n <= (maxPerRow ?? (roomy ? 3 : 4)) ? n : Math.ceil(n / 2);
   const nBot = n - nTop;
-  const pitch = 16 * GRID; // 128
+  const pitch = (roomy ? 24 : 16) * GRID; // 192 bzw. 128
   const height = (nBot > 0 ? 24 : 20) * GRID; // 192 bzw. 160
   const bottom = TOP + height;
   const yMid = TOP + height / 2;
   const xRight = SRC_X + pitch * (nTop + 1);
+  const at = ammeter?.at ?? -1;
 
   const src: Component = { kind: 'vsource', id: 'U1', pos: '1', neg: '0', U };
   const resistors: Component[] = R.map((value, i) => ({
     kind: 'resistor',
     id: `R${i + 1}`,
-    a: String(i + 1),
+    a: i === at ? 'm' : String(i + 1),
     b: i === n - 1 ? '0' : String(i + 2),
     R: value,
   }));
+  const meter: Component | null =
+    ammeter === null
+      ? null
+      : {
+          kind: 'meter',
+          id: 'A1',
+          plus: String(at + 1),
+          com: 'm',
+          mode: 'A_DC_mA',
+          range: ammeter.range ?? 0.2,
+        };
   const L = new LayoutBuilder();
   const [sp, sn] = L.place(src, {
     at: { x: SRC_X, y: yMid },
@@ -318,12 +358,12 @@ export function seriesScene({ U, R }: SeriesParams): Scene {
     voltageSymbol: 'U',
   });
 
+  const xOf = (i: number) => (i < nTop ? SRC_X + pitch * (i + 1) : SRC_X + pitch * (nTop - (i - nTop)));
   const terminals: [string, string][] = resistors.map((r, i) => {
     const onTop = i < nTop;
     // oben von links nach rechts, unten (gedreht) von rechts nach links zurück
-    const x = onTop ? SRC_X + pitch * (i + 1) : SRC_X + pitch * (nTop - (i - nTop));
     return L.place(r, {
-      at: { x, y: onTop ? TOP : bottom },
+      at: { x: xOf(i), y: onTop ? TOP : bottom },
       rotation: onTop ? 0 : 180,
       labelSide: onTop ? 'above' : 'below',
       voltageSymbol: `U${subscriptDigits(String(i + 1))}`,
@@ -331,23 +371,50 @@ export function seriesScene({ U, R }: SeriesParams): Scene {
   });
 
   const all = resistors.map((r) => term(r.id));
-  // Quelle (+) → R1
-  L.wire({
-    from: sp,
-    to: terminals[0]![0],
-    via: [{ x: SRC_X, y: TOP }],
-    carries: [all[0]!],
-    currentSymbol: 'I',
-  });
-  for (let i = 0; i < n - 1; i++) {
-    const from = terminals[i]![1];
-    const to = terminals[i + 1]![0];
-    const via: Point[] = [];
-    if (i === nTop - 1) {
-      // Ecke rechts: von oben nach unten
-      via.push({ x: xRight, y: TOP }, { x: xRight, y: bottom });
+  const symbolOf = (k: number) => (k === 0 ? 'I' : `I${subscriptDigits(String(k + 1))}`);
+
+  /** Lage des Messgeräts an Stelle k (Mitte des Leiterzugs, Richtung = Stromrichtung) */
+  const meterPlacement = (k: number): PartPlacement => {
+    if (k === 0) return { at: { x: SRC_X + (pitch - PART_SPAN / 2) / 2 + GRID * 2, y: TOP }, rotation: 0 };
+    if (k === nTop) return { at: { x: xRight, y: yMid }, rotation: 90 };
+    const x = (xOf(k - 1) + xOf(k)) / 2;
+    return k < nTop ? { at: { x, y: TOP }, rotation: 0 } : { at: { x, y: bottom }, rotation: 180 };
+  };
+
+  /**
+   * Leiterzug k (vor R(k+1)) von `from` nach `to`. Mit Messgerät an dieser Stelle wird er
+   * aufgeteilt; `viaBefore`/`viaAfter` sind die Ecken vor bzw. hinter dem Messgerät.
+   */
+  const segment = (k: number, from: string, to: string, viaBefore: Point[], viaAfter: Point[] = []) => {
+    const currentSymbol = measureLabels || k === 0 ? symbolOf(k) : undefined;
+    if (k !== at || !meter) {
+      const via = [...viaBefore, ...viaAfter];
+      L.wire({ from, to, via: via.length ? via : undefined, carries: [all[k]!], currentSymbol });
+      return;
     }
-    L.wire({ from, to, via: via.length ? via : undefined, carries: [all[i]!] });
+    const [mp, mc] = L.place(meter, { ...meterPlacement(k), label: '', labelSide: 'below' });
+    L.wire({
+      from,
+      to: mp,
+      via: viaBefore.length ? viaBefore : undefined,
+      carries: [all[k]!],
+      currentSymbol,
+    });
+    L.wire({ from: mc, to, via: viaAfter.length ? viaAfter : undefined, carries: [all[k]!] });
+  };
+
+  // Quelle (+) → R1
+  segment(0, sp, terminals[0]![0], [{ x: SRC_X, y: TOP }]);
+  for (let i = 0; i < n - 1; i++) {
+    const k = i + 1;
+    const from = terminals[i]![1];
+    const to = terminals[k]![0];
+    if (i === nTop - 1) {
+      // Ecke rechts: von oben nach unten (Messgerät auf dem senkrechten Stück)
+      segment(k, from, to, [{ x: xRight, y: TOP }], [{ x: xRight, y: bottom }]);
+    } else {
+      segment(k, from, to, []);
+    }
   }
   // letzter Widerstand → Quelle (−)
   const lastB = terminals[n - 1]![1];
@@ -363,8 +430,8 @@ export function seriesScene({ U, R }: SeriesParams): Scene {
 
   return {
     id,
-    title: `Reihenschaltung mit ${n} Widerständen`,
-    circuit: { id, components: [src, ...resistors] },
+    title: `Reihenschaltung mit ${n} Widerständen${meter ? `, Amperemeter vor R${subscriptDigits(String(at + 1))}` : ''}`,
+    circuit: { id, components: meter ? [src, meter, ...resistors] : [src, ...resistors] },
     schematic: L.build(),
   };
 }
