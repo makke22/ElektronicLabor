@@ -1,0 +1,32 @@
+/** Öffentlicher Einstieg der Lerninhalte (Erklären, Entdecken, Üben, Fehlertexte, Glossar). */
+import { meter } from './modules/meter';
+import { ohm } from './modules/ohm';
+import { parallel } from './modules/parallel';
+import { series } from './modules/series';
+import type { ExerciseTemplate, ModuleContent } from './types';
+
+export * from './types';
+export { parseInline, stripInline } from './markup';
+export type { InlineToken } from './markup';
+export { checkAnswer, displayFactor, DEFAULT_TOLERANCE, CLOSE_TOLERANCE } from './exercise/check';
+export type { CheckResult, CheckStatus } from './exercise/check';
+export { createRng, pickE12, pickE24, eSeriesValues } from './exercise/rng';
+export type { Rng } from './exercise/rng';
+export { buildCircuit, tex } from './exercise/helpers';
+export { BASE_ERRORS, eventMessage } from './errors';
+export { glossary, searchGlossary } from './glossary';
+export type { GlossaryEntry } from './glossary';
+export { measurementTips } from './modules/meter';
+export { ohm, series, parallel, meter };
+
+/** Inhalte je Modul-ID (wie in src/app/modules.ts) */
+export const CONTENT: Readonly<Record<string, ModuleContent>> = { ohm, series, parallel, meter };
+
+/** Aufgabenvorlage per ID über alle Module */
+export function findTemplate(id: string): ExerciseTemplate | undefined {
+  for (const m of Object.values(CONTENT)) {
+    const t = m.exercises.find((x) => x.id === id);
+    if (t) return t;
+  }
+  return undefined;
+}

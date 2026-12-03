@@ -1,0 +1,211 @@
+/**
+ * Alle Aufgabenvorlagen: 50 Seeds je Vorlage erzeugen gültige Aufgaben.
+ * Sollwerte kommen aus solveDC; hier werden sie zusätzlich mit der analytischen Formel verglichen.
+ */
+import { describe, expect, it } from 'vitest';
+import { CONTENT } from '../index';
+import { checkAnswer, displayFactor } from '../exercise/check';
+import { eSeriesValues } from '../exercise/rng';
+import { fmt, I_MAX, P_MAX, solveExercise, SUPPLY_VOLTAGES } from '../exercise/helpers';
+import type { Exercise, ExerciseTemplate } from '../types';
+
+const SEEDS = Array.from({ length: 50 }, (_, k) => k * 7919 + 1);
+const E12_RANGE = eSeriesValues('E12', 10, 100e3);
+
+const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
+const givenValue = (ex: Exercise, symbol: string): number => {
+  const g = ex.given.find((x) => x.symbol === symbol);
+  if (!g) throw new Error(`Gegeben ${symbol} fehlt in ${ex.id}`);
+  return g.value;
+};
+
+/** Analytische Sollwerte je Vorlage (in der Reihenfolge der Lücken) */
+const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
+  'ohm-strom': ({ circuit: c }) => [c!.U / c!.R[0]!],
+  'ohm-spannung': (ex) => [givenValue(ex, 'R') * givenValue(ex, 'I')],
+  'ohm-widerstand': ({ circuit: c }) => [c!.R[0]!],
+  'ohm-leistung': ({ circuit: c }) => [c!.U / c!.R[0]!, c!.U ** 2 / c!.R[0]!],
+  'ohm-belastbarkeit': ({ circuit: c }) => [Math.sqrt(P_MAX * c!.R[0]!), Math.sqrt(P_MAX / c!.R[0]!)],
+  'ohm-kennlinie': (ex) => [ex.circuit!.R[0]!, givenValue(ex, 'U_2') / ex.circuit!.R[0]!],
+  'series-ersatzwiderstand': ({ circuit: c }) => [sum(c!.R)],
+  'series-strom': ({ circuit: c }) => [1, 2, 3, 4].map(() => c!.U / sum(c!.R)),
+  'series-teilspannungen': ({ circuit: c }) => c!.R.map((r) => (c!.U * r) / sum(c!.R)),
+  'series-spannungsteiler': ({ circuit: c }) => [(c!.U * c!.R[1]!) / sum(c!.R), c!.U / sum(c!.R)],
+  'series-unbekannter-widerstand': ({ circuit: c }) => [c!.U / sum(c!.R), c!.R[2]!],
+  'series-leistung': ({ circuit: c }) => {
+    const I = c!.U / sum(c!.R);
+    return [...c!.R.map((r) => I * I * r), c!.U * I];
+  },
+  'parallel-teilstroeme': ({ circuit: c }) => c!.R.map((r) => c!.U / r),
+  'parallel-knotenregel': ({ circuit: c }) => [...c!.R.map((r) => c!.U / r), sum(c!.R.map((r) => c!.U / r))],
+  'parallel-ersatzwiderstand': ({ circuit: c }) => [1 / sum(c!.R.map((r) => 1 / r))],
+  'parallel-stromteiler': (ex) => {
+    const I = givenValue(ex, 'I');
+    const [R1, R2] = ex.circuit!.R as [number, number];
+    return [(I * R2) / (R1 + R2), (I * R1) / (R1 + R2)];
+  },
+  'parallel-unbekannter-zweig': ({ circuit: c }) => [c!.U / c!.R[1]!, c!.R[1]!],
+  'parallel-leistung': ({ circuit: c }) => [
+    ...c!.R.map((r) => c!.U ** 2 / r),
+    sum(c!.R.map((r) => c!.U ** 2 / r)),
+  ],
+};
+
+/** Was rechnet ein Schüler mit den angezeigten (gerundeten) Messwerten? Muss innerhalb der Toleranz liegen. */
+const STUDENT_PATH: Record<string, (ex: Exercise) => number[]> = {
+  'ohm-widerstand': (ex) => [givenValue(ex, 'U') / givenValue(ex, 'I')],
+  'ohm-kennlinie': (ex) => {
+    const R = givenValue(ex, 'U_1') / givenValue(ex, 'I_1');
+    return [R, givenValue(ex, 'U_2') / R];
+  },
+  'series-unbekannter-widerstand': (ex) => {
+    const I = (givenValue(ex, 'U') - givenValue(ex, 'U_3')) / (givenValue(ex, 'R_1') + givenValue(ex, 'R_2'));
+    return [I, givenValue(ex, 'U_3') / I];
+  },
+  'parallel-unbekannter-zweig': (ex) => {
+    const I2 = givenValue(ex, 'I') - givenValue(ex, 'U') / givenValue(ex, 'R_1');
+    return [I2, givenValue(ex, 'U') / I2];
+  },
+};
+
+/** Vorlagen, deren Spannung berechnet (nicht aus 4,5/9/12/24 V gewählt) wird */
+const COMPUTED_U = new Set(['ohm-spannung', 'ohm-belastbarkeit', 'parallel-stromteiler']);
+
+const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
+
+describe('Vorlagenbestand', () => {
+  it.each(['ohm', 'series', 'parallel'])('Modul %s hat mindestens 5 Vorlagen mit allen Stufen 1–3', (id) => {
+    const ex = CONTENT[id]!.exercises;
+    expect(ex.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(ex.map((t) => t.level))).toEqual(new Set([1, 2, 3]));
+    for (const t of ex) expect(t.moduleId).toBe(id);
+  });
+  it('Vorlagen-IDs sind eindeutig und haben eine analytische Gegenprobe', () => {
+    const ids = templates.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(ANALYTIC[id], id).toBeTypeOf('function');
+  });
+  it('Multimeter hat (noch) keine Aufgaben', () => {
+    expect(CONTENT.meter!.exercises).toEqual([]);
+  });
+});
+
+describe.each(templates.map((t) => [t.id, t] as const))('Vorlage %s', (id, tpl) => {
+  it('ist deterministisch und ändert sich mit dem Seed', () => {
+    const a = tpl.generate(17);
+    const b = tpl.generate(17);
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    const prompts = new Set(SEEDS.map((s) => tpl.generate(s).prompt));
+    expect(prompts.size).toBeGreaterThan(5);
+  });
+
+  it('funktioniert auch losgelöst vom Objekt (kein this)', () => {
+    const gen = tpl.generate;
+    expect(gen(3).id).toBe(`${id}-3`);
+  });
+
+  it('erzeugt für 50 Seeds gültige, physikalisch plausible Aufgaben', () => {
+    for (const seed of SEEDS) {
+      const ex = tpl.generate(seed);
+      const where = `${id} Seed ${seed}`;
+      expect(ex.id, where).toBe(`${id}-${seed}`);
+      expect(ex.seed).toBe(seed);
+      expect(ex.prompt.length, where).toBeGreaterThan(20);
+      expect(ex.gaps.length, where).toBeGreaterThan(0);
+      expect(ex.hints.length, where).toBeGreaterThanOrEqual(2);
+      expect(ex.solution.length, where).toBeGreaterThanOrEqual(2);
+      expect(new Set(ex.gaps.map((g) => g.id)).size).toBe(ex.gaps.length);
+
+      // Schaltung: E12-Widerstände 10 Ω … 100 kΩ, Spannung aus der Liste
+      const c = ex.circuit!;
+      expect(c, where).toBeDefined();
+      for (const r of c.R) expect(E12_RANGE, `${where}: R = ${r}`).toContain(r);
+      if (COMPUTED_U.has(id)) {
+        expect(c.U, where).toBeGreaterThan(0.5);
+        expect(c.U, where).toBeLessThanOrEqual(24);
+      } else {
+        expect(SUPPLY_VOLTAGES, where).toContain(c.U);
+      }
+
+      // Grenzen der Schülerschaltung, unabhängig nachgerechnet
+      const s = solveExercise(c);
+      expect(Math.abs(s.Itotal), where).toBeLessThanOrEqual(I_MAX);
+      c.R.forEach((_, k) => {
+        expect(s.P(k + 1), `${where}: P${k + 1}`).toBeLessThanOrEqual(P_MAX * (1 + 1e-9));
+        expect(Math.abs(s.I(k + 1)), where).toBeLessThanOrEqual(I_MAX);
+      });
+
+      for (const g of ex.gaps) {
+        expect(Number.isFinite(g.expected), where).toBe(true);
+        expect(g.expected, `${where}: ${g.id}`).toBeGreaterThan(0);
+        expect(g.tolerance).toBe(0.02);
+        if (g.unit === 'A') expect(g.expected, where).toBeLessThanOrEqual(I_MAX);
+        if (g.unit === 'Ω') {
+          expect(g.expected, where).toBeGreaterThanOrEqual(1);
+          expect(g.expected, where).toBeLessThanOrEqual(100e3);
+        }
+        if (g.unit === 'V') expect(g.expected, where).toBeLessThanOrEqual(24 + 1e-9);
+        if (g.unit === 'W' && !g.id.startsWith('Pges')) {
+          expect(g.expected, where).toBeLessThanOrEqual(P_MAX * (1 + 1e-9));
+        }
+        // Anzeigeeinheit passt und lässt sinnvolle Zahlen zu (0,1 … 9999)
+        const f = displayFactor(g.unit, g.displayUnit);
+        const shown = g.expected / f;
+        expect(shown, `${where}: ${g.id} in ${g.displayUnit ?? g.unit}`).toBeGreaterThanOrEqual(0.1);
+        expect(shown, where).toBeLessThan(10000);
+        // Antworten im Format der Anzeige werden als richtig erkannt
+        expect(checkAnswer(g, String(shown).replace('.', ',')).status, where).toBe('correct');
+        expect(checkAnswer(g, fmt(g.expected, g.unit)).status, where).toBe('correct');
+      }
+    }
+  });
+
+  it('Sollwerte (solveDC) stimmen mit der analytischen Formel überein (< 0,1 %)', () => {
+    for (const seed of SEEDS) {
+      const ex = tpl.generate(seed);
+      const analytic = ANALYTIC[id]!(ex);
+      expect(analytic.length).toBe(ex.gaps.length);
+      ex.gaps.forEach((g, k) => {
+        const a = analytic[k]!;
+        expect(
+          Math.abs(g.expected - a) / a,
+          `${id} Seed ${seed} ${g.id}: ${g.expected} vs ${a}`,
+        ).toBeLessThan(1e-3);
+      });
+    }
+  });
+});
+
+describe.each(Object.keys(STUDENT_PATH))('Rechenweg %s', (id) => {
+  it('mit gerundeten Messwerten liegt das Ergebnis sicher in der Toleranz (< 1 %)', () => {
+    const tpl = templates.find((t) => t.id === id)!;
+    for (const seed of SEEDS) {
+      const ex = tpl.generate(seed);
+      const student = STUDENT_PATH[id]!(ex);
+      ex.gaps.forEach((g, k) => {
+        const v = student[k]!;
+        expect(Math.abs(v - g.expected) / g.expected, `${id} Seed ${seed} ${g.id}`).toBeLessThan(0.01);
+      });
+    }
+  });
+});
+
+describe('Referenzaufgabe Reihenschaltung', () => {
+  const tpl = CONTENT.series!.exercises.find((t) => t.id === 'series-strom')!;
+  it('9-V-Batterie, vier Widerstände, Lücken I, I₂, I₃, I₄', () => {
+    for (const seed of SEEDS.slice(0, 10)) {
+      const ex = tpl.generate(seed);
+      expect(ex.circuit?.kind).toBe('series');
+      expect(ex.circuit?.U).toBe(9);
+      expect(ex.circuit?.R.length).toBe(4);
+      expect(ex.prompt).toMatch(/^Strom in der Reihenschaltung/);
+      expect(ex.gaps.map((g) => g.label)).toEqual(['I', 'I_2', 'I_3', 'I_4']);
+      const I = ex.gaps[0]!.expected;
+      for (const g of ex.gaps) {
+        expect(Math.abs(g.expected - I) / I).toBeLessThan(1e-9);
+        expect(g.displayUnit).toBe('mA');
+      }
+      expect(ex.solution.at(-1)).toMatch(/Erkenntnis.*überall gleich/);
+    }
+  });
+});

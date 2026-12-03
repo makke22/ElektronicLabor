@@ -1,4 +1,5 @@
-import { useState, type ComponentType } from 'react';
+import { useMemo, useState, type ComponentType } from 'react';
+import { UIChart } from '../../charts';
 import { Button } from '../../ui/components/Button';
 import { Callout } from '../../ui/components/Callout';
 import { Card } from '../../ui/components/Card';
@@ -16,6 +17,8 @@ import * as Icons from '../../ui/icons';
 import { Toolbar } from '../Toolbar';
 import { useDocumentTitle } from '../useDocumentTitle';
 import styles from './DevGallery.module.css';
+import { SchematicView, colorBands, parallelScene, seriesScene } from '../../circuit-view';
+import { solveDC } from '../../engine';
 
 const iconEntries = Object.entries(Icons).filter(([name]) => name !== 'Icon' && name.endsWith('Icon'));
 
@@ -150,6 +153,9 @@ function Gallery({ theme }: { theme: 'light' | 'dark' }) {
           <Button onClick={() => setSheet(false)}>Schließen</Button>
         </Sheet>
       </Card>
+
+      <ChartSection label={t} />
+      <SchematicSection theme={theme} />
     </div>
   );
 }
@@ -164,5 +170,95 @@ export default function DevGallery() {
         <Gallery theme="dark" />
       </div>
     </>
+  );
+}
+
+/** Diagramme (src/charts): U-I-Kennlinie mit Arbeitspunkt, Messpunkten und Stresstest. */
+function ChartSection({ label }: { label: (s: string) => string }) {
+  const [r, setR] = useState(470);
+  const [stress, setStress] = useState(false);
+  const umax = 12;
+  const lines = useMemo(
+    () => [
+      { R: r, label: `R = ${formatWithUnit(r, 'Ω', 0)}` },
+      { R: 1000, label: `R = ${formatWithUnit(1, 'kΩ', 0)}` },
+      { R: 2200, label: `R = ${formatWithUnit(2.2, 'kΩ', 1)}` },
+    ],
+    [r],
+  );
+  const op = useMemo(() => ({ U: 9, I: 9 / r }), [r]);
+  const measurements = useMemo(
+    () => [
+      { U: 3, I: 0.0066 },
+      { U: 6, I: 0.0125 },
+      { U: 10.5, I: 0.0229 },
+    ],
+    [],
+  );
+  return (
+    <Card title="Diagramme" titleAs="h3">
+      <Slider
+        label={label('Widerstand R (Diagramm)')}
+        quantity="resistance"
+        value={r}
+        min={100}
+        max={2200}
+        step={10}
+        format={(v) => formatWithUnit(v, 'Ω', 0)}
+        onChange={setR}
+      />
+      <Toggle label={label('Stresstest: 2 000 Punkte je Gerade')} checked={stress} onChange={setStress} />
+      <UIChart
+        lines={lines}
+        Umax={umax}
+        operatingPoint={op}
+        measurements={measurements}
+        samples={stress ? 2000 : 11}
+      />
+      <UIChart lines={[{ R: 100000, label: `R = ${formatWithUnit(100, 'kΩ', 0)}` }]} Umax={5} height={200} />
+    </Card>
+  );
+}
+
+const seriesDemo = seriesScene({ U: 9, R: [100, 220, 330, 470] });
+const parallelDemo = parallelScene({ U: 9, R: [100, 220, 470] });
+const seriesSolution = solveDC(seriesDemo.circuit);
+const parallelSolution = solveDC(parallelDemo.circuit);
+const bands470 = colorBands(470);
+
+/** Schaltplan-Darstellung (circuit-view): Reihe 4 R, Parallel 3 R, Farbcode */
+function SchematicSection({ theme }: { theme: 'light' | 'dark' }) {
+  const [selected, setSelected] = useState<string | null>('R2');
+  const [flow, setFlow] = useState(true);
+  const t = (s: string) => `${s} (${theme === 'light' ? 'hell' : 'dunkel'})`;
+  return (
+    <Card title="Schaltplan" titleAs="h3">
+      <Toggle label={t('Stromfluss')} checked={flow} onChange={setFlow} />
+      <SchematicView
+        scene={seriesDemo}
+        solution={seriesSolution}
+        flow={flow}
+        selectedId={selected}
+        onSelect={setSelected}
+        label={t('Reihenschaltung mit 4 Widerständen')}
+      />
+      <SchematicView
+        scene={parallelDemo}
+        solution={parallelSolution}
+        flow={flow}
+        selectedId={selected}
+        onSelect={setSelected}
+        label={t('Parallelschaltung mit 3 Widerständen')}
+      />
+      <p className={styles.row}>
+        <svg width="96" height="24" viewBox="0 0 96 24" role="img" aria-label={t('Farbringe 470 Ohm')}>
+          <rect x="0" y="4" width="96" height="16" rx="8" fill="var(--color-fill)" />
+          {bands470.map((b, i) => (
+            <rect key={i} x={16 + i * 16 + (i === 3 ? 8 : 0)} y="4" width="8" height="16" fill={b.css} />
+          ))}
+        </svg>
+        <span>470 Ω: {bands470.map((b) => b.name).join('-')}</span>
+      </p>
+    </Card>
   );
 }
