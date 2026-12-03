@@ -1,0 +1,68 @@
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-16);
+  border-radius: var(--radius-l);
+  background: var(--color-fill-secondary);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+}
+
+.title {
+  font-weight: var(--weight-semibold);
+}
+
+.range {
+  color: var(--color-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.lcd {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-16);
+  border: var(--border-width) solid var(--color-separator);
+  border-radius: var(--radius-m);
+  background: var(--color-grouped-bg-secondary);
+  font-family: var(--font-family-mono);
+  color: var(--q-current-fg);
+}
+
+.idle {
+  color: var(--color-label-secondary);
+}
+
+.digits {
+  font-size: var(--text-large-title);
+  line-height: var(--leading-large-title);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.unit {
+  min-width: 2.5ch;
+  font-size: var(--text-title3);
+  line-height: var(--leading-title3);
+}
+
+@media (forced-colors: active) {
+  .meter,
+  .lcd {
+    border: var(--border-width) solid CanvasText;
+  }
+
+  .lcd {
+    color: CanvasText;
+  }
+}

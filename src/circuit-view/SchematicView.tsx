@@ -3,7 +3,16 @@
  * Optional mit Zählpfeilen für U und I aus einer DC-Lösung, Auswahl per Zeiger und Tastatur
  * und Stromfluss-Animation (bei reduzierter Bewegung statische Pfeile).
  */
-import { useId, useMemo, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { formatQuantity, type Component, type ComponentId, type Solution } from '../engine';
 import { useReducedMotionSafe } from '../ui/motion';
 import { FlowLayer, type FlowSegment } from './flow/FlowLayer';
@@ -37,6 +46,8 @@ import styles from './SchematicView.module.css';
 export interface SchematicAnnotate {
   voltages?: boolean;
   currents?: boolean;
+  /** Stromwerte an den Zählpfeilen zeigen (Standard: ja). `false` zeigt nur Pfeil und Formelzeichen, z. B. für Messaufgaben. */
+  currentValues?: boolean;
 }
 
 export interface SchematicViewProps {
@@ -48,6 +59,8 @@ export interface SchematicViewProps {
   selectedId?: ComponentId | null;
   /** macht die Bauteile wählbar (Klick/Touch, Tab + Enter/Leertaste) */
   onSelect?: (id: ComponentId) => void;
+  /** welche Bauteile wählbar sind (Standard: alle). Nicht wählbare bleiben Grafik, ohne Tab-Stopp. */
+  selectable?: (id: ComponentId) => boolean;
   /** Stromfluss-Animation (braucht `solution`) */
   flow?: boolean;
   /** zugänglicher Name der Grafik (Standard: Titel der Szene) */
@@ -131,9 +144,13 @@ function SideText({
     return (
       <text className={className} textAnchor="middle" aria-hidden>
         {lines.map((l, i) => (
-          <tspan key={i} x={at.x} y={firstBaseline + i * lh}>
-            {l}
-          </tspan>
+          // Leerzeichen zwischen den Zeilen: Der Text liest sich als „R₁ 100 Ω“, nicht „R₁100 Ω“
+          <Fragment key={i}>
+            {i > 0 && ' '}
+            <tspan x={at.x} y={firstBaseline + i * lh}>
+              {l}
+            </tspan>
+          </Fragment>
         ))}
       </text>
     );
@@ -143,9 +160,12 @@ function SideText({
   return (
     <text className={className} textAnchor={side === 'left' ? 'end' : 'start'} aria-hidden>
       {lines.map((l, i) => (
-        <tspan key={i} x={x} y={y0 + i * lh}>
-          {l}
-        </tspan>
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          <tspan x={x} y={y0 + i * lh}>
+            {l}
+          </tspan>
+        </Fragment>
       ))}
     </text>
   );
@@ -170,6 +190,7 @@ export function SchematicView({
   annotate,
   selectedId,
   onSelect,
+  selectable,
   flow = false,
   label,
   showValues = true,
@@ -180,6 +201,7 @@ export function SchematicView({
   const { circuit, schematic } = scene;
   const showU = !!solution && (annotate?.voltages ?? true);
   const showI = !!solution && (annotate?.currents ?? true);
+  const showIValues = annotate?.currentValues ?? true;
   const interactive = !!onSelect;
 
   const geometry = useMemo(() => {
@@ -262,8 +284,30 @@ export function SchematicView({
   const vb = geometry.viewBox;
   const title = label ?? scene.title ?? 'Schaltplan';
 
+  // Ist der Schaltplan breiter als sein Platz, scrollt er seitlich. Dann muss der Bereich
+  // per Tastatur erreichbar sein (WCAG 2.1.1): fokussierbar, Pfeiltasten scrollen.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const update = () => setScrollable(el.scrollWidth > el.clientWidth + 1);
+    update();
+    if (typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [vb.width]);
+
   return (
-    <div className={className ? `${styles.root} ${className}` : styles.root}>
+    <div
+      ref={rootRef}
+      className={className ? `${styles.root} ${className}` : styles.root}
+      tabIndex={scrollable ? 0 : undefined}
+      role={scrollable ? 'region' : undefined}
+      aria-label={scrollable ? `${title} – seitlich verschiebbar` : undefined}
+    >
       <svg
         className={styles.svg}
         viewBox={`${vb.minX} ${vb.minY} ${vb.width} ${vb.height}`}
@@ -299,20 +343,25 @@ export function SchematicView({
           const value = showValues ? partValue(c) : null;
           const lines = [name, value].filter((s): s is string => !!s);
           const selected = selectedId === c.id;
+          const canSelect = interactive && (selectable?.(c.id) ?? true);
           // ohne Werte nur Bauteilart und Name („Widerstand R1“) – der Wert steht nach dem ersten Komma
-          const aria = showValues ? componentAriaLabel(c) : (componentAriaLabel(c).split(',')[0] ?? c.id);
+          const full = componentAriaLabel(c);
+          const plain = showValues ? full : (full.split(',')[0] ?? c.id);
+          // Bedienbare Bauteile: Der Name beginnt mit der sichtbaren Beschriftung (WCAG 2.5.3 „Label in Name“),
+          // damit man sie auch per Sprachsteuerung („R₁ antippen“) erreicht. Danach die gesprochene Form.
+          const aria = canSelect && lines.length ? `${lines.join(' ')}: ${plain}` : plain;
           return (
             <g
               key={c.id}
               className={styles.part}
               data-id={c.id}
               data-selected={selected || undefined}
-              role={interactive ? 'button' : 'img'}
+              role={canSelect ? 'button' : 'img'}
               aria-label={aria}
-              aria-pressed={interactive ? selected : undefined}
-              tabIndex={interactive ? 0 : undefined}
-              onClick={interactive ? () => onSelect?.(c.id) : undefined}
-              onKeyDown={interactive ? handleKey(c.id) : undefined}
+              aria-pressed={canSelect ? selected : undefined}
+              tabIndex={canSelect ? 0 : undefined}
+              onClick={canSelect ? () => onSelect?.(c.id) : undefined}
+              onKeyDown={canSelect ? handleKey(c.id) : undefined}
             >
               <rect
                 className={styles.hit}
@@ -409,13 +458,21 @@ export function SchematicView({
             const vertical = seg.dir.x === 0;
             const side: LabelSide = w.currentLabelSide ?? (vertical ? 'right' : 'above');
             const text = formatQuantity(Math.abs(I), 'A');
-            const lines = vertical ? [w.currentSymbol, text] : [`${w.currentSymbol} = ${text}`];
+            const lines = !showIValues
+              ? [w.currentSymbol]
+              : vertical
+                ? [w.currentSymbol, text]
+                : [`${w.currentSymbol} = ${text}`];
             return (
               <g
                 key={`i-${i}`}
                 className={styles.current}
                 role="img"
-                aria-label={`Strom ${w.currentSymbol}: ${spoken(Math.abs(I), 'A')}`}
+                aria-label={
+                  showIValues
+                    ? `Strom ${w.currentSymbol}: ${spoken(Math.abs(I), 'A')}`
+                    : `Messstelle für den Strom ${w.currentSymbol}`
+                }
               >
                 {Math.abs(I) > ZERO_CURRENT && (
                   <path className={styles.arrowHead} d={arrowHeadPath(seg.at, dir, 7)} />

@@ -16,9 +16,14 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Bausteine für Module: Schaltplan nach CEI EN 60617 mit Zählpfeilen und Stromfluss-Animation, Farbcode nach CEI EN 60062, Diagramme (uPlot) mit Tabellen-Alternative und Tastaturbedienung, Lernaufgaben mit Toleranzprüfung (±2 %), Glossar DE↔IT.
 - Modul **Ohmsches Gesetz** mit Entdecken (Stromkreis, Regler, Formeldreieck, U-I-Kennlinie mit Messpunkten, Forscheraufträge), Erklären und Üben (Aufgaben in drei Stufen, Neue Werte, Tipps, Lösung).
 - Teilbare Aufgaben-Links über `?seed=` und `?t=`.
+- Modul **Reihenschaltung**: Entdecken mit 2–6 Widerständen, Amperemeter (automatische Bereichswahl) an jeder Messstelle, Messwerte eintragen und prüfen, Erklärung, warum das Messgerät etwas weniger anzeigt (Shunt), Warnung bei durchgebrannter Sicherung, Spannungsbalken U₁ + U₂ + … = U; Erklären und Üben.
+- Multimeter-Anzeige (LCD) mit Bereich und Screenreader-Text.
 
 ### Behoben
 
+- Lückenfelder: Antippen der Einheit (z. B. „mA“) setzt den Cursor ins Feld.
+- Schaltplan: Der Name antippbarer Bauteile beginnt mit der sichtbaren Beschriftung (Sprachsteuerung), ein seitlich verschiebbarer Schaltplan ist per Tastatur erreichbar.
+- Üben: Schaltpläne mit vielen Widerständen brechen in zwei Reihen um.
 - Buttons: Hover über Transparenz senkte den Textkontrast unter 4,5:1 (in Safari/iPad aufgefallen). Jetzt Rahmen bzw. dunklere Fläche, eigener Token `--color-accent-strong-hover`.
 - CI: E2E-Tests laufen im offiziellen Playwright-Container (die Browser-Installation hing), Jobs mit Zeitlimit.
 - Breite Fenster: Regler und Formeldreieck stehen jetzt rechts neben der Simulation statt alle Karten in einer schmalen Spalte. Die Reglerspalte bleibt nur bei ausreichender Fensterhöhe beim Scrollen stehen.

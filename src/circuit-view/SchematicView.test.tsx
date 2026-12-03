@@ -91,7 +91,7 @@ describe('SchematicView – Auswahl', () => {
   it('macht Bauteile zu Schaltflächen und wählt per Klick', () => {
     const spy = vi.fn();
     render(<Harness spy={spy} />);
-    const r2 = screen.getByRole('button', { name: 'Widerstand R2, 220 Ohm' });
+    const r2 = screen.getByRole('button', { name: /^R₂ 220\sΩ: Widerstand R2, 220 Ohm$/ });
     expect(r2).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(r2);
     expect(spy).toHaveBeenCalledWith('R2');
@@ -103,9 +103,9 @@ describe('SchematicView – Auswahl', () => {
     const spy = vi.fn();
     render(<Harness spy={spy} />);
     await user.tab();
-    expect(screen.getByRole('button', { name: /^Spannungsquelle U1/ })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /Spannungsquelle U1/ })).toHaveFocus();
     await user.tab();
-    const r1 = screen.getByRole('button', { name: /^Widerstand R1/ });
+    const r1 = screen.getByRole('button', { name: /Widerstand R1,/ });
     expect(r1).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(spy).toHaveBeenLastCalledWith('R1');
