@@ -1,0 +1,444 @@
+/**
+ * DC-Arbeitspunkt mit modifizierter Knotenpotentialanalyse (MNA), ADR 0002.
+ *
+ * Ablauf:
+ * 1. Bauteile werden in einfache Elemente übersetzt (Leitwert, ideale Spannungsquelle,
+ *    Quelle mit Innenwiderstand als Ersatzstromquelle, Stromquelle).
+ * 2. Zusammenhangskomponenten („Inseln“) des Graphen werden bestimmt. Die Insel mit der
+ *    Masse wird normal gelöst; jede andere Insel bekommt einen eigenen Bezugsknoten,
+ *    damit die Matrix regulär bleibt. Ihre Potentiale werden nach außen als NaN gemeldet.
+ * 3. Matrix aufbauen (Stempel), LU-Zerlegung, Lösung.
+ * 4. Sicherungen prüfen: brennt eine durch, wird mit offener Sicherung erneut gerechnet.
+ */
+import type { Circuit, Component, ComponentId, NodeId, SimEvent, Solution } from '../model/types';
+import { GROUND } from '../model/types';
+import { luFactor, luSolve } from './lu';
+import { UnionFind } from './unionFind';
+import {
+  VOLTMETER_R,
+  ammeterSpec,
+  meterFuseId,
+  ohmOpenVoltage,
+  ohmTestCurrent,
+  resolveRange,
+} from '../meter/spec';
+
+/** Widerstand von Draht, geschlossenem Schalter und intakter Sicherung (docs/engine-api.md) */
+export const R_ON = 1e-6;
+
+type Element =
+  /** Leitwert g zwischen a und b; `ron` = idealer Leiter (Draht, Schalter, Sicherung) */
+  | { t: 'G'; a: number; b: number; g: number; ron: boolean }
+  /** Ideale Spannungsquelle φa − φb = U mit zusätzlicher Stromunbekannten */
+  | { t: 'V'; a: number; b: number; U: number }
+  /** Spannungsquelle U mit Innenwiderstand 1/g als Ersatzstromquelle */
+  | { t: 'N'; a: number; b: number; g: number; U: number }
+  /** Stromquelle: im Element fließt I von a nach b */
+  | { t: 'I'; a: number; b: number; I: number };
+
+/** Zustand über mehrere Durchläufe: neu durchgebrannte Sicherungen, begrenzte Ohm-Prüfquellen */
+interface CoreState {
+  blown: Set<ComponentId>;
+  clamped: Set<ComponentId>;
+}
+
+interface PassResult {
+  /** lokale Potentiale je Knotenindex (Bezugsknoten der Insel = 0) */
+  phi: Float64Array;
+  /** Inselnummer je Knotenindex */
+  island: Int32Array;
+  /** Strom im Element von a nach b je Bauteil (Index wie c.components); NaN = nicht berechnet */
+  iab: Float64Array;
+  /** Knotenindizes je Bauteil (−1 = nicht gestempelt) */
+  ta: Int32Array;
+  tb: Int32Array;
+  /** Ideale Leiter-Zusammenhang für die Kurzschlusserkennung */
+  ronSets: UnionFind;
+  /** Bauteile, deren ideale Quelle wegen einer Quellenmasche ersetzt wurde */
+  loopSources: ComponentId[];
+  /** Ohmmeter, deren Prüfspitzen außerhalb des Messgeräts nicht verbunden sind */
+  needClamp: ComponentId[];
+  numericOk: boolean;
+}
+
+/** Ergebnis für interne Nutzer (solveDC, readMeter) */
+export interface CoreResult {
+  nodes: NodeId[];
+  nodeIndex: Map<NodeId, number>;
+  /** lokale Potentiale (auch in Inseln ohne Masse, dort gegen einen eigenen Bezugsknoten) */
+  phi: Float64Array;
+  island: Int32Array;
+  groundIsland: number;
+  /** Bauteilströme nach Vorzeichenkonvention und Leistungen, Index wie c.components */
+  current: Float64Array;
+  power: Float64Array;
+  events: SimEvent[];
+  ok: boolean;
+  blown: ReadonlySet<ComponentId>;
+  clamped: ReadonlySet<ComponentId>;
+}
+
+function terminals(comp: Component): [NodeId | null, NodeId | null] {
+  switch (comp.kind) {
+    case 'vsource':
+      return [comp.pos, comp.neg];
+    case 'isource':
+      return [comp.from, comp.to];
+    case 'meter':
+      return [comp.plus, comp.com];
+    default:
+      return [comp.a, comp.b];
+  }
+}
+
+/** Übersetzt ein Bauteil in ein Element (oder null = offen / nicht gestempelt). */
+function toElement(comp: Component, a: number, b: number, state: CoreState): Element | null {
+  switch (comp.kind) {
+    case 'resistor': {
+      const R = comp.R;
+      if (R === 0) return { t: 'G', a, b, g: 1 / R_ON, ron: true };
+      if (!(R > 0) || !Number.isFinite(R)) return null;
+      return { t: 'G', a, b, g: 1 / R, ron: false };
+    }
+    case 'wire':
+      return comp.removed ? null : { t: 'G', a, b, g: 1 / R_ON, ron: true };
+    case 'switch':
+      return comp.closed ? { t: 'G', a, b, g: 1 / R_ON, ron: true } : null;
+    case 'fuse':
+      return comp.blown || state.blown.has(comp.id) ? null : { t: 'G', a, b, g: 1 / R_ON, ron: true };
+    case 'vsource': {
+      if (!Number.isFinite(comp.U)) return null;
+      const Ri = comp.Ri ?? 0;
+      if (Ri > 0 && Number.isFinite(Ri)) return { t: 'N', a, b, g: 1 / Ri, U: comp.U };
+      // Quelle mit sich selbst kurzgeschlossen: wie mit einem Draht (R_ON) überbrückt
+      if (a === b) return { t: 'N', a, b, g: 1 / R_ON, U: comp.U };
+      return { t: 'V', a, b, U: comp.U };
+    }
+    case 'isource':
+      return Number.isFinite(comp.I) ? { t: 'I', a, b, I: comp.I } : null;
+    case 'meter': {
+      switch (comp.mode) {
+        case 'V_DC':
+          return { t: 'G', a, b, g: 1 / VOLTMETER_R, ron: false };
+        case 'A_DC_mA':
+        case 'A_DC_10A':
+          return state.blown.has(meterFuseId(comp.id))
+            ? null
+            : { t: 'G', a, b, g: 1 / ammeterSpec(comp.mode, comp.range).shunt, ron: false };
+        case 'OHM': {
+          const range = resolveRange('OHM', comp.range);
+          const It = ohmTestCurrent(range);
+          if (state.clamped.has(comp.id)) {
+            // Begrenzte Prüfquelle: Leerlaufspannung U0, Kurzschlussstrom It
+            const U0 = ohmOpenVoltage(range);
+            return { t: 'N', a, b, g: It / U0, U: U0 };
+          }
+          // Prüfstrom fließt aus plus heraus: im Gerät von plus nach com also −It
+          return { t: 'I', a, b, I: -It };
+        }
+        default:
+          return null;
+      }
+    }
+  }
+}
+
+function runPass(c: Circuit, nodeIndex: Map<NodeId, number>, nNodes: number, state: CoreState): PassResult {
+  const comps = c.components;
+  const m = comps.length;
+  const ta = new Int32Array(m).fill(-1);
+  const tb = new Int32Array(m).fill(-1);
+  const els: (Element | null)[] = new Array<Element | null>(m).fill(null);
+
+  for (let i = 0; i < m; i++) {
+    const comp = comps[i]!;
+    const [na, nb] = terminals(comp);
+    if (na === null || nb === null) continue;
+    const a = nodeIndex.get(na)!;
+    const b = nodeIndex.get(nb)!;
+    const el = toElement(comp, a, b, state);
+    if (el === null) continue;
+    ta[i] = a;
+    tb[i] = b;
+    els[i] = el;
+  }
+
+  // Ideale Spannungsquellen, die eine Masche nur aus idealen Quellen schließen, machen die
+  // Matrix singulär. Sie werden durch eine Quelle mit R_ON ersetzt und als `singular` gemeldet.
+  const vSets = new UnionFind(nNodes);
+  const loopSources: ComponentId[] = [];
+  for (let i = 0; i < m; i++) {
+    const el = els[i];
+    if (el?.t !== 'V') continue;
+    if (!vSets.union(el.a, el.b)) {
+      els[i] = { t: 'N', a: el.a, b: el.b, g: 1 / R_ON, U: el.U };
+      loopSources.push(comps[i]!.id);
+    }
+  }
+
+  // Inseln: Stromquellen leiten im Gleichstromfall nicht und verbinden daher keine Knoten.
+  const islands = new UnionFind(nNodes);
+  const ronSets = new UnionFind(nNodes);
+  for (const el of els) {
+    if (el === null || el.t === 'I') continue;
+    islands.union(el.a, el.b);
+    if (el.t === 'G' && el.ron) ronSets.union(el.a, el.b);
+  }
+  const island = new Int32Array(nNodes);
+  for (let i = 0; i < nNodes; i++) island[i] = islands.find(i);
+
+  // Ohmmeter ohne äußere Verbindung zwischen den Prüfspitzen: Prüfquelle sofort begrenzen
+  const needClamp: ComponentId[] = [];
+  for (let i = 0; i < m; i++) {
+    const el = els[i];
+    if (el?.t === 'I' && comps[i]!.kind === 'meter' && island[el.a] !== island[el.b]) {
+      needClamp.push(comps[i]!.id);
+    }
+  }
+
+  // Unbekannte: Potentiale aller Knoten außer dem Bezugsknoten je Insel (Masse = Knoten 0),
+  // danach je ideale Spannungsquelle ein Strom.
+  const unknown = new Int32Array(nNodes);
+  const seen = new Set<number>();
+  let n = 0;
+  for (let i = 0; i < nNodes; i++) {
+    const r = island[i]!;
+    if (seen.has(r)) unknown[i] = n++;
+    else {
+      seen.add(r);
+      unknown[i] = -1;
+    }
+  }
+  const vRow = new Int32Array(m).fill(-1);
+  for (let i = 0; i < m; i++) if (els[i]?.t === 'V') vRow[i] = n++;
+
+  const A = new Float64Array(n * n);
+  const z = new Float64Array(n);
+  const stampG = (a: number, b: number, g: number): void => {
+    const ia = unknown[a]!;
+    const ib = unknown[b]!;
+    if (ia >= 0) A[ia * n + ia] = A[ia * n + ia]! + g;
+    if (ib >= 0) A[ib * n + ib] = A[ib * n + ib]! + g;
+    if (ia >= 0 && ib >= 0) {
+      A[ia * n + ib] = A[ia * n + ib]! - g;
+      A[ib * n + ia] = A[ib * n + ia]! - g;
+    }
+  };
+  // Strom J fließt von außen in Knoten b hinein und aus Knoten a heraus
+  const stampI = (a: number, b: number, J: number): void => {
+    const ia = unknown[a]!;
+    const ib = unknown[b]!;
+    if (ia >= 0) z[ia] = z[ia]! - J;
+    if (ib >= 0) z[ib] = z[ib]! + J;
+  };
+
+  for (let i = 0; i < m; i++) {
+    const el = els[i];
+    if (!el) continue;
+    switch (el.t) {
+      case 'G':
+        stampG(el.a, el.b, el.g);
+        break;
+      case 'N':
+        stampG(el.a, el.b, el.g);
+        // Ersatzstromquelle U·g treibt im Element von b nach a
+        stampI(el.b, el.a, el.U * el.g);
+        break;
+      case 'I':
+        stampI(el.a, el.b, el.I);
+        break;
+      case 'V': {
+        const r = vRow[i]!;
+        const ia = unknown[el.a]!;
+        const ib = unknown[el.b]!;
+        if (ia >= 0) {
+          A[ia * n + r] = A[ia * n + r]! + 1;
+          A[r * n + ia] = A[r * n + ia]! + 1;
+        }
+        if (ib >= 0) {
+          A[ib * n + r] = A[ib * n + r]! - 1;
+          A[r * n + ib] = A[r * n + ib]! - 1;
+        }
+        z[r] = el.U;
+        break;
+      }
+    }
+  }
+
+  let x: Float64Array = new Float64Array(n);
+  let numericOk = true;
+  if (n > 0) {
+    const f = luFactor(A, n);
+    if (f.singular) numericOk = false;
+    else {
+      x = luSolve(f, z);
+      numericOk = x.every((v) => Number.isFinite(v));
+    }
+  }
+
+  const phi = new Float64Array(nNodes);
+  for (let i = 0; i < nNodes; i++) {
+    const u = unknown[i]!;
+    phi[i] = numericOk ? (u >= 0 ? x[u]! : 0) : NaN;
+  }
+
+  const iab = new Float64Array(m);
+  for (let i = 0; i < m; i++) {
+    const el = els[i];
+    if (!el) continue;
+    if (!numericOk) {
+      iab[i] = NaN;
+      continue;
+    }
+    const u = phi[el.a]! - phi[el.b]!;
+    switch (el.t) {
+      case 'G':
+        iab[i] = el.g * u;
+        break;
+      case 'N':
+        iab[i] = el.g * (u - el.U);
+        break;
+      case 'I':
+        iab[i] = el.I;
+        break;
+      case 'V':
+        iab[i] = x[vRow[i]!]!;
+        break;
+    }
+  }
+  return { phi, island, iab, ta, tb, ronSets, loopSources, needClamp, numericOk };
+}
+
+/** Interner Löser: liefert zusätzlich lokale Potentiale und Inseln (für readMeter). */
+export function solveCore(c: Circuit): CoreResult {
+  const nodes: NodeId[] = [GROUND];
+  const nodeIndex = new Map<NodeId, number>([[GROUND, 0]]);
+  for (const comp of c.components) {
+    for (const t of terminals(comp)) {
+      if (t !== null && !nodeIndex.has(t)) {
+        nodeIndex.set(t, nodes.length);
+        nodes.push(t);
+      }
+    }
+  }
+  const nNodes = nodes.length;
+  const comps = c.components;
+  const state: CoreState = { blown: new Set(), clamped: new Set() };
+  const events: SimEvent[] = [];
+
+  let pass: PassResult;
+  // Jeder Durchlauf ohne Abbruch fügt mindestens eine Sicherung oder Begrenzung hinzu,
+  // die Schleife endet also spätestens nach 2·(Bauteile)+1 Durchläufen.
+  for (;;) {
+    pass = runPass(c, nodeIndex, nNodes, state);
+    if (pass.needClamp.length > 0) {
+      for (const id of pass.needClamp) state.clamped.add(id);
+      continue;
+    }
+    if (!pass.numericOk) break;
+    let changed = false;
+    for (let i = 0; i < comps.length; i++) {
+      const comp = comps[i]!;
+      if (pass.ta[i]! < 0) continue;
+      const I = pass.iab[i]!;
+      if (comp.kind === 'fuse') {
+        if (Math.abs(I) > comp.Irated) {
+          state.blown.add(comp.id);
+          events.push({ type: 'fuse-blown', fuseId: comp.id, current: I });
+          changed = true;
+        }
+      } else if (comp.kind === 'meter') {
+        if (comp.mode === 'A_DC_mA' || comp.mode === 'A_DC_10A') {
+          if (Math.abs(I) > ammeterSpec(comp.mode, comp.range).fuse) {
+            state.blown.add(meterFuseId(comp.id));
+            events.push({ type: 'fuse-blown', fuseId: meterFuseId(comp.id), current: I });
+            events.push({ type: 'ammeter-parallel', meterId: comp.id, current: I });
+            changed = true;
+          }
+        } else if (comp.mode === 'OHM' && !state.clamped.has(comp.id)) {
+          const range = resolveRange('OHM', comp.range);
+          const u = pass.phi[pass.ta[i]!]! - pass.phi[pass.tb[i]!]!;
+          if (Math.abs(u) > ohmOpenVoltage(range)) {
+            state.clamped.add(comp.id);
+            changed = true;
+          }
+        }
+      }
+    }
+    if (!changed) break;
+  }
+
+  const current = new Float64Array(comps.length);
+  const power = new Float64Array(comps.length);
+  for (let i = 0; i < comps.length; i++) {
+    const a = pass.ta[i]!;
+    if (a < 0) continue;
+    const b = pass.tb[i]!;
+    const iab = pass.iab[i]!;
+    // „+ 0“ macht aus −0 eine normale 0
+    current[i] = (comps[i]!.kind === 'vsource' ? -iab : iab) + 0;
+    // Stromquelle zwischen zwei Inseln: Spannung unbestimmt
+    power[i] = pass.island[a] === pass.island[b] ? (pass.phi[a]! - pass.phi[b]!) * iab + 0 : NaN;
+  }
+
+  let ok = pass.numericOk;
+  if (!pass.numericOk) {
+    events.push({ type: 'singular', detail: 'Das Gleichungssystem ist nicht lösbar.' });
+    current.fill(NaN);
+    power.fill(NaN);
+  } else {
+    if (pass.loopSources.length > 0) {
+      ok = false;
+      events.push({
+        type: 'singular',
+        detail: `Masche aus idealen Spannungsquellen: ${pass.loopSources.join(', ')}`,
+      });
+    }
+    // Kurzschluss: Quellenanschlüsse über ideale Leiter verbunden (oder direkt identisch)
+    for (let i = 0; i < comps.length; i++) {
+      const comp = comps[i]!;
+      if (comp.kind !== 'vsource' || pass.ta[i]! < 0 || comp.U === 0) continue;
+      if (pass.ronSets.find(pass.ta[i]!) === pass.ronSets.find(pass.tb[i]!)) {
+        events.push({ type: 'short-circuit', sourceId: comp.id, current: current[i]! });
+      }
+    }
+  }
+
+  const groundIsland = pass.island[0]!;
+  for (let i = 1; i < nNodes; i++) {
+    if (pass.island[i] !== groundIsland) events.push({ type: 'floating-node', node: nodes[i]! });
+  }
+
+  return {
+    nodes,
+    nodeIndex,
+    phi: pass.phi,
+    island: pass.island,
+    groundIsland,
+    current,
+    power,
+    events,
+    ok,
+    blown: state.blown,
+    clamped: state.clamped,
+  };
+}
+
+/**
+ * DC-Arbeitspunkt der Schaltung. Mutiert die Eingabe nie und wirft keine Ausnahmen;
+ * Sonderfälle stehen in `events`.
+ */
+export function solveDC(c: Circuit): Solution {
+  const r = solveCore(c);
+  const nodeVoltages = new Map<NodeId, number>();
+  r.nodes.forEach((node, i) => {
+    nodeVoltages.set(node, r.island[i] === r.groundIsland ? r.phi[i]! : NaN);
+  });
+  const branchCurrents = new Map<ComponentId, number>();
+  const power = new Map<ComponentId, number>();
+  c.components.forEach((comp, i) => {
+    branchCurrents.set(comp.id, r.current[i]!);
+    power.set(comp.id, r.power[i]!);
+  });
+  return { nodeVoltages, branchCurrents, power, events: r.events, ok: r.ok };
+}

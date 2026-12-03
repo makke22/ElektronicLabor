@@ -46,16 +46,18 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 
 ## Multimeter-Modell
 
-| Modus | Innenschaltung zwischen plus und com | Bereiche (Bereichsendwert) |
-|---|---|---|
-| `off` | offen | – |
-| `V_DC` | 10 MΩ | 0.2, 2, 20, 200, 600 V |
-| `A_DC_mA` | Shunt je Bereich (200 µA: 1 kΩ, 2 mA: 100 Ω, 20 mA: 10 Ω, 200 mA: 1 Ω) + Sicherung 0,2 A (in Reihe) | 0.0002, 0.002, 0.02, 0.2 A |
-| `A_DC_10A` | Shunt 0,01 Ω + Sicherung 10 A | 10 A |
-| `OHM` | Prüfstromquelle je Bereich: 200 Ω und 2 kΩ: 1 mA, 20 kΩ: 100 µA, 200 kΩ: 10 µA, 2 MΩ: 1 µA, 20 MΩ: 100 nA (Messspannung bei Vollausschlag ≈ 0,2–2 V); Anzeige = U/I | 200, 2000, 20e3, 200e3, 2e6, 20e6 Ω |
+| Modus      | Innenschaltung zwischen plus und com                                                                                                                                | Bereiche (Bereichsendwert)          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `off`      | offen                                                                                                                                                               | –                                   |
+| `V_DC`     | 10 MΩ                                                                                                                                                               | 0.2, 2, 20, 200, 600 V              |
+| `A_DC_mA`  | Shunt je Bereich (200 µA: 1 kΩ, 2 mA: 100 Ω, 20 mA: 10 Ω, 200 mA: 1 Ω) + Sicherung 0,2 A (in Reihe)                                                                 | 0.0002, 0.002, 0.02, 0.2 A          |
+| `A_DC_10A` | Shunt 0,01 Ω + Sicherung 10 A                                                                                                                                       | 10 A                                |
+| `OHM`      | Prüfstromquelle je Bereich: 200 Ω und 2 kΩ: 1 mA, 20 kΩ: 100 µA, 200 kΩ: 10 µA, 2 MΩ: 1 µA, 20 MΩ: 100 nA (Messspannung bei Vollausschlag ≈ 0,2–2 V); Anzeige = U/I | 200, 2000, 20e3, 200e3, 2e6, 20e6 Ω |
 
 - Anzeige 3½ Stellen: höchstens ±1999 Digits. |Messwert| > Bereichsendwert·(1999/2000) → `display: 'OL'`, `overload: true`, Event `meter-overload`.
 - Dezimalstellen ergeben sich aus dem Bereich (2 V → "1.234", 20 V → "12.34", 200 mA → "123.4" mit Einheit mA).
+- Ohm-Prüfquelle: Leerlaufspannung begrenzt auf max(3 V; 1,5 · Prüfstrom · Bereichsendwert). Greift die Begrenzung (Widerstand zu groß oder offen), zeigt das Gerät OL.
+- Offenes Bauteilende (z. B. Widerstand nur an einer Seite angeschlossen) ist **kein** `floating-node`: Der Knoten hat über das Bauteil einen Pfad zur Masse und nimmt dessen Potential an (kein Strom). `floating-node` nur ohne jeden Pfad zur Masse.
 - Ohmmessung: Liegt zwischen den Prüfspitzen bei ausgeschaltetem Messgerät eine Spannung |U| > 0,1 V an (Quelle in der Schaltung aktiv), Event `ohm-under-voltage` und `display: 'Err'`.
 - Amperemeter parallel zu einer Quelle oder einem Bauteil mit Spannung: Der geringe Shunt-Widerstand führt zu großem Strom → Sicherung brennt (`fuse-blown` mit `fuseId` = `${meterId}:fuse` für die interne Sicherung) und zusätzlich `ammeter-parallel`, wenn der Strom ohne Sicherung > Irated wäre. Danach zeigt das Gerät `0.0` bzw. bleibt bei 0.
 - Nicht angeschlossene Leitung (`plus` oder `com` null): Anzeige `0.00` (V/A) bzw. `OL` (Ω).
