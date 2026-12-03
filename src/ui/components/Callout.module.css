@@ -1,0 +1,67 @@
+.callout {
+  --callout-bg: var(--color-accent-tint);
+  --callout-fg: var(--color-accent-fg);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+  padding: var(--space-16);
+  border-radius: var(--radius-m);
+  background: var(--callout-bg);
+  border: var(--border-width) solid transparent;
+  border-left: var(--space-4) solid var(--callout-fg);
+  color: var(--color-label);
+}
+
+.info {
+  --callout-bg: var(--color-accent-tint);
+  --callout-fg: var(--color-accent-fg);
+}
+
+.hint {
+  --callout-bg: var(--color-green-tint);
+  --callout-fg: var(--color-green-fg);
+}
+
+.warning {
+  --callout-bg: var(--color-orange-tint);
+  --callout-fg: var(--color-orange-fg);
+}
+
+.error {
+  --callout-bg: var(--color-red-tint);
+  --callout-fg: var(--color-red-fg);
+}
+
+.icon {
+  color: var(--callout-fg);
+  margin-top: -1px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-headline);
+  line-height: var(--leading-headline);
+  font-weight: var(--weight-semibold);
+}
+
+.text {
+  font-size: var(--text-callout);
+  line-height: var(--leading-callout);
+}
+
+@media (forced-colors: active) {
+  .callout {
+    border-color: CanvasText;
+  }
+
+  .icon {
+    color: CanvasText;
+  }
+}

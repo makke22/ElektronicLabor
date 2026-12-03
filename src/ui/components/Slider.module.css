@@ -1,0 +1,151 @@
+.root {
+  --slider-color: var(--color-accent);
+  --slider-value-color: var(--color-label);
+  --slider-track: var(--color-fill);
+  --slider-track-height: 4px;
+  --slider-thumb: 28px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.voltage {
+  --slider-color: var(--q-voltage-fg);
+  --slider-value-color: var(--q-voltage-fg);
+}
+
+.current {
+  --slider-color: var(--q-current-fg);
+  --slider-value-color: var(--q-current-fg);
+}
+
+.resistance {
+  --slider-color: var(--q-resistance-fg);
+  --slider-value-color: var(--q-resistance-fg);
+}
+
+.power {
+  --slider-color: var(--q-power-fg);
+  --slider-value-color: var(--q-power-fg);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.label {
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  color: var(--color-label-secondary);
+}
+
+.value {
+  font-size: var(--text-headline);
+  line-height: var(--leading-headline);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--slider-value-color);
+  white-space: nowrap;
+}
+
+.hint {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  color: var(--color-label-secondary);
+}
+
+/* Natives Range-Input in HIG-Optik; Höhe = Touch-Ziel */
+.input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: var(--touch-target);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-s);
+}
+
+.input::-webkit-slider-runnable-track {
+  height: var(--slider-track-height);
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    to right,
+    var(--slider-color) 0,
+    var(--slider-color) var(--slider-progress),
+    var(--slider-track) var(--slider-progress)
+  );
+}
+
+.input::-moz-range-track {
+  height: var(--slider-track-height);
+  border-radius: var(--radius-full);
+  background: var(--slider-track);
+}
+
+.input::-moz-range-progress {
+  height: var(--slider-track-height);
+  border-radius: var(--radius-full);
+  background: var(--slider-color);
+}
+
+.input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--slider-thumb);
+  height: var(--slider-thumb);
+  margin-top: calc((var(--slider-track-height) - var(--slider-thumb)) / 2);
+  border: var(--hairline) solid var(--color-separator);
+  border-radius: 50%;
+  background: var(--color-control-thumb);
+  box-shadow: var(--shadow-2);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.input::-moz-range-thumb {
+  width: var(--slider-thumb);
+  height: var(--slider-thumb);
+  border: var(--hairline) solid var(--color-separator);
+  border-radius: 50%;
+  background: var(--color-control-thumb);
+  box-shadow: var(--shadow-2);
+}
+
+.input:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+
+.disabled .input {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Text bleibt lesbar (Kontrast ≥ 4,5:1), nur die Spur wird blass */
+.disabled .value,
+.disabled .label {
+  color: var(--color-label-secondary);
+}
+
+/* Windows-Kontrastdesign: native Darstellung, die das System einfärbt */
+@media (forced-colors: active) {
+  .input {
+    -webkit-appearance: auto;
+    appearance: auto;
+  }
+
+  .value {
+    color: CanvasText;
+  }
+}

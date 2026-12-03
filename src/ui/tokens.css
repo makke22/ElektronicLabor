@@ -1,0 +1,389 @@
+/*
+ * ElektroLab – Design Tokens (Apple HIG: Clarity, Deference, Depth)
+ *
+ * Aufbau:
+ *   1. Farben Light  (:root und [data-theme="light"])
+ *   2. Farben Dark   (@media prefers-color-scheme: dark  +  [data-theme="dark"])
+ *      Beide Dark-Blöcke müssen identisch sein – scripts/contrast-check.mjs prüft das.
+ *   3. Abgeleitete Tokens (Aliasse), Typografie, Raster, Radien, Schatten, Material, Motion
+ *   4. Modus-Overrides: Präsentation, Sparmodus, reduzierte Transparenz/Bewegung, forced-colors
+ *
+ * Physikfarben: Spannung = Blau, Strom = Rot/Orange, Widerstand = Grau, Leistung = Gelb.
+ *   --q-<größe>-fg     Text und Linien, ≥ 4,5 : 1 auf allen Flächen
+ *   --q-<größe>-fill   Fläche (z. B. Badge-Hintergrund); -fg und --color-label darauf ≥ 4,5 : 1
+ *   --q-<größe>-vivid  kräftiger Farbton nur für Flächen mit -fg-Kontur (nie als Text)
+ *   --q-<größe>        Alias für -fg
+ */
+
+/* ───────────── 1. Farben Light ───────────── */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Flächen */
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f2f2f7;
+  --color-bg-tertiary: #ffffff;
+  --color-grouped-bg: #f2f2f7;
+  --color-grouped-bg-secondary: #ffffff;
+  --color-grouped-bg-tertiary: #f2f2f7;
+  --color-elevated-bg: #f2f2f7;
+  --color-elevated-group: #ffffff;
+
+  /* Labels */
+  --color-label: #000000;
+  --color-label-secondary: #5c5c61;
+  --color-label-tertiary: #7c7c80;
+  --color-on-accent: #ffffff;
+
+  /* Linien und Füllungen */
+  --color-separator: rgba(60, 60, 67, 0.29);
+  --color-separator-opaque: #c6c6c8;
+  --color-control-border: #7c7c80;
+  --color-fill: rgba(120, 120, 128, 0.2);
+  --color-fill-secondary: rgba(120, 120, 128, 0.16);
+  --color-fill-tertiary: rgba(118, 118, 128, 0.12);
+  --color-control-thumb: #ffffff;
+  --color-segment-thumb: #ffffff;
+  --color-scrim: rgba(0, 0, 0, 0.32);
+
+  /* Akzent (System Blue) */
+  --color-accent: #007aff;
+  --color-accent-fg: #0066cc;
+  --color-accent-strong: #0066cc;
+  --color-accent-tint: #e5f0ff;
+
+  /* Systemfarben */
+  --color-red: #ff3b30;
+  --color-red-fg: #d70015;
+  --color-red-tint: #ffe9e7;
+  --color-orange: #ff9500;
+  --color-orange-fg: #b34700;
+  --color-orange-tint: #fff0dc;
+  --color-green: #34c759;
+  --color-green-fg: #1e7b34;
+  --color-green-tint: #e3f7e8;
+  --color-yellow: #ffcc00;
+  --color-yellow-fg: #8a6100;
+  --color-yellow-tint: #fff6cc;
+
+  /* Physikfarben */
+  --q-voltage-fg: #0050c8;
+  --q-voltage-fill: #e3edff;
+  --q-voltage-vivid: #2f7bff;
+  --q-current-fg: #c42e00;
+  --q-current-fill: #ffe8de;
+  --q-current-vivid: #ff5a1f;
+  --q-resistance-fg: #5c5c61;
+  --q-resistance-fill: #ececf0;
+  --q-resistance-vivid: #8e8e93;
+  --q-power-fg: #855d00;
+  --q-power-fill: #ffe680;
+  --q-power-vivid: #ffcc00;
+
+  /* Material (Sidebar/Toolbar) */
+  --material-translucent: rgba(246, 246, 248, 0.78);
+  --material-opaque: #f6f6f8;
+
+  /* Schatten */
+  --shadow-color: rgba(0, 0, 0, 0.08);
+  --shadow-color-strong: rgba(0, 0, 0, 0.18);
+}
+
+/* ───────────── 2. Farben Dark ───────────── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --color-bg: #000000;
+    --color-bg-secondary: #1c1c1e;
+    --color-bg-tertiary: #2c2c2e;
+    --color-grouped-bg: #000000;
+    --color-grouped-bg-secondary: #1c1c1e;
+    --color-grouped-bg-tertiary: #2c2c2e;
+    --color-elevated-bg: #1c1c1e;
+    --color-elevated-group: #2c2c2e;
+
+    --color-label: #ffffff;
+    --color-label-secondary: #aeaeb2;
+    --color-label-tertiary: #7c7c80;
+    --color-on-accent: #ffffff;
+
+    --color-separator: rgba(84, 84, 88, 0.65);
+    --color-separator-opaque: #38383a;
+    --color-control-border: #8e8e93;
+    --color-fill: rgba(120, 120, 128, 0.36);
+    --color-fill-secondary: rgba(120, 120, 128, 0.32);
+    --color-fill-tertiary: rgba(118, 118, 128, 0.24);
+    --color-control-thumb: #ffffff;
+    --color-segment-thumb: #636366;
+    --color-scrim: rgba(0, 0, 0, 0.56);
+
+    --color-accent: #0a84ff;
+    --color-accent-fg: #409cff;
+    --color-accent-strong: #0064d2;
+    --color-accent-tint: #0b2a4a;
+
+    --color-red: #ff453a;
+    --color-red-fg: #ff6961;
+    --color-red-tint: #3d1412;
+    --color-orange: #ff9f0a;
+    --color-orange-fg: #ffa733;
+    --color-orange-tint: #3d2706;
+    --color-green: #30d158;
+    --color-green-fg: #30d158;
+    --color-green-tint: #0f3318;
+    --color-yellow: #ffd60a;
+    --color-yellow-fg: #ffd60a;
+    --color-yellow-tint: #3a3000;
+
+    --q-voltage-fg: #5aa2ff;
+    --q-voltage-fill: #0f2a4f;
+    --q-voltage-vivid: #0a84ff;
+    --q-current-fg: #ff7a4d;
+    --q-current-fill: #45190a;
+    --q-current-vivid: #ff5a1f;
+    --q-resistance-fg: #aeaeb2;
+    --q-resistance-fill: #2e2e32;
+    --q-resistance-vivid: #8e8e93;
+    --q-power-fg: #ffd60a;
+    --q-power-fill: #3f3300;
+    --q-power-vivid: #ffd60a;
+
+    --material-translucent: rgba(30, 30, 32, 0.72);
+    --material-opaque: #1e1e20;
+
+    --shadow-color: rgba(0, 0, 0, 0.4);
+    --shadow-color-strong: rgba(0, 0, 0, 0.6);
+  }
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #000000;
+  --color-bg-secondary: #1c1c1e;
+  --color-bg-tertiary: #2c2c2e;
+  --color-grouped-bg: #000000;
+  --color-grouped-bg-secondary: #1c1c1e;
+  --color-grouped-bg-tertiary: #2c2c2e;
+  --color-elevated-bg: #1c1c1e;
+  --color-elevated-group: #2c2c2e;
+
+  --color-label: #ffffff;
+  --color-label-secondary: #aeaeb2;
+  --color-label-tertiary: #7c7c80;
+  --color-on-accent: #ffffff;
+
+  --color-separator: rgba(84, 84, 88, 0.65);
+  --color-separator-opaque: #38383a;
+  --color-control-border: #8e8e93;
+  --color-fill: rgba(120, 120, 128, 0.36);
+  --color-fill-secondary: rgba(120, 120, 128, 0.32);
+  --color-fill-tertiary: rgba(118, 118, 128, 0.24);
+  --color-control-thumb: #ffffff;
+  --color-segment-thumb: #636366;
+  --color-scrim: rgba(0, 0, 0, 0.56);
+
+  --color-accent: #0a84ff;
+  --color-accent-fg: #409cff;
+  --color-accent-strong: #0064d2;
+  --color-accent-tint: #0b2a4a;
+
+  --color-red: #ff453a;
+  --color-red-fg: #ff6961;
+  --color-red-tint: #3d1412;
+  --color-orange: #ff9f0a;
+  --color-orange-fg: #ffa733;
+  --color-orange-tint: #3d2706;
+  --color-green: #30d158;
+  --color-green-fg: #30d158;
+  --color-green-tint: #0f3318;
+  --color-yellow: #ffd60a;
+  --color-yellow-fg: #ffd60a;
+  --color-yellow-tint: #3a3000;
+
+  --q-voltage-fg: #5aa2ff;
+  --q-voltage-fill: #0f2a4f;
+  --q-voltage-vivid: #0a84ff;
+  --q-current-fg: #ff7a4d;
+  --q-current-fill: #45190a;
+  --q-current-vivid: #ff5a1f;
+  --q-resistance-fg: #aeaeb2;
+  --q-resistance-fill: #2e2e32;
+  --q-resistance-vivid: #8e8e93;
+  --q-power-fg: #ffd60a;
+  --q-power-fill: #3f3300;
+  --q-power-vivid: #ffd60a;
+
+  --material-translucent: rgba(30, 30, 32, 0.72);
+  --material-opaque: #1e1e20;
+
+  --shadow-color: rgba(0, 0, 0, 0.4);
+  --shadow-color-strong: rgba(0, 0, 0, 0.6);
+}
+
+/* ───────────── 3. Abgeleitete Tokens (auch für Theme-Inseln wie die Dev-Galerie) ───────────── */
+:root,
+[data-theme] {
+  --q-voltage: var(--q-voltage-fg);
+  --q-current: var(--q-current-fg);
+  --q-resistance: var(--q-resistance-fg);
+  --q-power: var(--q-power-fg);
+
+  --focus-ring-color: var(--color-accent);
+
+  --material-bg: var(--material-translucent);
+  --material-filter: blur(20px) saturate(180%);
+  --material-border: var(--color-separator);
+
+  --shadow-1: 0 1px 2px var(--shadow-color), 0 1px 3px var(--shadow-color);
+  --shadow-2: 0 4px 12px var(--shadow-color), 0 1px 3px var(--shadow-color);
+  --shadow-3: 0 16px 48px var(--shadow-color-strong), 0 2px 8px var(--shadow-color);
+}
+
+:root {
+  /* Typografie */
+  --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, system-ui, sans-serif;
+  --font-family-display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, system-ui, sans-serif;
+  --font-family-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-scale: 1;
+
+  --text-large-title: calc(34px * var(--font-scale));
+  --leading-large-title: calc(41px * var(--font-scale));
+  --text-title1: calc(28px * var(--font-scale));
+  --leading-title1: calc(34px * var(--font-scale));
+  --text-title2: calc(22px * var(--font-scale));
+  --leading-title2: calc(28px * var(--font-scale));
+  --text-title3: calc(20px * var(--font-scale));
+  --leading-title3: calc(25px * var(--font-scale));
+  --text-headline: calc(17px * var(--font-scale));
+  --leading-headline: calc(22px * var(--font-scale));
+  --text-body: calc(17px * var(--font-scale));
+  --leading-body: calc(22px * var(--font-scale));
+  --leading-body-relaxed: calc(26px * var(--font-scale));
+  --text-callout: calc(16px * var(--font-scale));
+  --leading-callout: calc(21px * var(--font-scale));
+  --text-subheadline: calc(15px * var(--font-scale));
+  --leading-subheadline: calc(20px * var(--font-scale));
+  --text-footnote: calc(13px * var(--font-scale));
+  --leading-footnote: calc(18px * var(--font-scale));
+  --text-caption: calc(12px * var(--font-scale));
+  --leading-caption: calc(16px * var(--font-scale));
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --tracking-large-title: 0.01em;
+  --tracking-tight: -0.01em;
+
+  /* 8-pt-Raster */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+
+  /* Radien (continuous corners werden mit großen Radien angenähert) */
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 16px;
+  --radius-xl: 22px;
+  --radius-full: 999px;
+
+  /* Bedienelemente */
+  --touch-target: 44px;
+  --control-height: calc(44px * var(--font-scale));
+  --icon-size: calc(24px * var(--font-scale));
+  --icon-size-small: calc(20px * var(--font-scale));
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --border-width: 1px;
+  --hairline: 0.5px;
+
+  /* Layout */
+  --sidebar-width: 288px;
+  --toolbar-height: 60px;
+  --content-max-width: 1120px;
+  --sheet-max-width: 560px;
+
+  /* Ebenen */
+  --z-toolbar: 10;
+  --z-scrim: 30;
+  --z-sidebar-overlay: 40;
+  --z-skip-link: 100;
+
+  /* Motion (CSS-Übergänge; Springs für Framer Motion in motion.ts) */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ───────────── 4. Modus-Overrides ───────────── */
+
+/* Präsentationsmodus: alles × 1,5 */
+:root[data-presentation] {
+  --font-scale: 1.5;
+}
+
+/* Browser ohne backdrop-filter: deckende Fläche */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  [data-theme] {
+    --material-bg: var(--material-opaque);
+    --material-filter: none;
+  }
+}
+
+/* Reduzierte Transparenz (OS) */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-theme] {
+    --material-bg: var(--material-opaque);
+    --material-filter: none;
+  }
+}
+
+/* Sparmodus (Einstellung): kein Blur, deckende Flächen */
+[data-saver],
+[data-saver] [data-theme] {
+  --material-bg: var(--material-opaque);
+  --material-filter: none;
+}
+
+/* Reduzierte Bewegung (OS oder Einstellung) */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0.01ms;
+    --duration-normal: 0.01ms;
+    --duration-slow: 0.01ms;
+  }
+}
+
+:root[data-reduce-motion] {
+  --duration-fast: 0.01ms;
+  --duration-normal: 0.01ms;
+  --duration-slow: 0.01ms;
+}
+
+/* Windows-Kontrastdesigns: Systemfarben statt eigener Palette */
+@media (forced-colors: active) {
+  :root,
+  [data-theme] {
+    --focus-ring-color: Highlight;
+    --color-control-border: ButtonText;
+    --color-separator: CanvasText;
+    --color-separator-opaque: CanvasText;
+    --material-bg: Canvas;
+    --material-filter: none;
+    --material-border: CanvasText;
+    --shadow-1: none;
+    --shadow-2: none;
+    --shadow-3: none;
+  }
+}

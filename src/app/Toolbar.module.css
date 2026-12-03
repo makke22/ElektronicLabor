@@ -1,0 +1,75 @@
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-toolbar);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'leading trailing';
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+  min-height: var(--toolbar-height);
+  padding: var(--space-8) var(--space-16);
+  background: var(--material-bg);
+  backdrop-filter: var(--material-filter);
+  border-bottom: var(--hairline) solid var(--material-border);
+}
+
+.hasCenter {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'leading center trailing';
+}
+
+.leading {
+  grid-area: leading;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.center {
+  grid-area: center;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.trailing {
+  grid-area: trailing;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.title {
+  font-size: var(--text-headline);
+  line-height: var(--leading-headline);
+  font-weight: var(--weight-semibold);
+  /* Umbrechen statt abschneiden: bei 200 % Zoom bleibt der ganze Titel lesbar */
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  min-width: 0;
+}
+
+/* Schmal: Umschalter in eigene Zeile */
+@media (max-width: 719px) {
+  .hasCenter {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'leading trailing'
+      'center center';
+  }
+
+  .center > * {
+    width: 100%;
+  }
+}
+
+:root[data-presentation] .hasCenter {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'leading trailing'
+    'center center';
+}

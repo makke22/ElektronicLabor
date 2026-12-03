@@ -1,0 +1,75 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vertical {
+  flex-direction: column;
+}
+
+.item {
+  --legend-fg: var(--color-label);
+  --legend-bg: var(--color-fill-tertiary);
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--space-32);
+}
+
+.voltage {
+  --legend-fg: var(--q-voltage-fg);
+  --legend-bg: var(--q-voltage-fill);
+}
+
+.current {
+  --legend-fg: var(--q-current-fg);
+  --legend-bg: var(--q-current-fill);
+}
+
+.resistance {
+  --legend-fg: var(--q-resistance-fg);
+  --legend-bg: var(--q-resistance-fill);
+}
+
+.power {
+  --legend-fg: var(--q-power-fg);
+  --legend-bg: var(--q-power-fill);
+}
+
+.swatch {
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  border-radius: var(--radius-s);
+  background: var(--legend-bg);
+  color: var(--legend-fg);
+  border: 2px solid var(--legend-fg);
+  font-family: var(--font-family-display);
+  font-style: italic;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-headline);
+}
+
+.name {
+  font-size: var(--text-callout);
+  line-height: var(--leading-callout);
+  font-weight: var(--weight-semibold);
+  color: var(--legend-fg);
+}
+
+.unit {
+  font-weight: var(--weight-regular);
+  color: var(--color-label-secondary);
+}
+
+@media (forced-colors: active) {
+  .swatch {
+    border-color: CanvasText;
+  }
+}

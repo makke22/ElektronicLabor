@@ -1,0 +1,159 @@
+{
+  "labels": [
+    {
+      "name": "engine",
+      "color": "5319e7",
+      "description": "Simulations-Engine (src/engine)"
+    },
+    {
+      "name": "ui",
+      "color": "0a84ff",
+      "description": "Oberfläche, Design System, Visualisierung"
+    },
+    {
+      "name": "didactics",
+      "color": "34c759",
+      "description": "Lerntexte, Aufgaben, Lehrermodus"
+    },
+    {
+      "name": "a11y",
+      "color": "ff9f0a",
+      "description": "Barrierefreiheit (WCAG 2.1 AA)"
+    },
+    {
+      "name": "bug",
+      "color": "ff3b30",
+      "description": "Fehler"
+    },
+    {
+      "name": "devops",
+      "color": "8e8e93",
+      "description": "Repo, CI, Deployment"
+    },
+    {
+      "name": "physics-review",
+      "color": "af52de",
+      "description": "Braucht Freigabe durch physics-reviewer"
+    }
+  ],
+  "milestones": [
+    {
+      "title": "Fundament",
+      "description": "Phase 2: Repo, CI, Design System, App-Shell"
+    },
+    {
+      "title": "Engine",
+      "description": "Phase 3: MNA-Solver, Einheiten, Multimeter-Logik, ≥ 90 % Coverage"
+    },
+    {
+      "title": "MVP",
+      "description": "Phase 4: Ohmsches Gesetz, Reihe, Parallel, Multimeter, Breadboard"
+    },
+    {
+      "title": "v1.0",
+      "description": "Phase 5: LED, Kondensator, Spule, gemischte Schaltungen, Übungsmodus"
+    },
+    {
+      "title": "v1.1",
+      "description": "Phase 6: Trafo, Schwingkreis, Lehrer- und Präsentationsmodus"
+    }
+  ],
+  "issues": [
+    {
+      "title": "Fundament: Design System und App-Shell",
+      "milestone": "Fundament",
+      "labels": ["ui", "a11y"],
+      "body": "### Akzeptanzkriterien\n- [ ] Tokens Light/Dark inkl. Physikfarben, Kontrast per Skript geprüft\n- [ ] Basiskomponenten Slider, Stepper, SegmentedControl, Toggle, Card, Callout, Sheet\n- [ ] Sidebar mit allen Modulen, einklappbar auf iPad hochkant\n- [ ] Einstellungen: Erscheinungsbild, Sparmodus, Präsentationsmodus, Bewegung reduzieren\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/fundament`"
+    },
+    {
+      "title": "Fundament: CI, GitHub Pages und PWA",
+      "milestone": "Fundament",
+      "labels": ["devops"],
+      "body": "### Akzeptanzkriterien\n- [ ] CI: Lint, Typecheck, Vitest+Coverage, Playwright (Chromium, WebKit, iPad, Chromebook, Windows), Build\n- [ ] Deploy auf GitHub Pages nach grünem CI auf main\n- [ ] PWA installierbar, offline lauffähig\n- [ ] Branch-Schutz für main\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `chore/ci`"
+    },
+    {
+      "title": "Engine: Netzliste, MNA-DC-Solver, Einheiten",
+      "milestone": "Engine",
+      "labels": ["engine", "physics-review"],
+      "body": "### Akzeptanzkriterien\n- [ ] Netzliste mit Validierung (offene Knoten, Kurzschluss, singuläre Matrix → SimEvent)\n- [ ] MNA mit LU-Zerlegung und Teilpivotisierung\n- [ ] SI-Präfixe, deutsche Formatierung, Parser für „4,7k“\n- [ ] Gesprochene Einheiten für Screenreader („4,7 Kiloohm“, „25 Milliampere“), ersetzt `src/ui/format.ts` und wird Standard für `aria-valuetext` im Slider\n- [ ] Coverage ≥ 90 % in src/engine\n- [ ] DC-Lösung 20 Knoten < 1 ms\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/engine-dc`"
+    },
+    {
+      "title": "Modul 1: Ohmsches Gesetz",
+      "milestone": "MVP",
+      "labels": ["engine", "ui", "didactics"],
+      "body": "### Akzeptanzkriterien\n- [ ] U, I, R per Regler, Live-Formeldreieck\n- [ ] U-I-Kennlinie mit Messpunkten\n- [ ] Leistung P = U · I\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/ohm`"
+    },
+    {
+      "title": "Modul 2: Reihenschaltung",
+      "milestone": "MVP",
+      "labels": ["engine", "ui", "didactics"],
+      "body": "### Akzeptanzkriterien\n- [ ] 2–6 Widerstände, I überall gleich, Teilspannungen\n- [ ] R_ges = R₁ + R₂ + …, Spannungsteiler\n- [ ] Aufgabenansicht „Strom in der Reihenschaltung: I = ___, I₂ = ___, I₃ = ___, I₄ = ___“ mit Multimeter-Messung\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/reihenschaltung`"
+    },
+    {
+      "title": "Modul 3: Parallelschaltung",
+      "milestone": "MVP",
+      "labels": ["engine", "ui", "didactics"],
+      "body": "### Akzeptanzkriterien\n- [ ] U überall gleich, Teilströme\n- [ ] 1/R_ges = 1/R₁ + …\n- [ ] Knotenregel mit Stromfluss-Animation sichtbar\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/parallelschaltung`"
+    },
+    {
+      "title": "Modul 5: Messtechnik mit virtuellem Multimeter",
+      "milestone": "MVP",
+      "labels": ["engine", "ui", "didactics", "a11y"],
+      "body": "### Akzeptanzkriterien\n- [ ] Messleitungen rot/schwarz per Drag & Drop und per Tastatur an Knoten setzen\n- [ ] Amperemeter in Reihe, Voltmeter parallel, Ohmmeter nur spannungsfrei\n- [ ] Fehler: Amperemeter parallel → Sicherung brennt durch; Ohmmessung unter Spannung → Warnung; falscher Bereich → OL\n- [ ] Realistische 3½-stellige Anzeige mit Messbereich und Einheit, CEI EN 61010 / CAT-Beschriftung\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/multimeter`"
+    },
+    {
+      "title": "Modul 6: Breadboard-Ansicht",
+      "milestone": "MVP",
+      "labels": ["ui", "engine"],
+      "body": "### Akzeptanzkriterien\n- [ ] Steckbrett mit 9-V-Batterie, Widerständen, Drahtbrücken\n- [ ] Farbcode nach CEI EN 60062 aus dem Wert generiert, E12/E24 nach CEI EN 60063\n- [ ] Schaltplan-Ansicht (CEI EN 60617) und Breadboard synchron umschaltbar\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/breadboard`"
+    },
+    {
+      "title": "Modul 4: Gemischte Schaltungen",
+      "milestone": "v1.0",
+      "labels": ["engine", "ui", "didactics"],
+      "body": "### Akzeptanzkriterien\n- [ ] Schrittweise Vereinfachung\n- [ ] Ersatzwiderstand animiert zusammenfassen\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/gemischt`"
+    },
+    {
+      "title": "Modul 7: LED",
+      "milestone": "v1.0",
+      "labels": ["engine", "ui", "didactics"],
+      "body": "### Akzeptanzkriterien\n- [ ] Kennlinie je Farbe (rot ≈ 1,8 V, grün ≈ 2,1 V, blau/weiß ≈ 3,0 V)\n- [ ] Vorwiderstand berechnen\n- [ ] Helligkeit visualisiert, LED brennt bei zu hohem Strom durch (mit Erklärung)\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/led`"
+    },
+    {
+      "title": "Modul 8: Kondensator",
+      "milestone": "v1.0",
+      "labels": ["engine", "ui", "didactics"],
+      "body": "### Akzeptanzkriterien\n- [ ] C_ges in Reihe und parallel\n- [ ] u_C(t) und i_C(t) beim Laden/Entladen, Schalter\n- [ ] τ = R · C, Markierungen 1τ (63 %) bis 5τ (≈ 99 %)\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/kondensator`"
+    },
+    {
+      "title": "Modul 9: Spule",
+      "milestone": "v1.0",
+      "labels": ["engine", "ui", "didactics"],
+      "body": "### Akzeptanzkriterien\n- [ ] RL-Ein- und Ausschaltvorgang, τ = L / R\n- [ ] Selbstinduktion: Spannungsspitze beim Abschalten visualisiert\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/spule`"
+    },
+    {
+      "title": "Übungsmodus (alle Module)",
+      "milestone": "v1.0",
+      "labels": ["didactics", "ui"],
+      "body": "### Akzeptanzkriterien\n- [ ] Lückenaufgaben mit Toleranz ±2 %, Einheitenprüfung\n- [ ] Zufallswerte aus E12/E24 mit Seed in der URL\n- [ ] Gestufte Tipps\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/ueben`"
+    },
+    {
+      "title": "Modul 10: Transformator",
+      "milestone": "v1.1",
+      "labels": ["engine", "ui", "didactics"],
+      "body": "### Akzeptanzkriterien\n- [ ] N₁/N₂, ü = U₁/U₂ = N₁/N₂ = I₂/I₁\n- [ ] Idealer Trafo, optional Wirkungsgrad\n- [ ] Animierter Kern mit Magnetfluss\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/trafo`"
+    },
+    {
+      "title": "Modul 11: Schwingkreis",
+      "milestone": "v1.1",
+      "labels": ["engine", "ui", "didactics"],
+      "body": "### Akzeptanzkriterien\n- [ ] f₀ = 1 / (2π√(LC))\n- [ ] Energieaustausch C ↔ L animiert, gedämpfte Schwingung mit R\n- [ ] Resonanzkurve Reihen- und Parallelschwingkreis\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/schwingkreis`"
+    },
+    {
+      "title": "Lehrermodus und Präsentationsmodus",
+      "milestone": "v1.1",
+      "labels": ["didactics", "ui", "a11y"],
+      "body": "### Akzeptanzkriterien\n- [ ] Werte/Aufgaben vorgeben, als Link + QR-Code teilen\n- [ ] Lösungen ein-/ausblenden\n- [ ] Präsentationsmodus: große Schrift, Vollbild\n- [ ] Glossar DE/IT\n\n### Definition of Done\n- [ ] Physik vom `physics-reviewer` gegen Referenzwerte bestätigt (Abweichung < 0,1 % zur analytischen Lösung)\n- [ ] Schaltzeichen, Leiterfarben und Normbezüge nach CEI/CEI EN, keine DIN/VDE-Verweise\n- [ ] Live-Reaktion < 16 ms pro Frame (4-fache CPU-Drosselung)\n- [ ] Entdecken-, Erklären- und Üben-Ansicht vorhanden\n- [ ] iPad (Touch), Chromebook, Windows 11, Light & Dark\n- [ ] WCAG 2.1 AA bestanden\n- [ ] Tests grün in CI, PR gemergt, auf GitHub Pages live\n\nBranch: `feat/lehrermodus`"
+    }
+  ]
+}
