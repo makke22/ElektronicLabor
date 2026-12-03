@@ -6,7 +6,7 @@ Interaktiver Elektronik-Simulator (PWA) für Elektro-Lehrlinge am BBZ Bruneck (S
 
 ```bash
 npm run dev          # Entwicklungsserver
-npm run build        # Produktions-Build (base: /elektrolab/)
+npm run build        # Produktions-Build (base: /ElektronicLabor/)
 npm run lint         # ESLint + Prettier --check
 npm run typecheck    # tsc --noEmit
 npm test             # Vitest (Unit + Komponenten)

@@ -11,12 +11,12 @@ export default defineConfig({
   retries: ci ? 1 : 0,
   reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:4173/elektrolab/',
+    baseURL: 'http://localhost:4173/ElektronicLabor/',
     trace: 'off',
   },
   webServer: {
     command: 'npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173/elektrolab/',
+    url: 'http://localhost:4173/ElektronicLabor/',
     reuseExistingServer: !ci,
   },
   projects: [

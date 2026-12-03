@@ -3,7 +3,7 @@
 **Elektronik-Grundlagen interaktiv simulieren, messen und üben.**
 Eine offline-fähige Web-App (PWA) für Elektro-Lehrlinge der Berufsgrundstufe am BBZ Bruneck (Südtirol).
 
-**Live:** https://makke22.github.io/elektrolab/
+**Live:** https://makke22.github.io/ElektronicLabor/
 
 ![Startseite, helles Erscheinungsbild](docs/screenshots/phase2-home-light.png)
 

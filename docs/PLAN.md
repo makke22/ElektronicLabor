@@ -160,7 +160,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 ## 13. Getroffene Richtungsentscheidungen
 
 - Design: **Apple HIG pur**, kein BBZ-Hausdesign (ADR 0005).
-- Repository: **makke22/elektrolab, öffentlich**, Pages unter `https://makke22.github.io/elektrolab/`. Die gh-CLI hat in dieser Umgebung kein gültiges Token; Repo, Issues und PRs laufen deshalb über den GitHub-Konnektor.
+- Repository: **makke22/ElektronicLabor, öffentlich**, Pages unter `https://makke22.github.io/ElektronicLabor/`. Die gh-CLI hat in dieser Umgebung kein gültiges Token; Repo, Issues und PRs laufen deshalb über den GitHub-Konnektor.
 - Zielplattformen: **iPad, Chromebook, Windows 11 (Edge/Chrome), iMac Late 2015 (macOS 12 Monterey, Safari 17)**. Der iMac ist nur „best effort“ (privates Gerät); verbindlich sind die Schulgeräte. Technische Untergrenze trotzdem: Build-Target Safari 16.4 / Chrome 109 / Firefox 115, `-webkit-backdrop-filter`, sparsame Blur-Effekte, Canvas-DPR ≤ 2, Leistungstest mit 4-facher CPU-Drosselung. Auf dem iMac ist keine Installation über Safari möglich („Zum Dock“ erst ab macOS 14), Offline im Browser-Tab funktioniert (ADR 0006).
 - Schaltungen: **parametrierbare Szenen**, freier Sandkasten erst in v1.2 (ADR 0003).
 

@@ -9,7 +9,7 @@ import { browserslistToTargets } from 'lightningcss';
 const cssTargets = browserslistToTargets(browserslist());
 
 export default defineConfig({
-  base: '/elektrolab/',
+  base: '/ElektronicLabor/',
   plugins: [
     react(),
     VitePWA({
@@ -23,8 +23,8 @@ export default defineConfig({
         theme_color: '#007aff',
         background_color: '#f2f2f7',
         display: 'standalone',
-        start_url: '/elektrolab/',
-        scope: '/elektrolab/',
+        start_url: '/ElektronicLabor/',
+        scope: '/ElektronicLabor/',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -33,7 +33,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        navigateFallback: '/elektrolab/index.html',
+        navigateFallback: '/ElektronicLabor/index.html',
       },
     }),
   ],
