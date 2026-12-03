@@ -54,7 +54,7 @@ export interface SchematicViewProps {
   label?: string;
   /** Bauteilwerte neben den Symbolen zeigen (Standard: ja; z. B. in Übungen ausblenden, um nichts zu verraten) */
   showValues?: boolean;
-  className?: string;
+  className?: string | undefined;
 }
 
 /** kleinster Maßstab: 80 Einheiten große Trefferflächen bleiben ≥ 48 px (Ziel ≥ 44 px) */

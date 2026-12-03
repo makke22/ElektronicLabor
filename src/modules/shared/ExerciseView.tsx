@@ -116,43 +116,45 @@ export function ExerciseView({ templates, moduleId }: ExerciseViewProps) {
   };
 
   return (
-    <div className={styles.practice}>
-      <Card as="section" aria-labelledby={`${moduleId}-templates`} className={styles.picker}>
-        <h2 id={`${moduleId}-templates`} className={styles.pickerTitle}>
-          Aufgaben
-        </h2>
-        {levels.map(([level, list]) => (
-          <div key={level} className={styles.group}>
-            <h3 className={styles.groupTitle}>{LEVEL_LABEL[level]}</h3>
-            <ul className={styles.options}>
-              {list.map((t) => {
-                const active = t.id === template.id;
-                return (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      className={cx(styles.option, active && styles.optionActive)}
-                      aria-pressed={active}
-                      onClick={() => {
-                        if (!active) select(t.id, newSeed());
-                      }}
-                    >
-                      {t.title}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </Card>
-      <ExerciseCard
-        key={exercise.id}
-        exercise={exercise}
-        title={template.title}
-        level={template.level}
-        onNewValues={() => select(template.id, newSeed())}
-      />
+    <div className={styles.root}>
+      <div className={styles.practice}>
+        <Card as="section" aria-labelledby={`${moduleId}-templates`} className={styles.picker}>
+          <h2 id={`${moduleId}-templates`} className={styles.pickerTitle}>
+            Aufgaben
+          </h2>
+          {levels.map(([level, list]) => (
+            <div key={level} className={styles.group}>
+              <h3 className={styles.groupTitle}>{LEVEL_LABEL[level]}</h3>
+              <ul className={styles.options}>
+                {list.map((t) => {
+                  const active = t.id === template.id;
+                  return (
+                    <li key={t.id}>
+                      <button
+                        type="button"
+                        className={cx(styles.option, active && styles.optionActive)}
+                        aria-pressed={active}
+                        onClick={() => {
+                          if (!active) select(t.id, newSeed());
+                        }}
+                      >
+                        {t.title}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </Card>
+        <ExerciseCard
+          key={exercise.id}
+          exercise={exercise}
+          title={template.title}
+          level={template.level}
+          onNewValues={() => select(template.id, newSeed())}
+        />
+      </div>
     </div>
   );
 }
@@ -184,7 +186,9 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
     if (correct === total) {
       setSolution(true);
       setAnnouncement(
-        total === 1 ? 'Richtig! Unten siehst du den Lösungsweg.' : 'Alles richtig! Unten siehst du den Lösungsweg.',
+        total === 1
+          ? 'Richtig! Unten siehst du den Lösungsweg.'
+          : 'Alles richtig! Unten siehst du den Lösungsweg.',
       );
     } else {
       setAnnouncement(
@@ -238,7 +242,9 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
                 <li key={g.symbol}>
                   <QuantityBadge
                     quantity={QUANTITY_OF[g.unit]}
-                    symbol={<Formula tex={g.symbol} label={texToSpeech(g.symbol)} className={styles.badgeSymbol} />}
+                    symbol={
+                      <Formula tex={g.symbol} label={texToSpeech(g.symbol)} className={styles.badgeSymbol} />
+                    }
                     value={formatQuantity(g.value, g.unit)}
                     unit=""
                   />
@@ -313,7 +319,12 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
         </ol>
       )}
 
-      <section id={solutionId} hidden={!solution} className={styles.solution} aria-labelledby={`${solutionId}-h`}>
+      <section
+        id={solutionId}
+        hidden={!solution}
+        className={styles.solution}
+        aria-labelledby={`${solutionId}-h`}
+      >
         <h3 id={`${solutionId}-h`} className={styles.solutionTitle}>
           Lösungsweg
         </h3>

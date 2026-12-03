@@ -94,7 +94,10 @@ export function GapInput({
         <p id={feedbackId} className={styles.feedback}>
           <meta.Icon className={styles.icon} size="var(--icon-size-small)" />
           <span>
-            <strong>{meta.label}{text ? ':' : '!'}</strong>
+            <strong>
+              {meta.label}
+              {text ? ':' : '!'}
+            </strong>
             {text && ` ${text}`}
           </span>
         </p>

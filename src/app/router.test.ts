@@ -1,6 +1,15 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildHash, href, matchRoute, parseQuery, readPath, readQueryString, setQuery, useQuery } from './router';
+import {
+  buildHash,
+  href,
+  matchRoute,
+  parseQuery,
+  readPath,
+  readQueryString,
+  setQuery,
+  useQuery,
+} from './router';
 
 const ids = ['ohm', 'series'];
 

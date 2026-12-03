@@ -38,7 +38,13 @@ function TaskItem({ task, index }: { task: DiscoverTask; index: number }) {
 }
 
 /** Forscheraufträge: erst ausprobieren, dann die Beobachtung aufdecken. */
-export function DiscoverTasks({ tasks, title = 'Forscheraufträge' }: { tasks: readonly DiscoverTask[]; title?: string }) {
+export function DiscoverTasks({
+  tasks,
+  title = 'Forscheraufträge',
+}: {
+  tasks: readonly DiscoverTask[];
+  title?: string;
+}) {
   const headingId = useId();
   return (
     <Card as="section" aria-labelledby={headingId} className={styles.card}>

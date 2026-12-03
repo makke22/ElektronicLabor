@@ -24,6 +24,14 @@ describe('SchematicView – Darstellung und ARIA', () => {
     expect(screen.getByText('R₄')).toBeInTheDocument();
   });
 
+  it('blendet Bauteilwerte auf Wunsch aus (sichtbar und gesprochen)', () => {
+    render(<SchematicView scene={ohmScene({ U: 12, R: 470 })} showValues={false} />);
+    expect(screen.getByRole('img', { name: 'Widerstand R1' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Spannungsquelle U1' })).toBeInTheDocument();
+    expect(screen.queryByText('470 Ω')).toBeNull();
+    expect(screen.queryByText('12 V')).toBeNull();
+  });
+
   it('zeigt ohne Lösung keine Zählpfeile', () => {
     render(<SchematicView scene={series} />);
     expect(screen.queryByRole('img', { name: /^Strom/ })).not.toBeInTheDocument();
