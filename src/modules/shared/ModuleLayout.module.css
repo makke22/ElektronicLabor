@@ -42,5 +42,19 @@
         calc(300px * var(--font-scale)),
         calc(360px * var(--font-scale))
       );
+    grid-template-areas:
+      'sim insp'
+      'sec insp';
+  }
+}
+
+/* Regler bleiben beim Scrollen sichtbar – nur wenn das Fenster hoch genug
+   ist, sonst wären untere Regler auf kleinen Laptops nicht erreichbar. */
+@container (min-width: 820px) {
+  @media (min-height: 900px) {
+    .inspector {
+      position: sticky;
+      top: var(--space-16);
+    }
   }
 }
