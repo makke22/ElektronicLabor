@@ -1,4 +1,4 @@
-import { useId, type Ref } from 'react';
+import { useCallback, useId, useRef, type PointerEvent, type Ref } from 'react';
 import { cx } from '../cx';
 import { CheckIcon, ErrorIcon, LightbulbIcon } from '../icons';
 import { Formula } from './Formula';
@@ -52,6 +52,22 @@ export function GapInput({
 }: GapInputProps) {
   const id = useId();
   const feedbackId = `${id}-feedback`;
+  const ownRef = useRef<HTMLInputElement | null>(null);
+  const setRefs = useCallback(
+    (el: HTMLInputElement | null) => {
+      ownRef.current = el;
+      if (typeof inputRef === 'function') inputRef(el);
+      else if (inputRef) (inputRef as { current: HTMLInputElement | null }).current = el;
+    },
+    [inputRef],
+  );
+  // Das ganze Feld ist Trefferfläche: Antippen der Einheit (z. B. „mA“) setzt den Cursor ins Feld
+  const focusInput = (e: PointerEvent<HTMLDivElement>) => {
+    const input = ownRef.current;
+    if (!input || disabled || e.target === input) return;
+    e.preventDefault();
+    input.focus();
+  };
   const meta = status ? STATUS[status] : undefined;
   const spoken = labelSpoken ?? label;
   // „Richtig!“ nicht doppelt ausgeben
@@ -66,9 +82,9 @@ export function GapInput({
             =
           </span>
         </label>
-        <div className={styles.field}>
+        <div className={styles.field} onPointerDown={focusInput}>
           <input
-            ref={inputRef}
+            ref={setRefs}
             id={id}
             className={styles.input}
             type="text"

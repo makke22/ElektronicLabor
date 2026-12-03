@@ -31,6 +31,14 @@ describe('GapInput', () => {
     expect(screen.getByRole('img', { name: 'I' })).toBeInTheDocument();
   });
 
+  it('Antippen der Einheit setzt den Cursor ins Feld', () => {
+    render(<Harness />);
+    const input = screen.getByRole('textbox', { name: 'I in Milliampere' });
+    expect(input).not.toHaveFocus();
+    fireEvent.pointerDown(screen.getByText('mA'));
+    expect(input).toHaveFocus();
+  });
+
   it('meldet Eingaben', () => {
     const spy = vi.fn();
     render(<GapInput label="U" displayUnit="V" value="" onChange={spy} />);

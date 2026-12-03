@@ -57,6 +57,7 @@ span.symbol {
   border: var(--border-width) solid var(--gap-accent);
   border-radius: var(--radius-m);
   background: var(--color-bg);
+  cursor: text;
   transition: border-color var(--duration-fast) var(--ease-standard);
 }
 
