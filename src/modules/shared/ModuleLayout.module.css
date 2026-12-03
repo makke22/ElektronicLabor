@@ -1,0 +1,60 @@
+.layout {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'sim' 'insp' 'sec';
+  gap: var(--space-24);
+  align-items: start;
+}
+
+.simulation {
+  grid-area: sim;
+}
+
+.inspector {
+  grid-area: insp;
+}
+
+.secondary {
+  grid-area: sec;
+}
+
+.simulation,
+.inspector,
+.secondary,
+.below {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+}
+
+@container (min-width: 820px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(
+        calc(300px * var(--font-scale)),
+        calc(360px * var(--font-scale))
+      );
+    grid-template-areas:
+      'sim insp'
+      'sec insp';
+  }
+}
+
+/* Regler bleiben beim Scrollen sichtbar – nur wenn das Fenster hoch genug
+   ist, sonst wären untere Regler auf kleinen Laptops nicht erreichbar. */
+@container (min-width: 820px) {
+  @media (min-height: 900px) {
+    .inspector {
+      position: sticky;
+      top: var(--space-16);
+    }
+  }
+}

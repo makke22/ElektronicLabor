@@ -1,0 +1,61 @@
+.cardTitle {
+  font-size: var(--text-title3);
+  line-height: var(--leading-title3);
+  font-weight: var(--weight-semibold);
+}
+
+.cardText {
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  color: var(--color-label-secondary);
+}
+
+.circuitCard {
+  gap: var(--space-16);
+}
+
+div.schematic {
+  --schematic-bg: transparent;
+  background: transparent;
+
+  width: 100%;
+  max-width: calc(520px * var(--font-scale));
+  margin: 0 auto;
+}
+
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.controls {
+  gap: var(--space-24);
+}
+
+.chartCard {
+  gap: var(--space-16);
+}
+
+.chartHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chartActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+}
+
+.count {
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  color: var(--color-label-secondary);
+  font-variant-numeric: tabular-nums;
+}

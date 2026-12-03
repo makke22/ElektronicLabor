@@ -13,3 +13,14 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Design System nach Apple HIG und App-Shell mit Sidebar.
 - Simulations-Engine (DC): MNA-Solver, Sicherungen, Kurzschluss- und Floating-Node-Erkennung, Multimeter-Modell (3½ Stellen, V/mA/10 A/Ω, OL, Fehlbedienungen), Einheiten mit deutscher und gesprochener Ausgabe, E12/E24 nach CEI EN 60063.
 - 100 unabhängige Referenztests des Physik-Reviews; Coverage der Engine 99 %.
+- Bausteine für Module: Schaltplan nach CEI EN 60617 mit Zählpfeilen und Stromfluss-Animation, Farbcode nach CEI EN 60062, Diagramme (uPlot) mit Tabellen-Alternative und Tastaturbedienung, Lernaufgaben mit Toleranzprüfung (±2 %), Glossar DE↔IT.
+- Modul **Ohmsches Gesetz** mit Entdecken (Stromkreis, Regler, Formeldreieck, U-I-Kennlinie mit Messpunkten, Forscheraufträge), Erklären und Üben (Aufgaben in drei Stufen, Neue Werte, Tipps, Lösung).
+- Teilbare Aufgaben-Links über `?seed=` und `?t=`.
+
+### Behoben
+
+- Buttons: Hover über Transparenz senkte den Textkontrast unter 4,5:1 (in Safari/iPad aufgefallen). Jetzt Rahmen bzw. dunklere Fläche, eigener Token `--color-accent-strong-hover`.
+- CI: E2E-Tests laufen im offiziellen Playwright-Container (die Browser-Installation hing), Jobs mit Zeitlimit.
+- Breite Fenster: Regler und Formeldreieck stehen jetzt rechts neben der Simulation statt alle Karten in einer schmalen Spalte. Die Reglerspalte bleibt nur bei ausreichender Fensterhöhe beim Scrollen stehen.
+- Flüssigere Regler im Ohm-Modul: Der Arbeitspunkt im Diagramm wird nur noch verschoben statt neu gezeichnet, die Formel mit Werten folgt mit niedriger Priorität (Frame-Budget bei 4-facher CPU-Drosselung eingehalten).
+- Screenreader hören jetzt die Überlast-Warnung, den Wechsel im Formeldreieck und zu welchem Forscherauftrag ein „Was beobachtest du?“ gehört.

@@ -1,0 +1,162 @@
+/* Schaltplan – nur Tokens aus tokens.css */
+.root {
+  --schematic-line: calc(var(--border-width) * 2);
+  --schematic-bg: var(--color-bg);
+  --schematic-flow-dot: calc(var(--border-width) * 6);
+
+  max-width: 100%;
+  overflow-x: auto;
+  color: var(--color-label);
+  background: var(--schematic-bg);
+  border-radius: var(--radius-m);
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  font-family: var(--font-family);
+  overflow: visible;
+}
+
+.wires path,
+.plainWire {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--schematic-line);
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+/* ── Stromfluss ── */
+.flow path {
+  fill: none;
+  stroke: var(--q-current-fg);
+  stroke-width: var(--schematic-flow-dot);
+  stroke-linecap: round;
+}
+
+.flowArrows path {
+  fill: none;
+  stroke: var(--q-current-fg);
+  stroke-width: var(--schematic-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Bauteile ── */
+.part {
+  outline: none;
+}
+
+.part[role='button'] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+}
+
+.mark {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: var(--focus-ring-width);
+  pointer-events: none;
+}
+
+.part[role='button']:hover .mark {
+  fill: var(--color-fill-tertiary);
+}
+
+.part[data-selected] {
+  color: var(--color-accent-fg);
+}
+
+.part[data-selected] .mark {
+  fill: var(--color-accent-tint);
+}
+
+.part:focus-visible .mark {
+  stroke: var(--focus-ring-color);
+}
+
+.partLabel {
+  fill: var(--color-label);
+  font-size: var(--text-subheadline);
+  font-weight: var(--weight-medium);
+}
+
+.partLabel tspan:first-child {
+  font-weight: var(--weight-semibold);
+}
+
+.part[data-selected] .partLabel {
+  fill: var(--color-accent-fg);
+}
+
+/* ── Zählpfeile ── */
+.annotation {
+  font-size: var(--text-subheadline);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.arrowLine {
+  fill: none;
+  stroke-width: var(--schematic-line);
+}
+
+.voltage .annotation,
+.voltage .arrowHead {
+  fill: var(--q-voltage-fg);
+}
+
+.voltage .arrowLine {
+  stroke: var(--q-voltage-fg);
+}
+
+.current .annotation,
+.current .arrowHead {
+  fill: var(--q-current-fg);
+}
+
+.arrowHead {
+  stroke: none;
+}
+
+/* Windows-Kontrastdesigns: Systemfarben, Auswahl über Highlight */
+@media (forced-colors: active) {
+  .root {
+    --schematic-bg: Canvas;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+  .partLabel,
+  .voltage .annotation,
+  .voltage .arrowHead,
+  .current .annotation,
+  .current .arrowHead {
+    fill: CanvasText;
+  }
+  .voltage .arrowLine {
+    stroke: CanvasText;
+  }
+  .flow path,
+  .flowArrows path {
+    stroke: LinkText;
+  }
+  .part[data-selected],
+  .part[data-selected] .partLabel {
+    color: Highlight;
+    fill: Highlight;
+  }
+  .part[data-selected] .mark {
+    fill: Canvas;
+    stroke: Highlight;
+  }
+  .part:focus-visible .mark {
+    stroke: Highlight;
+  }
+}

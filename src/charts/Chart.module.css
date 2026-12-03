@@ -1,0 +1,245 @@
+.figure {
+  --chart-surface: var(--color-grouped-bg-secondary);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  min-width: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+}
+
+.legendItem {
+  --series-color: var(--color-label);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--space-24);
+}
+
+.legendItem[data-color='voltage'],
+.readoutItem[data-color='voltage'] {
+  --series-color: var(--q-voltage-fg);
+}
+
+.legendItem[data-color='current'],
+.readoutItem[data-color='current'] {
+  --series-color: var(--q-current-fg);
+}
+
+.legendItem[data-color='resistance'],
+.readoutItem[data-color='resistance'] {
+  --series-color: var(--q-resistance-fg);
+}
+
+.legendItem[data-color='power'],
+.readoutItem[data-color='power'] {
+  --series-color: var(--q-power-fg);
+}
+
+.swatch {
+  flex: none;
+  width: var(--space-32);
+  height: var(--space-16);
+  overflow: visible;
+  stroke: var(--series-color);
+  fill: none;
+}
+
+.markerStroke {
+  stroke: var(--series-color);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.markerFill {
+  fill: var(--series-color);
+  stroke: var(--chart-surface);
+  stroke-width: 1.5;
+}
+
+.legendLabel {
+  font-weight: var(--weight-semibold);
+  color: var(--series-color);
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-16);
+  min-height: var(--leading-footnote);
+  margin: 0;
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  font-variant-numeric: tabular-nums;
+}
+
+.readoutItem {
+  --series-color: var(--color-label);
+
+  color: var(--series-color);
+  font-weight: var(--weight-semibold);
+}
+
+.plotFocus {
+  position: relative;
+  border-radius: var(--radius-s);
+  outline: none;
+}
+
+.plotFocus:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.markers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.marker {
+  --series-color: var(--color-label);
+}
+
+.marker[data-color='voltage'] {
+  --series-color: var(--q-voltage-fg);
+}
+
+.marker[data-color='current'] {
+  --series-color: var(--q-current-fg);
+}
+
+.marker[data-color='resistance'] {
+  --series-color: var(--q-resistance-fg);
+}
+
+.marker[data-color='power'] {
+  --series-color: var(--q-power-fg);
+}
+
+.marker .markerFill {
+  stroke-width: 2;
+}
+
+.plot {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-family);
+  font-size: var(--text-caption);
+}
+
+.plot :global(.uplot) {
+  width: 100%;
+  font-family: inherit;
+  line-height: normal;
+}
+
+.plot :global(.u-hz .u-cursor-x),
+.plot :global(.u-vt .u-cursor-y) {
+  border-right: var(--border-width) dashed var(--color-label-secondary);
+}
+
+.plot :global(.u-hz .u-cursor-y),
+.plot :global(.u-vt .u-cursor-x) {
+  border-bottom: var(--border-width) dashed var(--color-label-secondary);
+}
+
+.caption {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  color: var(--color-label-secondary);
+}
+
+.details {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+}
+
+.summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-accent-fg);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  border-radius: var(--radius-s);
+}
+
+.summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tableWrap {
+  max-height: calc(var(--space-32) * 10);
+  overflow: auto;
+  border: var(--border-width) solid var(--color-separator);
+  border-radius: var(--radius-s);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-4) var(--space-8);
+  text-align: right;
+  border-bottom: var(--border-width) solid var(--color-separator);
+  white-space: nowrap;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--chart-surface);
+  font-weight: var(--weight-semibold);
+}
+
+.table tbody th {
+  font-weight: var(--weight-regular);
+}
+
+.live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (forced-colors: active) {
+  .legendItem,
+  .readoutItem,
+  .marker {
+    --series-color: CanvasText;
+  }
+
+  .plotFocus:focus-visible,
+  .summary:focus-visible {
+    outline-color: Highlight;
+  }
+}

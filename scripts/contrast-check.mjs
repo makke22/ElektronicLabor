@@ -171,6 +171,7 @@ for (const q of quantities) {
   checks.push([`--q-${q}-fg`, `--q-${q}-vivid`, 0, 'nur Info']);
 }
 checks.push(['--color-on-accent', '--color-accent-strong', TEXT, 'Text auf gefülltem Button']);
+checks.push(['--color-on-accent', '--color-accent-strong-hover', TEXT, 'Text auf gefülltem Button (Hover)']);
 checks.push(['--color-label', '--color-segment-thumb', TEXT, 'Text auf Segment-Thumb']);
 checks.push(['--color-accent-fg', '--color-accent-tint', TEXT, 'Text auf getöntem Button']);
 for (const c of ['red', 'orange', 'green', 'yellow']) {

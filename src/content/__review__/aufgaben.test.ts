@@ -1,0 +1,185 @@
+/**
+ * Review Phase 4 (physics-reviewer): Lösungen aller Aufgabenvorlagen unabhängig nachgerechnet.
+ * Nur öffentliche API (`src/content/index.ts`), eigene Formeln statt Engine.
+ */
+import { describe, expect, it } from 'vitest';
+import { CONTENT, checkAnswer, findTemplate } from '..';
+import type { Exercise, ExerciseTemplate } from '..';
+
+const SEEDS = [1, 42, 2026];
+const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
+
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+const par = (R: number[]) => 1 / sum(R.map((r) => 1 / r));
+const g = (ex: Exercise, sym: string): number => {
+  const v = ex.given.find((x) => x.symbol === sym)?.value;
+  if (v === undefined) throw new Error(`${ex.id}: ${sym} fehlt`);
+  return v;
+};
+const gapVal = (ex: Exercise, id: string): number => {
+  const v = ex.gaps.find((x) => x.id === id)?.expected;
+  if (v === undefined) throw new Error(`${ex.id}: Lücke ${id} fehlt`);
+  return v;
+};
+const rel = (a: number, b: number) => Math.abs(a - b) / Math.abs(b);
+
+/**
+ * Sollwerte aus den Angaben, so wie ein Schüler rechnet (exakt, ohne Zwischenrundung).
+ * Rückgabe: Lücken-ID → Wert in SI.
+ */
+function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
+  const Rs = ex.given.filter((x) => /^R_\d$/.test(x.symbol)).map((x) => x.value);
+  switch (tplId) {
+    case 'ohm-strom':
+      return { I: g(ex, 'U') / g(ex, 'R') };
+    case 'ohm-spannung':
+      return { U: g(ex, 'R') * g(ex, 'I') };
+    case 'ohm-widerstand':
+      return { R: g(ex, 'U') / g(ex, 'I') };
+    case 'ohm-leistung': {
+      const I = g(ex, 'U') / g(ex, 'R');
+      return { I, P: g(ex, 'U') * I };
+    }
+    case 'ohm-belastbarkeit': {
+      const U = Math.sqrt(g(ex, 'P_\\text{max}') * g(ex, 'R'));
+      return { Umax: U, Imax: Math.sqrt(g(ex, 'P_\\text{max}') / g(ex, 'R')) };
+    }
+    case 'ohm-kennlinie': {
+      const R = g(ex, 'U_1') / g(ex, 'I_1');
+      return { R, I2: g(ex, 'U_2') / R };
+    }
+    case 'series-ersatzwiderstand':
+      return { Rges: sum(Rs) };
+    case 'series-strom': {
+      const I = g(ex, 'U') / sum(Rs);
+      return { I, I2: I, I3: I, I4: I };
+    }
+    case 'series-teilspannungen': {
+      const I = g(ex, 'U') / sum(Rs);
+      return Object.fromEntries(Rs.map((r, k) => [`U${k + 1}`, r * I]));
+    }
+    case 'series-spannungsteiler': {
+      const [R1 = 0, R2 = 0] = Rs;
+      return { U2: (g(ex, 'U') * R2) / (R1 + R2), I: g(ex, 'U') / (R1 + R2) };
+    }
+    case 'series-unbekannter-widerstand': {
+      const I = (g(ex, 'U') - g(ex, 'U_3')) / (g(ex, 'R_1') + g(ex, 'R_2'));
+      return { I, R3: g(ex, 'U_3') / I };
+    }
+    case 'series-leistung': {
+      const I = g(ex, 'U') / sum(Rs);
+      const P = Rs.map((r) => I * I * r);
+      return { P1: P[0]!, P2: P[1]!, P3: P[2]!, Pges: g(ex, 'U') * I };
+    }
+    case 'parallel-teilstroeme':
+      return Object.fromEntries(Rs.map((r, k) => [`I${k + 1}`, g(ex, 'U') / r]));
+    case 'parallel-knotenregel': {
+      const I = Rs.map((r) => g(ex, 'U') / r);
+      return { ...Object.fromEntries(I.map((x, k) => [`I${k + 1}`, x])), I: sum(I) };
+    }
+    case 'parallel-ersatzwiderstand':
+      return { Rges: par(Rs) };
+    case 'parallel-stromteiler': {
+      const [R1 = 0, R2 = 0] = Rs;
+      const I = g(ex, 'I');
+      return { I1: (I * R2) / (R1 + R2), I2: (I * R1) / (R1 + R2) };
+    }
+    case 'parallel-unbekannter-zweig': {
+      const I2 = g(ex, 'I') - g(ex, 'U') / g(ex, 'R_1');
+      return { I2, R2: g(ex, 'U') / I2 };
+    }
+    case 'parallel-leistung': {
+      const P = Rs.map((r) => g(ex, 'U') ** 2 / r);
+      return { P1: P[0]!, P2: P[1]!, Pges: sum(P) };
+    }
+    default:
+      throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
+  }
+}
+
+describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
+  it('alle 18 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(18);
+  });
+
+  for (const tpl of templates) {
+    for (const seed of SEEDS) {
+      it(`${tpl.id} seed ${seed}`, () => {
+        const ex = tpl.generate(seed);
+        expect(ex.id).toBe(`${tpl.id}-${seed}`);
+        expect(findTemplate(tpl.id)).toBe(tpl);
+        // Determinismus
+        expect(tpl.generate(seed)).toEqual(ex);
+        const ref = studentSolution(ex, tpl.id);
+        expect(Object.keys(ref).sort()).toEqual(ex.gaps.map((x) => x.id).sort());
+        for (const gp of ex.gaps) {
+          expect(gp.tolerance).toBe(0.02);
+          // aus gerundeten Messwerten (3–4 Stellen) höchstens 0,5 % Abweichung, sonst exakt
+          expect(rel(ref[gp.id]!, gp.expected), `${ex.id}/${gp.id}`).toBeLessThan(5e-3);
+          // Eingabe des Schülers in der Anzeigeeinheit mit 3 signifikanten Stellen → richtig
+          const shown = Number(ref[gp.id]!.toPrecision(3));
+          expect(
+            checkAnswer(gp, String(shown).replace('.', ',') + ' ' + gp.unit).status,
+            `${ex.id}/${gp.id}`,
+          ).toBe('correct');
+        }
+      });
+    }
+  }
+});
+
+describe('Aufgabenvorlagen: Plausibilität', () => {
+  it('Schaltung passt zu den Angaben, Widerstände sind E12, ≤ 0,25 W je Widerstand', () => {
+    const E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82];
+    const isE12 = (r: number) => {
+      const m = r / 10 ** Math.floor(Math.log10(r));
+      return E12.some((e) => Math.abs(e / 10 - m) < 1e-9);
+    };
+    for (const tpl of templates) {
+      for (let seed = 1; seed <= 60; seed++) {
+        const ex = tpl.generate(seed);
+        const c = ex.circuit;
+        expect(c, ex.id).toBeDefined();
+        if (!c) continue;
+        for (const r of c.R) expect(isE12(r), `${ex.id}: ${r}`).toBe(true);
+        for (const gv of ex.given.filter((x) => /^R(_\d)?$/.test(x.symbol))) {
+          const k = gv.symbol === 'R' ? 0 : Number(gv.symbol.slice(2)) - 1;
+          expect(c.R[k], ex.id).toBe(gv.value);
+        }
+        // Leistung je Widerstand unabhängig berechnen
+        const P =
+          c.kind === 'series' ? c.R.map((r) => (c.U / sum(c.R)) ** 2 * r) : c.R.map((r) => c.U ** 2 / r);
+        for (const p of P) expect(p, ex.id).toBeLessThanOrEqual(0.25 * (1 + 1e-9));
+        expect(c.U, ex.id).toBeLessThanOrEqual(24 + 1e-9);
+      }
+    }
+  });
+
+  it('Schüler mit Zwischenrundung auf 3 Stellen bleibt in ±2 % (Seeds 1…300)', () => {
+    const r3 = (x: number) => Number(x.toPrecision(3));
+    let worst = { id: '', err: 0 };
+    for (const id of ['parallel-unbekannter-zweig', 'series-unbekannter-widerstand', 'ohm-kennlinie']) {
+      const tpl = findTemplate(id)!;
+      for (let seed = 1; seed <= 300; seed++) {
+        const ex = tpl.generate(seed);
+        let out: Record<string, number>;
+        if (id === 'parallel-unbekannter-zweig') {
+          const I1 = r3(g(ex, 'U') / g(ex, 'R_1'));
+          const I2 = r3(g(ex, 'I') - I1);
+          out = { I2, R2: g(ex, 'U') / I2 };
+        } else if (id === 'series-unbekannter-widerstand') {
+          const I = r3((g(ex, 'U') - g(ex, 'U_3')) / (g(ex, 'R_1') + g(ex, 'R_2')));
+          out = { I, R3: g(ex, 'U_3') / I };
+        } else {
+          const R = r3(g(ex, 'U_1') / g(ex, 'I_1'));
+          out = { R, I2: g(ex, 'U_2') / R };
+        }
+        for (const [k, v] of Object.entries(out)) {
+          const e = rel(v, gapVal(ex, k));
+          if (e > worst.err) worst = { id: `${ex.id}/${k}`, err: e };
+        }
+      }
+    }
+    expect(worst.err, worst.id).toBeLessThan(0.02);
+  });
+});

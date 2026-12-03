@@ -1,0 +1,133 @@
+.root {
+  --gap-accent: var(--color-control-border);
+  --gap-fg: var(--color-label);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.correct {
+  --gap-accent: var(--color-green-fg);
+  --gap-fg: var(--color-green-fg);
+}
+
+.hint {
+  --gap-accent: var(--color-orange-fg);
+  --gap-fg: var(--color-orange-fg);
+}
+
+.wrong {
+  --gap-accent: var(--color-red-fg);
+  --gap-fg: var(--color-red-fg);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-width: calc(var(--space-48) + var(--space-8));
+  justify-content: flex-end;
+  font-size: var(--text-title3);
+  line-height: var(--leading-title3);
+}
+
+span.symbol {
+  font-size: inherit;
+}
+
+.equals {
+  color: var(--color-label-secondary);
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 calc(var(--space-48) * 4);
+  min-width: 0;
+  min-height: var(--control-height);
+  border: var(--border-width) solid var(--gap-accent);
+  border-radius: var(--radius-m);
+  background: var(--color-bg);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.correct .field,
+.hint .field,
+.wrong .field {
+  border-width: calc(var(--border-width) * 2);
+}
+
+.field:focus-within {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: calc(var(--control-height) - 2 * var(--border-width));
+  padding: 0 var(--space-8) 0 var(--space-16);
+  border: 0;
+  background: transparent;
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: none;
+}
+
+.unit {
+  flex: none;
+  padding-right: var(--space-16);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  color: var(--color-label-secondary);
+}
+
+.feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  color: var(--color-label);
+}
+
+.feedback strong {
+  color: var(--gap-fg);
+  font-weight: var(--weight-semibold);
+}
+
+.icon {
+  flex: none;
+  color: var(--gap-fg);
+  margin-top: 0;
+}
+
+.input:disabled {
+  color: var(--color-label-secondary);
+}
+
+@media (forced-colors: active) {
+  .field {
+    border-color: CanvasText;
+  }
+
+  .icon,
+  .feedback strong {
+    color: CanvasText;
+  }
+}
