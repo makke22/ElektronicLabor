@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { readMeter, solveDC, validateCircuit } from '../engine';
+import { readMeter, solveDC, solveTransient, validateCircuit } from '../engine';
 import {
   GRID,
   nodeOfPoint,
   ledScene,
+  rcScene,
   ohmScene,
   parallelScene,
   meterBenchScene,
@@ -346,5 +347,38 @@ describe('ledScene', () => {
     const s = ledScene({ U: 9, R: 360, color: 'blue', burnt: true });
     checkScene(s);
     expect(Math.abs(solveDC(s.circuit).branchCurrents.get('R1') ?? 0)).toBeLessThan(1e-9);
+  });
+});
+
+describe('rcScene', () => {
+  it.each([
+    ['single', [100e-6]],
+    ['parallel', [22e-6, 47e-6]],
+    ['series', [10e-6, 40e-6]],
+  ] as const)('%s: gültige Szene in beiden Schalterstellungen', (arrangement, C) => {
+    for (const mode of ['charge', 'discharge'] as const) {
+      const s = rcScene({ U: 9, R: 1000, C, arrangement, mode, u0: C.map(() => 4) });
+      // Ströme im Gleichstromfall sind 0 (Kondensatoren offen); die Knotenregel prüft der Zeitverlauf unten
+      checkScene(s);
+      const sw = s.circuit.components.filter((c) => c.kind === 'switch');
+      // Umschalter: genau ein Schalter geschlossen
+      expect(sw.filter((c) => c.kind === 'switch' && c.closed)).toHaveLength(1);
+    }
+  });
+
+  it('Leiterzüge führen im Zeitverlauf passende Ströme (Knotenregel am Umschaltpunkt)', () => {
+    const s = rcScene({ U: 9, R: 1000, C: [22e-6, 47e-6], arrangement: 'parallel', mode: 'charge' });
+    const r = solveTransient(s.circuit, { tEnd: 0.1, steps: 200 });
+    const k = 50;
+    const I = (id: string) => r.branchCurrents.get(id)![k]!;
+    close(I('R1'), I('C1') + I('C2'));
+    close(I('S1'), I('R1'));
+    close(I('U1'), I('S1'));
+  });
+
+  it('falsche Anzahl Kapazitäten wirft', () => {
+    expect(() => rcScene({ U: 9, R: 1000, C: [1e-6], arrangement: 'series', mode: 'charge' })).toThrow(
+      RangeError,
+    );
   });
 });

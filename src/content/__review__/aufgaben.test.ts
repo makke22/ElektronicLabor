@@ -137,6 +137,30 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const UR = g(ex, 'U') - 2 * g(ex, 'U_\\text{F}');
       return { UR, RV: UR / g(ex, 'I_\\text{F}') };
     }
+    case 'capacitor-tau': {
+      const t = g(ex, 'R') * g(ex, 'C');
+      return { tau: t, t5: 5 * t };
+    }
+    case 'capacitor-ladestrom': {
+      const i0 = g(ex, 'U') / g(ex, 'R');
+      return { i0, i1: i0 / Math.E };
+    }
+    case 'capacitor-spannung': {
+      const tau = g(ex, 'R') * g(ex, 'C');
+      return { tau, uc: g(ex, 'U') * (1 - Math.exp(-g(ex, 't') / tau)) };
+    }
+    case 'capacitor-entladen': {
+      const uc = g(ex, 'U_0') * Math.exp(-g(ex, 't') / (g(ex, 'R') * g(ex, 'C')));
+      return { uc, i: uc / g(ex, 'R') };
+    }
+    case 'capacitor-parallel': {
+      const Cg = g(ex, 'C_1') + g(ex, 'C_2');
+      return { Cg, tau: g(ex, 'R') * Cg };
+    }
+    case 'capacitor-reihe': {
+      const Cg = (g(ex, 'C_1') * g(ex, 'C_2')) / (g(ex, 'C_1') + g(ex, 'C_2'));
+      return { Cg, U1: (Cg * g(ex, 'U')) / g(ex, 'C_1') };
+    }
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
   }
@@ -153,8 +177,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 29 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(29);
+  it('alle 35 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(35);
   });
 
   for (const tpl of templates) {
@@ -198,7 +222,11 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
         const ex = tpl.generate(seed);
         const c = ex.circuit;
         // Messtechnik-Aufgaben (Bereich, Auflösung, Belastungsfehler) und LED-Aufgaben kommen ohne Schaltung aus
-        const noCircuit = tpl.moduleId === 'meter' || tpl.moduleId === 'led' || NO_CIRCUIT_BB.has(tpl.id);
+        const noCircuit =
+          tpl.moduleId === 'meter' ||
+          tpl.moduleId === 'led' ||
+          tpl.moduleId === 'capacitor' ||
+          NO_CIRCUIT_BB.has(tpl.id);
         expect(c !== undefined, ex.id).toBe(!noCircuit);
         if (!c) continue;
         for (const r of c.R) expect(isE12(r), `${ex.id}: ${r}`).toBe(true);

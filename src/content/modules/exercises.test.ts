@@ -85,6 +85,32 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     const UR = givenValue(ex, 'U') - 2 * givenValue(ex, 'U_\\text{F}');
     return [UR, UR / givenValue(ex, 'I_\\text{F}')];
   },
+  'capacitor-tau': (ex) => {
+    const t = givenValue(ex, 'R') * givenValue(ex, 'C');
+    return [t, 5 * t];
+  },
+  'capacitor-ladestrom': (ex) => {
+    const i0 = givenValue(ex, 'U') / givenValue(ex, 'R');
+    return [i0, i0 * Math.exp(-1)];
+  },
+  'capacitor-spannung': (ex) => {
+    const tau = givenValue(ex, 'R') * givenValue(ex, 'C');
+    return [tau, givenValue(ex, 'U') * (1 - Math.exp(-givenValue(ex, 't') / tau))];
+  },
+  'capacitor-entladen': (ex) => {
+    const tau = givenValue(ex, 'R') * givenValue(ex, 'C');
+    const u = givenValue(ex, 'U_0') * Math.exp(-givenValue(ex, 't') / tau);
+    return [u, u / givenValue(ex, 'R')];
+  },
+  'capacitor-parallel': (ex) => {
+    const C = givenValue(ex, 'C_1') + givenValue(ex, 'C_2');
+    return [C, C * givenValue(ex, 'R')];
+  },
+  'capacitor-reihe': (ex) => {
+    const [C1, C2] = [givenValue(ex, 'C_1'), givenValue(ex, 'C_2')];
+    const C = 1 / (1 / C1 + 1 / C2);
+    return [C, (C * givenValue(ex, 'U')) / C1];
+  },
   'parallel-leistung': ({ circuit: c }) => [
     ...c!.R.map((r) => c!.U ** 2 / r),
     sum(c!.R.map((r) => c!.U ** 2 / r)),
@@ -122,6 +148,12 @@ const NO_CIRCUIT = new Set([
   'led-normwert',
   'led-leistung',
   'led-reihe',
+  'capacitor-tau',
+  'capacitor-ladestrom',
+  'capacitor-spannung',
+  'capacitor-entladen',
+  'capacitor-parallel',
+  'capacitor-reihe',
 ]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
