@@ -303,3 +303,27 @@ describe('Review Phase 5 (Kondensator): Schülerweg mit den Tabellenwerten aus d
     }
   });
 });
+
+describe('Review Phase 5 (Spule): Schülerweg mit den Tabellenwerten aus dem Hinweis', () => {
+  // Hinweise: Strom nach 1/2/3 τ 63/86/95 %, Spannung 36,8/13,5/5,0 % von U
+  const RISE = { 1: 0.63, 2: 0.86, 3: 0.95 } as Record<number, number>;
+  const REST = { 1: 0.368, 2: 0.135, 3: 0.05 } as Record<number, number>;
+  const nOf = (ex: ReturnType<NonNullable<ReturnType<typeof findTemplate>>['generate']>) =>
+    Math.round((g(ex, 't') * g(ex, 'R')) / g(ex, 'L'));
+  it('inductor-strom: 2000 Seeds liegen innerhalb ±2 %', () => {
+    const tpl = findTemplate('inductor-strom')!;
+    for (let seed = 1; seed <= 2000; seed++) {
+      const ex = tpl.generate(seed);
+      const i = (g(ex, 'U') / g(ex, 'R')) * RISE[nOf(ex)]!;
+      expect(rel(i, gapVal(ex, 'i')), `Seed ${seed}`).toBeLessThan(0.02);
+    }
+  });
+  it('inductor-spannung: 2000 Seeds liegen innerhalb ±2 %', () => {
+    const tpl = findTemplate('inductor-spannung')!;
+    for (let seed = 1; seed <= 2000; seed++) {
+      const ex = tpl.generate(seed);
+      const uL = g(ex, 'U') * REST[nOf(ex)]!;
+      expect(rel(uL, gapVal(ex, 'uL')), `Seed ${seed}`).toBeLessThan(0.02);
+    }
+  });
+});

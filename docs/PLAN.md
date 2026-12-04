@@ -46,7 +46,7 @@ type Component =
   | { kind: 'vsource'; id; pos; neg; U: number; Ri?: number } // 9-V-Batterie mit Innenwiderstand
   | { kind: 'isource'; id; from; to; I: number }
   | { kind: 'capacitor'; id; a; b; C: number; u0?: number }
-  | { kind: 'inductor'; id; a; b; L: number; i0?: number; R_w?: number }
+  | { kind: 'inductor'; id; a; b; L: number; i0?: number } // ideal; Wicklungswiderstand R_w offen (zählt bisher zu R)
   | { kind: 'led'; id; a: NodeId; b: NodeId; color: LedColor; burnt?: boolean } // a = Anode, b = Katode; Höchststrom 30 mA fest (engine/led/spec)
   | { kind: 'switch'; id; a; b; closed: boolean }
   | { kind: 'fuse'; id; a; b; Irated: number; blown: boolean }

@@ -42,17 +42,22 @@ export const explain: ExplainSection[] = [
         spoken: 'u L gleich L mal Delta i durch Delta t',
       },
       {
+        type: 'p',
+        text: 'Der Pfeil von $u_\\text{L}$ zeigt in Stromrichtung. Fällt der Strom, ist $u_\\text{L}$ negativ.',
+      },
+      {
         type: 'list',
         items: [
-          'Die Kenngröße heißt **Induktivität** $L$, Einheit **Henry** (H). Üblich sind mH und H.',
+          'Die Kenngröße heißt **Induktivität** $L$, Einheit **Henry** (H).',
           'Mehr Windungen und ein **Eisenkern** machen $L$ größer.',
           'Die Selbstinduktion wirkt immer **gegen die Änderung**: Die Spule bremst einen steigenden Strom und hält einen fallenden Strom aufrecht.',
+          'Wir rechnen mit einer **idealen Spule**: Ihren Drahtwiderstand zählen wir zu $R$.',
         ],
       },
       {
         type: 'example',
         title: 'Aus dem Alltag',
-        text: 'Relais, Schütze, Magnetventile und Motoren enthalten Spulen. Auch die Zündspule im Auto nutzt die Selbstinduktion: Beim Abschalten entsteht dort eine Spannung von vielen tausend Volt. Am Netz (230 V, 50 Hz) ändert sich der Strom ständig – dort bremst eine Spule den Wechselstrom (mehr beim Transformator).',
+        text: 'Relais, Schütze und Motoren enthalten Spulen. Die Zündspule im Auto erzeugt beim Abschalten viele tausend Volt. Am Netz (230 V, 50 Hz) ändert sich der Strom ständig: Dort hat die Spule einen Blindwiderstand – mehr dazu beim Schwingkreis.',
       },
     ],
   },
@@ -117,21 +122,21 @@ export const explain: ExplainSection[] = [
     body: [
       {
         type: 'p',
-        text: 'Öffnest du den Schalter, will die Spule den Strom weitertreiben. Sie erzeugt dafür selbst eine Spannung – so groß, wie es nötig ist. Findet der Strom einen Weg über einen Widerstand, ist die Spannung im ersten Augenblick:',
+        text: 'Öffnest du den Schalter, treibt die Spule den Strom weiter. Dafür erzeugt sie selbst eine Spannung – so groß wie nötig. Der Strom fließt dann über den Vorwiderstand $R$ und den Entladewiderstand $R_\\text{E}$ weiter. War vorher der Strom $I$ eingestellt, ist die Spannung an der Spule im ersten Augenblick:',
       },
       {
         type: 'formula',
-        tex: 'u_\\text{L} = -\\,i \\cdot (R + R_\\text{E})',
-        spoken: 'u L gleich minus i mal, R plus R E',
+        tex: 'u_\\text{L}(0) = -\\,I \\cdot (R + R_\\text{E})',
+        spoken: 'u L von null gleich minus I mal, R plus R E',
       },
       {
         type: 'p',
-        text: 'Das Minus heißt: Die Spannung ist umgepolt, sie treibt den Strom in derselben Richtung weiter. Mit großem $R_\\text{E}$ wird die Spitze riesig, viel größer als die Spannung der Quelle. Der Strom klingt mit $\\tau = \\frac{L}{R + R_\\text{E}}$ ab.',
+        text: 'Das Minus heißt: Die Spannung ist umgepolt, sie treibt den Strom in derselben Richtung weiter. Mit großem $R_\\text{E}$ wird die Spitze viel größer als die Quellenspannung. Der Strom klingt mit $\\tau = \\frac{L}{R + R_\\text{E}}$ ab.',
       },
       {
         type: 'note',
         variant: 'warning',
-        text: 'Ohne Weg für den Strom springt am Schalter ein **Funke** über. Die Spannungsspitze kann Kontakte abbrennen und Elektronik zerstören. Deshalb bekommen Relais- und Schützspulen eine **Freilaufdiode**, einen Varistor oder ein RC-Glied.',
+        text: 'Ohne Weg für den Strom springt am Schalter ein **Funke** über. Die Spitze zerstört Kontakte und Elektronik. Deshalb bekommen Relais- und Schützspulen eine **Freilaufdiode**, einen Varistor oder ein RC-Glied. Auch für dich ist das gefährlich: Fass beim Abschalten die Anschlüsse einer Spule nicht an, schon bei 12 V kann sie dir einen Schlag geben. Am offenen Schalter liegt dann $U + I \\cdot R_\\text{E}$.',
       },
     ],
   },
@@ -146,7 +151,7 @@ export const discover: DiscoverTask[] = [
   },
   {
     id: 'tau',
-    task: 'Stell die Zeit auf $1\\,\\tau$. Wie viel Prozent des Endstroms $\\frac{U}{R}$ fließen?',
+    task: 'Mach die Spule stromlos, starte und stell die Zeit auf $1\\,\\tau$. Wie viel Prozent des Endstroms $\\frac{U}{R}$ fließen?',
     observation: 'Etwa 63 %. Nach $5\\,\\tau$ sind es über 99 %.',
   },
   {
@@ -159,7 +164,7 @@ export const discover: DiscoverTask[] = [
     id: 'abschalten',
     task: 'Warte, bis der Strom fließt, und schalte dann auf **Aus**. Vergleiche die Spitze von $u_\\text{L}$ mit $U$.',
     observation:
-      'Die Spannung an der Spule springt ins Negative und ist viel größer als $U$. Der Strom fließt in derselben Richtung weiter und klingt ab.',
+      'Die Spannung an der Spule springt ins Negative. Ihr Betrag ist viel größer als $U$ (bei den Startwerten etwa 11-mal). Der Strom fließt in derselben Richtung weiter und klingt ab.',
   },
   {
     id: 'entladewiderstand',
@@ -169,7 +174,7 @@ export const discover: DiscoverTask[] = [
   },
 ];
 
-/** τ = L/R in einem gut ablesbaren Bereich (10 µs … 1 s); R ab 47 Ω, damit der Strom bei 12 V unter 1 A bleibt */
+/** τ = L/R in einem gut ablesbaren Bereich (10 µs … 213 ms); R ab 47 Ω, damit der Strom bei 12 V unter 1 A bleibt */
 function drawRL(seed: number, offset = 0) {
   return drawUntil(
     createRng(seed + offset),
@@ -253,7 +258,7 @@ const voltage: ExerciseTemplate = {
       seed,
       prompt: `Eine Spule (${fmt(L, 'H')}) wird über ${fmt(R, 'Ω')} an ${fmt(U, 'V')} eingeschaltet. Welche Spannung liegt im Einschaltaugenblick an der Spule, und welche nach ${fmt(t, 's', 4)}?`,
       given: [given('U', U, 'V'), given('R', R, 'Ω'), given('L', L, 'H'), given('t', t, 's', 4)],
-      gaps: [gap('u0', 'u_\\text{L}(0)', 'V', U, 'V'), gap('uL', 'u_\\text{L}', 'V', uL, 'V')],
+      gaps: [gap('u0', 'u_\\text{L}(0)', 'V', U, 'V'), gap('uL', 'u_\\text{L}', 'V', uL)],
       hints: [
         'Im ersten Augenblick fließt noch kein Strom. Dann fällt am Widerstand nichts ab.',
         'Danach gilt $u_\\text{L} = U \\cdot \\mathrm{e}^{-t/\\tau}$: nach $1\\,\\tau$ 36,8 %, nach $2\\,\\tau$ 13,5 %, nach $3\\,\\tau$ 5,0 % von $U$.',
@@ -287,15 +292,15 @@ const induction: ExerciseTemplate = {
     return {
       id: `inductor-induktion-${seed}`,
       seed,
-      prompt: `In einer Spule mit ${fmt(L, 'H')} ändert sich der Strom in ${fmt(dt, 's')} gleichmäßig um ${fmt(di, 'A')}. Wie groß ist die Selbstinduktionsspannung?`,
+      prompt: `In einer Spule mit ${fmt(L, 'H')} steigt der Strom in ${fmt(dt, 's')} gleichmäßig um ${fmt(di, 'A')}. Wie groß ist der Betrag der Selbstinduktionsspannung?`,
       given: [given('L', L, 'H'), given('\\Delta i', di, 'A'), given('\\Delta t', dt, 's')],
-      gaps: [gap('u', 'u_\\text{L}', 'V', u)],
+      gaps: [gap('u', '|u_\\text{L}|', 'V', u)],
       hints: [
-        '$u_\\text{L} = L \\cdot \\dfrac{\\Delta i}{\\Delta t}$.',
+        '$|u_\\text{L}| = L \\cdot \\dfrac{\\Delta i}{\\Delta t}$.',
         'Rechne in Grundeinheiten: H, A und s. Dann kommt Volt heraus.',
       ],
       solution: [
-        `$u_\\text{L} = ${tex(L, 'H')} \\cdot \\dfrac{${tex(di, 'A')}}{${tex(dt, 's')}} = ${tex(u, 'V')}$`,
+        `$|u_\\text{L}| = ${tex(L, 'H')} \\cdot \\dfrac{${tex(di, 'A')}}{${tex(dt, 's')}} = ${tex(u, 'V')}$`,
         'Je schneller sich der Strom ändert, desto größer die Spannung.',
       ],
     };

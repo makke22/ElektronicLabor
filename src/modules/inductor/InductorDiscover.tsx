@@ -28,7 +28,7 @@ const U_ZERO = 1e-6;
 const I_ZERO = 1e-9;
 const clean = (v: number, eps: number) => (Math.abs(v) < eps ? 0 : v);
 
-/** Vorwiderstand 100 Ω … 1 kΩ: Strom höchstens 120 mA, Spitze höchstens etwa 1,3 kV */
+/** Vorwiderstand 100 Ω … 1 kΩ: Strom höchstens 120 mA, Spitze höchstens etwa 1,21 kV (12 V / 100 Ω · 10,1 kΩ) */
 const R_VALUES = eSeriesValues('E12', 100, 1000);
 const R_DEFAULT = R_VALUES.indexOf(100);
 const L_DEFAULT = L_VALUES.indexOf(1);
@@ -106,7 +106,7 @@ export function InductorDiscover() {
       },
     ];
     const uSeries: ChartSeries[] = [
-      { label: 'Spulenspannung u', spokenLabel: 'Spannung an der Spule', color: 'voltage', values: ul },
+      { label: 'Spulenspannung uL', spokenLabel: 'Spannung an der Spule', color: 'voltage', values: ul },
     ];
     return { t, il, ul, nodes, branches, iSeries, uSeries };
   }, [run]);
@@ -270,7 +270,8 @@ export function InductorDiscover() {
               Spannungsspitze beim Abschalten: <i>u</i>
               <sub className={styles.upright}>L</sub>(0) = {fmt(peak, 'V')}
               {Math.abs(peak) > calc.U &&
-                ` – ${formatWithUnit(Math.abs(peak) / calc.U, '', 1).trim()}-mal so groß wie U.`}
+                ` – ${formatWithUnit(Math.abs(peak) / calc.U, '', 1).trim()}-mal so groß wie U.`}{' '}
+              Im Schaltplan dreht sich der Spannungspfeil an der Spule um: Die Spule ist jetzt umgepolt.
             </p>
           )}
           <p className={styles.note}>
@@ -427,7 +428,9 @@ export function InductorDiscover() {
             max={L_VALUES.length - 1}
             step={1}
             onChange={(v) => {
-              restartFromNow();
+              // L kann nicht bei gleichem Strom springen: neue Spule, stromlos
+              setI0(0);
+              setK(0);
               setPlaying(false);
               setLIndex(v);
             }}
