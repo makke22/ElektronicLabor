@@ -41,7 +41,7 @@ export interface DiscoverTask {
 }
 
 /** SI-Grundeinheit einer Lücke */
-export type BaseUnit = 'A' | 'V' | 'Ω' | 'W';
+export type BaseUnit = 'A' | 'V' | 'Ω' | 'W' | 'F' | 's';
 
 export interface Gap {
   id: string;
@@ -67,6 +67,8 @@ export interface GivenValue {
   value: number;
   /** SI-Grundeinheit */
   unit: BaseUnit;
+  /** signifikante Stellen der Anzeige (Standard 3), z. B. 4 für eine Zeit, die im Text genauer steht */
+  digits?: number;
 }
 
 export type CircuitKind = 'ohm' | 'series' | 'parallel';

@@ -102,6 +102,19 @@ export function FuseSymbol({ blown = false, ...props }: SymbolProps & { blown?: 
   );
 }
 
+/**
+ * Kondensator: zwei gleich lange, parallele Beläge mit Abstand. Die Anschlussleitungen enden an den
+ * Belägen; die Fläche dazwischen bleibt frei (kein Körper, der den Stromfluss verdeckt).
+ */
+export function CapacitorSymbol(props: SymbolProps) {
+  return (
+    <SymbolGroup {...props}>
+      <path d={`M${-H} 0H-5M5 0H${H}`} />
+      <path className={styles.bold} d="M-5 -16V16M5 -16V16" />
+    </SymbolGroup>
+  );
+}
+
 /** Pfeil von (x1, y1) nach (x2, y2) mit offener Spitze (für die Lichtpfeile der LED) */
 function arrow(x1: number, y1: number, x2: number, y2: number): string {
   const len = Math.hypot(x2 - x1, y2 - y1);

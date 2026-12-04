@@ -133,8 +133,8 @@ export function gap(id: string, label: string, unit: BaseUnit, expected: number,
   return g;
 }
 
-export function given(symbol: string, value: number, unit: BaseUnit): GivenValue {
-  return { symbol, value, unit };
+export function given(symbol: string, value: number, unit: BaseUnit, digits?: number): GivenValue {
+  return digits === undefined ? { symbol, value, unit } : { symbol, value, unit, digits };
 }
 
 /** KaTeX-Index: idx('R', 2) === 'R_2' */

@@ -9,3 +9,5 @@ export { formatQuantity, parseQuantity, siPrefix, E12, E24, nearestE } from './u
 export type { FormatOptions, SiPrefix } from './units';
 export { LED_UF, LED_I_RATED, LED_I_MAX, ledCurrent, ledVoltage } from './led/spec';
 export type { LedColor } from './led/spec';
+export { solveTransient } from './transient/solve';
+export type { TransientOptions, TransientResult } from './transient/solve';

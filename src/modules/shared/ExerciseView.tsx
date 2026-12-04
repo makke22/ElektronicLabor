@@ -36,7 +36,14 @@ const LEVEL_LABEL: Record<Level, string> = {
   3: 'Stufe 3 · Vertiefen',
 };
 
-const QUANTITY_OF: Record<BaseUnit, Quantity> = { V: 'voltage', A: 'current', Ω: 'resistance', W: 'power' };
+const QUANTITY_OF: Record<BaseUnit, Quantity> = {
+  V: 'voltage',
+  A: 'current',
+  Ω: 'resistance',
+  W: 'power',
+  F: 'capacitance',
+  s: 'time',
+};
 
 /** größter Seed in der URL (kurz genug zum Vorlesen: „Aufgabe 4711“) */
 const MAX_SEED = 99_999;
@@ -246,7 +253,7 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
                     symbol={
                       <Formula tex={g.symbol} label={texToSpeech(g.symbol)} className={styles.badgeSymbol} />
                     }
-                    value={formatQuantity(g.value, g.unit)}
+                    value={formatQuantity(g.value, g.unit, { digits: g.digits ?? 3 })}
                     unit=""
                   />
                 </li>

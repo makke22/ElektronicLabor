@@ -194,6 +194,11 @@
   border-radius: var(--radius-s);
 }
 
+.tableWrap:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;

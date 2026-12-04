@@ -34,6 +34,7 @@ import {
 } from './scene';
 import {
   BatterySymbol,
+  CapacitorSymbol,
   FuseSymbol,
   JunctionDot,
   LedSymbol,
@@ -102,6 +103,7 @@ function partValue(c: Component): string | null {
   if (c.kind === 'vsource') return formatQuantity(c.U, 'V');
   if (c.kind === 'isource') return formatQuantity(c.I, 'A');
   if (c.kind === 'led') return LED_COLOR[c.color];
+  if (c.kind === 'capacitor') return formatQuantity(c.C, 'F');
   return null;
 }
 
@@ -133,6 +135,8 @@ function renderSymbol(c: Component, p: PartPlacement, solution?: Solution): Reac
       return <FuseSymbol {...common} blown={c.blown} />;
     case 'meter':
       return <MeterSymbol {...common} letter={meterLetter(c.mode)} />;
+    case 'capacitor':
+      return <CapacitorSymbol {...common} />;
     case 'led':
       return (
         <g style={{ '--led-light': LED_LIGHT[c.color] } as CSSProperties}>

@@ -70,6 +70,18 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 - Mehrere LEDs in Reihe über 30 mA brennen im selben Durchlauf gemeinsam durch (gleicher Strom); welche in echt zuerst ausfällt, bleibt offen. Der Wert `current` im Event kann ohne Vorwiderstand riesig sein (Kennlinie am letzten Newton-Schritt) – die Fehlertexte nennen ihn deshalb nicht.
 - Sperrrichtung: nur G_min (kein Durchbruch modelliert; die Sperrspannung üblicher LEDs von etwa 5 V nennt der Erklärtext).
 
+## Kondensator und Zeitverlauf
+
+- `{ kind: 'capacitor'; id; a; b; C; u0? }` – C in F, Anfangsspannung u0 = φ(a) − φ(b) (Standard 0). Strom positiv von a nach b (= Ladestrom, wenn a die Plusseite ist).
+- `solveDC`: Kondensator offen (eingeschwungener Zustand).
+- `solveTransient(circuit, { tEnd, steps = 2000 })` → `{ t, nodeVoltages, branchCurrents, events, ok }` mit `Float64Array` je Knoten bzw. Bauteil (Länge steps + 1).
+  - t = 0: Der Kondensator hält u0 (Begleitmodell mit sehr großem Leitwert); der Strom springt, z. B. i(0) = U/R beim Laden.
+  - Zwei Schritte Euler rückwärts (g = C/h, U = uₙ), danach Trapezregel (g = 2C/h, U = uₙ + iₙ/g).
+  - Genauigkeit (größter Fehler bezogen auf U bzw. U/R, gegen `analytic/rc.ts`): h = τ/400 → 6 · 10⁻⁶, h = τ/80 (Entdecken-Ansicht: 400 Schritte über 5 τ) → 1,5 · 10⁻⁴, ab h ≥ τ/20 über 0,1 %. Empfehlung: mindestens 80 Schritte je τ. Relativ zum Augenblickswert ist der erste Schritt bei u_C ≈ 0 ungenauer (τ/80: 0,6 %).
+  - Haltefehler bei t = 0: u_C(0) weicht um i · h / (10⁶ · C) ab (z. B. 0,1 µV); die UI zeigt Werte unter 1 µV als 0.
+  - Sonderfall: Parallele Kondensatoren mit verschiedenem u0 gleichen sich bei t = 0 sofort aus. Danach stimmt die Rechnung, i(0) ist dann aber bedeutungslos (riesiger Wert durch den Halteleitwert). Die Module erzeugen diesen Fall nicht.
+  - Ereignisse werden über alle Schritte gesammelt, jede Art einmal je Bauteil. Sicherungen und LEDs gelten je Schritt (kein Gedächtnis).
+
 ## Normbezüge und Darstellung
 
 - Messgeräte: CEI EN 61010-1 und CEI EN 61010-2-033 (Handmultimeter, Messkategorien CAT); Gerätesicherungen: CEI EN 60127.

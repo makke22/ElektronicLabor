@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { readMeter, solveDC, validateCircuit } from '../engine';
+import { readMeter, solveDC, solveTransient, validateCircuit } from '../engine';
 import {
   GRID,
   nodeOfPoint,
   ledScene,
+  rcScene,
   ohmScene,
   parallelScene,
   meterBenchScene,
@@ -346,5 +347,62 @@ describe('ledScene', () => {
     const s = ledScene({ U: 9, R: 360, color: 'blue', burnt: true });
     checkScene(s);
     expect(Math.abs(solveDC(s.circuit).branchCurrents.get('R1') ?? 0)).toBeLessThan(1e-9);
+  });
+});
+
+describe('rcScene', () => {
+  it.each([
+    ['single', [100e-6]],
+    ['parallel', [22e-6, 47e-6]],
+    ['series', [10e-6, 40e-6]],
+  ] as const)('%s: gültige Szene in beiden Schalterstellungen', (arrangement, C) => {
+    for (const mode of ['charge', 'discharge'] as const) {
+      const s = rcScene({ U: 9, R: 1000, C, arrangement, mode, u0: C.map(() => 4) });
+      // Ströme im Gleichstromfall sind 0 (Kondensatoren offen); die Knotenregel prüft der Zeitverlauf unten
+      checkScene(s);
+      const sw = s.circuit.components.filter((c) => c.kind === 'switch');
+      // Umschalter: genau ein Schalter geschlossen
+      expect(sw.filter((c) => c.kind === 'switch' && c.closed)).toHaveLength(1);
+    }
+  });
+
+  it('Leiterzüge führen im Zeitverlauf passende Ströme (Knotenregel am Umschaltpunkt)', () => {
+    const s = rcScene({ U: 9, R: 1000, C: [22e-6, 47e-6], arrangement: 'parallel', mode: 'charge' });
+    const r = solveTransient(s.circuit, { tEnd: 0.1, steps: 200 });
+    const k = 50;
+    const I = (id: string) => r.branchCurrents.get(id)![k]!;
+    close(I('R1'), I('C1') + I('C2'));
+    close(I('S1'), I('R1'));
+    close(I('U1'), I('S1'));
+  });
+
+  it('falsche Anzahl Kapazitäten wirft', () => {
+    expect(() => rcScene({ U: 9, R: 1000, C: [1e-6], arrangement: 'series', mode: 'charge' })).toThrow(
+      RangeError,
+    );
+  });
+});
+
+describe('rcScene: Entladen (Review 1.2)', () => {
+  it('Entladestrom negativ (aus dem Kondensator), i(0) = −U₀/R, keine Quelle beteiligt', () => {
+    const U0 = 8.93936;
+    const s = rcScene({ U: 9, R: 10e3, C: [100e-6], arrangement: 'single', mode: 'discharge', u0: [U0] });
+    const r = solveTransient(s.circuit, { tEnd: 5, steps: 400 });
+    const i = r.branchCurrents.get('R1')!;
+    expect(i[0]).toBeCloseTo(-U0 / 10e3, 9);
+    expect(r.branchCurrents.get('U1')![0]).toBeCloseTo(0, 12);
+    for (let k = 0; k < r.t.length; k++) {
+      const ref = (-U0 / 10e3) * Math.exp(-r.t[k]!);
+      expect(Math.abs(i[k]! - ref) / (U0 / 10e3)).toBeLessThan(1e-3);
+    }
+  });
+
+  it('Reihe 22 µF + 47 µF: nach dem Laden u_C1 : u_C2 = 47 : 22', () => {
+    const s = rcScene({ U: 9, R: 10e3, C: [22e-6, 47e-6], arrangement: 'series', mode: 'charge' });
+    const r = solveTransient(s.circuit, { tEnd: 5 * 10e3 * ((22e-6 * 47e-6) / 69e-6), steps: 400 });
+    const n = r.t.length - 1;
+    const c = r.nodeVoltages.get('c')![n]!;
+    const m = r.nodeVoltages.get('m')![n]!;
+    expect((c - m) / m).toBeCloseTo(47 / 22, 4);
   });
 });

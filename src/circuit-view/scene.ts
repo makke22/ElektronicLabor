@@ -410,6 +410,134 @@ export function ledScene({ U, R, color, reversed = false, burnt = false }: LedSc
   };
 }
 
+export type CapArrangement = 'single' | 'parallel' | 'series';
+
+export interface RcSceneParams {
+  U: number;
+  R: number;
+  /** Kapazitäten in F: eine (single) oder zwei (parallel, series) */
+  C: readonly number[];
+  arrangement: CapArrangement;
+  /** Schalterstellung: laden (S₁ zu, S₂ offen) oder entladen (S₁ offen, S₂ zu) */
+  mode: 'charge' | 'discharge';
+  /** Anfangsspannungen der Kondensatoren in V (Standard 0) */
+  u0?: readonly number[] | undefined;
+}
+
+/**
+ * RC-Glied mit Umschaltung: Quelle U1, S₁ (laden), S₂ (entladen, legt den Vorwiderstand an Masse),
+ * Ladewiderstand R1 und ein oder zwei Kondensatoren (parallel nebeneinander oder in Reihe übereinander).
+ * Die beiden Schalter bilden zusammen einen Umschalter: Nie sind beide geschlossen.
+ */
+/* Augenblickswerte klein (CEI EN 60027-1): u_R, u_C, i; die Quellenspannung U ist konstant */
+export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams): Scene {
+  const two = arrangement !== 'single';
+  if (C.length !== (two ? 2 : 1)) {
+    throw new RangeError(`rcScene: ${two ? 2 : 1} Kapazitäten erwartet, erhalten ${C.length}`);
+  }
+  const xK = SRC_X + 20 * GRID; // 256: Umschaltpunkt
+  const xC = SRC_X + 40 * GRID; // 416
+  const xC2 = xC + 18 * GRID; // 560: Platz für Zählpfeil und Beschriftung von C2 zwischen C1 und C2
+  // in Reihe etwas höher, damit U_R und U_C1 sich nicht überlappen
+  const bottom = TOP + (arrangement === 'series' ? 24 : 20) * GRID; // 256 bzw. 224
+  const yMid = (TOP + bottom) / 2;
+  const cap = (id: string, a: string, b: string, k: number): Component => {
+    const v = u0[k] ?? 0;
+    return v === 0
+      ? { kind: 'capacitor', id, a, b, C: C[k]! }
+      : { kind: 'capacitor', id, a, b, C: C[k]!, u0: v };
+  };
+  const src: Component = { kind: 'vsource', id: 'U1', pos: '1', neg: '0', U };
+  const s1: Component = { kind: 'switch', id: 'S1', a: '1', b: 'k', closed: mode === 'charge' };
+  const s2: Component = { kind: 'switch', id: 'S2', a: 'k', b: '0', closed: mode === 'discharge' };
+  const res: Component = { kind: 'resistor', id: 'R1', a: 'k', b: 'c', R };
+  const caps: Component[] =
+    arrangement === 'series'
+      ? [cap('C1', 'c', 'm', 0), cap('C2', 'm', '0', 1)]
+      : two
+        ? [cap('C1', 'c', '0', 0), cap('C2', 'c', '0', 1)]
+        : [cap('C1', 'c', '0', 0)];
+
+  const L = new LayoutBuilder();
+  const [sp, sn] = L.place(src, {
+    at: { x: SRC_X, y: yMid },
+    rotation: 90,
+    label: '',
+    labelSide: 'right',
+    voltageSymbol: 'U',
+  });
+  const [s1a, s1b] = L.place(s1, { at: { x: (SRC_X + xK) / 2, y: TOP }, rotation: 0, labelSide: 'above' });
+  const k = L.point('k', { x: xK, y: TOP });
+  const [s2a, s2b] = L.place(s2, { at: { x: xK, y: yMid }, rotation: 90, labelSide: 'left' });
+  const [ra, rb] = L.place(res, {
+    at: { x: (xK + xC) / 2, y: TOP },
+    rotation: 0,
+    labelSide: 'above',
+    voltageSymbol: 'u_R',
+  });
+  const g0 = L.point('0', { x: xK, y: bottom });
+
+  L.wire({ from: sp, to: s1a, via: [{ x: SRC_X, y: TOP }], carries: [term('S1')] });
+  L.wire({ from: s1b, to: k, carries: [term('S1')] });
+  L.wire({ from: k, to: s2a, carries: [term('S2')] });
+  L.wire({ from: s2b, to: g0, carries: [term('S2')] });
+  L.wire({ from: k, to: ra, carries: [term('R1')], currentSymbol: 'i' });
+  L.wire({ from: g0, to: sn, via: [{ x: SRC_X, y: bottom }], carries: [term('S1')] });
+
+  const capTerms = caps.map((c) => term(c.id));
+  if (arrangement === 'series') {
+    const [c1a, c1b] = L.place(caps[0]!, {
+      at: { x: xC, y: TOP + 8 * GRID },
+      rotation: 90,
+      labelSide: 'right',
+      voltageSymbol: 'u_C1',
+    });
+    const [c2a, c2b] = L.place(caps[1]!, {
+      at: { x: xC, y: TOP + 18 * GRID },
+      rotation: 90,
+      labelSide: 'right',
+      voltageSymbol: 'u_C2',
+    });
+    L.wire({ from: rb, to: c1a, via: [{ x: xC, y: TOP }], carries: [term('C1')] });
+    L.wire({ from: c1b, to: c2a, carries: [term('C1')] });
+    L.wire({ from: c2b, to: L.point('0#c', { x: xC, y: bottom }), carries: [term('C2')] });
+    L.wire({ from: '0#c', to: g0, carries: [term('C2')] });
+  } else {
+    const [c1a, c1b] = L.place(caps[0]!, {
+      at: { x: xC, y: yMid },
+      rotation: 90,
+      labelSide: 'right',
+      voltageSymbol: two ? undefined : 'u_C',
+    });
+    const top = L.point('c', { x: xC, y: TOP });
+    const bot = L.point('0#c', { x: xC, y: bottom });
+    L.wire({ from: rb, to: top, carries: capTerms });
+    L.wire({ from: top, to: c1a, carries: [term('C1')] });
+    L.wire({ from: c1b, to: bot, carries: [term('C1')] });
+    L.wire({ from: bot, to: g0, carries: capTerms });
+    if (two) {
+      const [c2a, c2b] = L.place(caps[1]!, {
+        at: { x: xC2, y: yMid },
+        rotation: 90,
+        labelSide: 'right',
+        voltageSymbol: 'u_C',
+      });
+      L.wire({ from: top, to: c2a, via: [{ x: xC2, y: TOP }], carries: [term('C2')] });
+      L.wire({ from: c2b, to: bot, via: [{ x: xC2, y: bottom }], carries: [term('C2')] });
+    }
+  }
+  const title =
+    arrangement === 'single'
+      ? 'RC-Glied: Quelle, Umschalter, Widerstand und Kondensator'
+      : `RC-Glied mit zwei Kondensatoren ${arrangement === 'series' ? 'in Reihe' : 'parallel'}`;
+  return {
+    id: `rc-${arrangement}`,
+    title,
+    circuit: { id: `rc-${arrangement}`, components: [src, s1, s2, res, ...caps] },
+    schematic: L.build(),
+  };
+}
+
 /**
  * Parallelschaltung mit 2–6 Zweigen nebeneinander, Knotenpunkte nach CEI EN 60617.
  * Mit `ammeter` sitzt ein Amperemeter `A1` in der Hauptleitung (at = 0, Gesamtstrom I) oder im

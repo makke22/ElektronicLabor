@@ -7,6 +7,7 @@ export {
   defaultLabel,
   nodeOfPoint,
   ledScene,
+  rcScene,
   ohmScene,
   parallelScene,
   meterBenchScene,
@@ -23,6 +24,8 @@ export {
 export type {
   LabelSide,
   LedSceneParams,
+  RcSceneParams,
+  CapArrangement,
   OhmParams,
   ParallelParams,
   ParallelSceneParams,

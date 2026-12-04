@@ -291,6 +291,24 @@ export const glossary: readonly GlossaryEntry[] = [
     note: 'Wie viel Ladung ein Kondensator pro Volt speichert.',
   },
   {
+    id: 'elko',
+    de: 'Elektrolytkondensator (Elko)',
+    it: 'condensatore elettrolitico',
+    note: 'Kondensator mit großer Kapazität. Er ist gepolt: Das längere Bein ist Plus, der Streifen am Gehäuse zeigt Minus. Falsch herum kann er platzen.',
+  },
+  {
+    id: 'rc-glied',
+    de: 'RC-Glied',
+    it: 'circuito RC',
+    note: 'Widerstand und Kondensator zusammen. Der Widerstand begrenzt den Lade- und Entladestrom und bestimmt mit C die Zeitkonstante τ = R · C.',
+  },
+  {
+    id: 'laden-entladen',
+    de: 'Laden / Entladen',
+    it: 'carica / scarica',
+    note: 'Nach 1 τ sind etwa 63 % geschafft, nach 5 τ gilt der Vorgang als beendet (über 99 %).',
+  },
+  {
     id: 'spule',
     de: 'Spule',
     it: 'induttore (bobina)',
