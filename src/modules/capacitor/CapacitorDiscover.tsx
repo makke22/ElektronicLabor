@@ -22,6 +22,11 @@ const PLAY_MS_PER_TAU = 1000;
 /** Bildschirm höchstens 20-mal pro Sekunde aktualisieren (Frame-Budget) */
 const TICK_MS = 50;
 
+/** darunter gilt ein Wert als 0 */
+const U_ZERO = 1e-6;
+const I_ZERO = 1e-9;
+const clean = (v: number, eps: number) => (Math.abs(v) < eps ? 0 : v);
+
 const R_VALUES = eSeriesValues('E12', 1000, 100e3);
 const R_DEFAULT = R_VALUES.indexOf(10e3);
 const C_DEFAULT = C_VALUES.indexOf(100e-6);
@@ -81,9 +86,10 @@ export function CapacitorDiscover() {
   const curves = useMemo(() => {
     const t = Array.from(run.t);
     // Spannung am Kondensator (bzw. an der ganzen Reihe), Mittelpunkt der Reihe, Ladestrom
-    const uc = Array.from(run.nodeVoltages.get('c') ?? []);
-    const um = Array.from(run.nodeVoltages.get('m') ?? []);
-    const ic = Array.from(run.branchCurrents.get('R1') ?? []);
+    // Rundungsreste der Rechnung (z. B. 100 nV bei t = 0) als 0 zeigen
+    const uc = Array.from(run.nodeVoltages.get('c') ?? [], (v) => clean(v, U_ZERO));
+    const um = Array.from(run.nodeVoltages.get('m') ?? [], (v) => clean(v, U_ZERO));
+    const ic = Array.from(run.branchCurrents.get('R1') ?? [], (v) => clean(v, I_ZERO));
     const nodes = [...run.nodeVoltages].map(([n, a]) => [n, Array.from(a)] as const);
     const branches = [...run.branchCurrents].map(([id, a]) => [id, Array.from(a)] as const);
     const uSeries: ChartSeries[] = [
@@ -243,13 +249,7 @@ export function CapacitorDiscover() {
               />
             </li>
             <li>
-              <QuantityBadge
-                quantity="current"
-                symbol="i"
-                value={fmt(Math.abs(iNow) < 1e-12 ? 0 : iNow, 'A')}
-                unit=""
-                size="large"
-              />
+              <QuantityBadge quantity="current" symbol="i" value={fmt(iNow, 'A')} unit="" size="large" />
             </li>
             <li>
               <QuantityBadge quantity="time" symbol="τ" value={fmt(tau, 's')} unit="" size="large" />
@@ -282,7 +282,7 @@ export function CapacitorDiscover() {
               ? `${percent(ucNow)} % des Wegs zur Endspannung`
               : `${Math.round((ucNow / Math.max(1e-12, uc[0]!)) * 100)} % der Anfangsspannung`}
           </p>
-          <p role="status" className="visually-hidden">
+          <p id="cap-status" role="status" className="visually-hidden">
             {status}
           </p>
         </Card>
