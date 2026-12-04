@@ -16,6 +16,8 @@ const SIM_EVENT_TYPES: SimEventType[] = [
   'meter-overload',
   'ohm-under-voltage',
   'ammeter-parallel',
+  'led-burnt',
+  'no-convergence',
 ];
 
 const modules: ModuleContent[] = Object.values(CONTENT);

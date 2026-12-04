@@ -343,6 +343,26 @@ export const glossary: readonly GlossaryEntry[] = [
     note: 'Leuchtdiode; braucht immer einen Vorwiderstand.',
   },
   {
+    id: 'durchlassspannung',
+    de: 'Durchlassspannung',
+    it: 'tensione diretta (tensione di soglia)',
+    symbol: 'U_F',
+    unit: 'V (Volt)',
+    note: 'Spannung an einer Diode in Durchlassrichtung; bei LEDs je nach Farbe etwa 1,8 V bis 3 V.',
+  },
+  {
+    id: 'durchlassrichtung',
+    de: 'Durchlassrichtung / Sperrrichtung',
+    it: 'polarizzazione diretta / polarizzazione inversa',
+    note: 'Anode am Pluspol: Die Diode leitet. Katode am Pluspol: Sie sperrt.',
+  },
+  {
+    id: 'anode-katode',
+    de: 'Anode / Katode',
+    it: 'anodo / catodo',
+    note: 'Bei der LED ist die Anode das lange Bein, die Katode das kurze Bein mit abgeflachtem Rand.',
+  },
+  {
     id: 'vorwiderstand',
     de: 'Vorwiderstand',
     it: 'resistenza di limitazione',

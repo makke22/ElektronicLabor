@@ -6,6 +6,7 @@ export {
   PART_SPAN,
   defaultLabel,
   nodeOfPoint,
+  ledScene,
   ohmScene,
   parallelScene,
   meterBenchScene,
@@ -21,6 +22,7 @@ export {
 } from './scene';
 export type {
   LabelSide,
+  LedSceneParams,
   OhmParams,
   ParallelParams,
   ParallelSceneParams,

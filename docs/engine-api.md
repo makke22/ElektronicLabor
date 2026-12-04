@@ -35,7 +35,7 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 
 ## Vorzeichenkonventionen
 
-- `branchCurrents` für Resistor, Switch, Wire, Fuse: positiv, wenn der Strom im Bauteil von `a` nach `b` fließt.
+- `branchCurrents` für Resistor, Switch, Wire, Fuse, Led: positiv, wenn der Strom im Bauteil von `a` nach `b` fließt (bei der LED: Anode `a` → Katode `b`, Durchlassrichtung).
 - `vsource`: positiv, wenn die Quelle Strom liefert, also der Strom in der Quelle von `neg` nach `pos` fließt (außen aus `pos` heraus). Bei einem Widerstand R an einer Quelle U ist der Quellenstrom +U/R.
 - `isource`: der eingeprägte Wert `I`.
 - `meter`: Strom von `plus` nach `com` durch das Messgerät.
@@ -61,6 +61,14 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 - Ohmmessung: Liegt zwischen den Prüfspitzen bei ausgeschaltetem Messgerät eine Spannung |U| > 0,1 V an (Quelle in der Schaltung aktiv), Event `ohm-under-voltage` und `display: 'Err'`.
 - Amperemeter parallel zu einer Quelle oder einem Bauteil mit Spannung: Der geringe Shunt-Widerstand führt zu großem Strom → Sicherung brennt (`fuse-blown` mit `fuseId` = `${meterId}:fuse` für die interne Sicherung) und zusätzlich `ammeter-parallel`, wenn der Strom ohne Sicherung > Irated wäre. Danach zeigt das Gerät `0.0` bzw. bleibt bei 0.
 - Nicht angeschlossene Leitung (`plus` oder `com` null): Anzeige `0.00` (V/A) bzw. `OL` (Ω).
+
+## LED-Modell
+
+- Shockley-Kennlinie `I = I_S·(e^(U/(n·U_T)) − 1) + G_min·U` mit n = 2, U_T = 25,693 mV (25 °C), G_min = 1 pS. `I_S` je Farbe so, dass U_F bei 20 mA = 1,8 V (rot), 2,1 V (grün), 3,0 V (blau) – `engine/led/spec.ts`.
+- Lösung mit Newton-Raphson: Linearisierung am Arbeitspunkt (Leitwert + Ersatzquelle), Spannungsbegrenzung je Schritt wie `pnjlim` in SPICE, Abbruch bei |ΔU| < 1 nV, höchstens 200 Schritte (sonst Event `no-convergence`, `ok: false`).
+- Nennstrom 20 mA, Höchststrom 30 mA: Bei |I| > 30 mA meldet die Engine `led-burnt` und rechnet die LED als offen. `burnt: true` am Bauteil hält den Zustand (UI: „LED ersetzen“).
+- Mehrere LEDs in Reihe über 30 mA brennen im selben Durchlauf gemeinsam durch (gleicher Strom); welche in echt zuerst ausfällt, bleibt offen. Der Wert `current` im Event kann ohne Vorwiderstand riesig sein (Kennlinie am letzten Newton-Schritt) – die Fehlertexte nennen ihn deshalb nicht.
+- Sperrrichtung: nur G_min (kein Durchbruch modelliert; die Sperrspannung üblicher LEDs von etwa 5 V nennt der Erklärtext).
 
 ## Normbezüge und Darstellung
 

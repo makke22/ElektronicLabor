@@ -63,6 +63,28 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
   'breadboard-farbcode': (ex) => [givenOrBands(ex)],
   'breadboard-toleranz': (ex) => [givenOrBands(ex) * 0.95, givenOrBands(ex) * 1.05],
   'breadboard-strom': ({ circuit: c }) => [c!.U / sum(c!.R)],
+  'led-vorwiderstand': (ex) => [
+    (givenValue(ex, 'U') - givenValue(ex, 'U_\\text{F}')) / givenValue(ex, 'I_\\text{F}'),
+  ],
+  'led-strom': (ex) => [
+    (givenValue(ex, 'U') - givenValue(ex, 'U_\\text{F}')) / givenValue(ex, 'R_\\text{V}'),
+  ],
+  'led-normwert': (ex) => {
+    const UR = givenValue(ex, 'U') - givenValue(ex, 'U_\\text{F}');
+    const R = UR / givenValue(ex, 'I_\\text{F}');
+    const RN = E12_RANGE.find((r) => r >= R)!;
+    return [R, RN, UR / RN];
+  },
+  'led-leistung': (ex) => {
+    const UF = givenValue(ex, 'U_\\text{F}');
+    const UR = givenValue(ex, 'U') - UF;
+    const I = UR / givenValue(ex, 'R_\\text{V}');
+    return [I, UR * I, UF * I];
+  },
+  'led-reihe': (ex) => {
+    const UR = givenValue(ex, 'U') - 2 * givenValue(ex, 'U_\\text{F}');
+    return [UR, UR / givenValue(ex, 'I_\\text{F}')];
+  },
   'parallel-leistung': ({ circuit: c }) => [
     ...c!.R.map((r) => c!.U ** 2 / r),
     sum(c!.R.map((r) => c!.U ** 2 / r)),
@@ -95,6 +117,11 @@ const NO_CIRCUIT = new Set([
   'meter-belastung',
   'breadboard-farbcode',
   'breadboard-toleranz',
+  'led-vorwiderstand',
+  'led-strom',
+  'led-normwert',
+  'led-leistung',
+  'led-reihe',
 ]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
@@ -238,6 +265,18 @@ describe('Referenzaufgabe Reihenschaltung', () => {
         expect(g.displayUnit).toBe('mA');
       }
       expect(ex.solution.at(-1)).toMatch(/Erkenntnis.*überall gleich/);
+    }
+  });
+});
+
+describe('LED: Normwert', () => {
+  const tpl = CONTENT.led!.exercises.find((t) => t.id === 'led-normwert')!;
+  it('der berechnete Vorwiderstand ist nie selbst ein E12-Wert (z. B. grün an 4,5 V = 120 Ω)', () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const ex = tpl.generate(seed);
+      const [rv, rn, i] = ex.gaps.map((g) => g.expected) as [number, number, number];
+      expect(rn, `Seed ${seed}`).toBeGreaterThan(rv * (1 + 1e-6));
+      expect(i, `Seed ${seed}`).toBeLessThan(0.02);
     }
   });
 });

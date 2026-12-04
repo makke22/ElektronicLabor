@@ -26,6 +26,11 @@ export const BASE_ERRORS: ErrorTexts = {
   'ammeter-parallel':
     'Das Amperemeter hat fast keinen Widerstand. Parallel geschaltet entsteht ein Kurzschluss – darum ist die Sicherung durchgebrannt. ' +
     'Setz es in Reihe: Drahtbrücke ziehen, Messgerät in die Lücke.',
+  'led-burnt':
+    'Die LED ist durchgebrannt. Durch sie floss zu viel Strom – erlaubt sind höchstens 30\u202fmA. ' +
+    'Eine LED braucht immer einen Vorwiderstand, der den Strom begrenzt. Setz eine neue LED ein und nimm einen größeren Vorwiderstand.',
+  'no-convergence':
+    'Diese Schaltung kann ich gerade nicht genau berechnen. Dreh einen Wert ein kleines Stück weiter und versuch es noch einmal.',
 };
 
 /**

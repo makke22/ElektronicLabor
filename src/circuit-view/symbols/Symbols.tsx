@@ -102,6 +102,53 @@ export function FuseSymbol({ blown = false, ...props }: SymbolProps & { blown?: 
   );
 }
 
+/** Pfeil von (x1, y1) nach (x2, y2) mit offener Spitze (für die Lichtpfeile der LED) */
+function arrow(x1: number, y1: number, x2: number, y2: number): string {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const ux = (x2 - x1) / len;
+  const uy = (y2 - y1) / len;
+  const h = 5; // Länge der Spitze
+  const w = 3; // halbe Breite der Spitze
+  const bx = x2 - ux * h;
+  const by = y2 - uy * h;
+  const f = (n: number) => Math.round(n * 10) / 10;
+  return `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}M${f(bx - uy * w)} ${f(by + ux * w)}L${f(x2)} ${f(y2)}L${f(bx + uy * w)} ${f(by - ux * w)}`;
+}
+
+const LED_ARROWS_UP = `${arrow(-2, -14, 8, -24)}${arrow(6, -10, 16, -20)}`;
+const LED_ARROWS_DOWN = `${arrow(-2, 14, 8, 24)}${arrow(6, 10, 16, 20)}`;
+
+/**
+ * Leuchtdiode: Dreieck in Durchlassrichtung (Anode links → Katode rechts), Querstrich an der Katode,
+ * zwei Pfeile nach außen (Licht). Die Pfeile bleiben bei jeder Drehung auf derselben Bildschirmseite
+ * (bei 90° und 270° rechts). `lit` (0…1) füllt das Dreieck; durchgebrannt: Kreuz, keine Pfeile.
+ */
+export function LedSymbol({
+  lit = 0,
+  burnt = false,
+  ...props
+}: SymbolProps & { lit?: number | undefined; burnt?: boolean | undefined }) {
+  const flip = props.rotation === 180 || props.rotation === 270;
+  return (
+    <SymbolGroup {...props}>
+      <path d={`M${-H} 0H-12M12 0H${H}`} />
+      <path className={styles.body} d="M-12 -13L12 0L-12 13Z" />
+      {lit > 0 && !burnt && (
+        <>
+          <path className={styles.ledGlow} d="M-12 -13L12 0L-12 13Z" style={{ opacity: Math.min(1, lit) }} />
+          <path d="M-12 -13L12 0L-12 13Z" />
+        </>
+      )}
+      <path d="M12 -13V13" />
+      {burnt ? (
+        <path className={styles.burnt} d="M-14 -14L14 14M-14 14L14 -14" />
+      ) : (
+        <path d={flip ? LED_ARROWS_DOWN : LED_ARROWS_UP} />
+      )}
+    </SymbolGroup>
+  );
+}
+
 /** Knotenpunkt (Verbindung von drei oder mehr Leitern): gefüllter Punkt */
 export function JunctionDot({ x = 0, y = 0 }: { x?: number; y?: number }) {
   return (

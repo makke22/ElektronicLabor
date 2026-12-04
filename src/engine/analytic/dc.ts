@@ -24,3 +24,19 @@ export function voltageDivider(U: number, R1: number, R2: number): number {
 export function currentDivider(I: number, R1: number, R2: number): number {
   return (I * R2) / (R1 + R2);
 }
+
+/**
+ * Reihenschaltung Quelle U – Vorwiderstand R – LED mit Kennlinie u(I): Strom durch Bisektion
+ * der Maschengleichung U = R·I + u(I). Unabhängig vom MNA-Newton-Verfahren (nur für Tests).
+ */
+export function ledSeriesCurrent(U: number, R: number, uOfI: (I: number) => number): number {
+  if (!(U > 0)) return 0;
+  let lo = 0;
+  let hi = U / R;
+  for (let k = 0; k < 200; k++) {
+    const mid = (lo + hi) / 2;
+    if (R * mid + uOfI(mid) > U) hi = mid;
+    else lo = mid;
+  }
+  return (lo + hi) / 2;
+}

@@ -221,19 +221,16 @@ export function Chart(props: ChartProps) {
   const [tableOpen, setTableOpen] = useState(false);
   const [fontKey, setFontKey] = useState(0);
 
-  const xPrefix = useMemo(
-    () => axisPrefix(Math.max(maxAbs(xValues), maxAbs(x.range ?? []))),
-    [xValues, x.range],
-  );
+  // Präfixe hängen nur an Zahlen: Achsen-Objekte, die bei jedem Rendern neu entstehen
+  // (z. B. inline übergeben), lösen so kein Neuzeichnen aus.
+  const xValuesMax = useMemo(() => maxAbs(xValues), [xValues]);
+  const xMax = Math.max(xValuesMax, maxAbs(x.range ?? []));
+  const xPrefix = useMemo(() => axisPrefix(xMax), [xMax]);
   // Ohne festen Bereich zählen auch die Markierungen (bei festem Bereich bestimmt er die Einheit)
   const markerYMax = y.range ? 0 : maxAbs(markers.map((m) => m.y));
-  const yPrefix = useMemo(
-    () =>
-      axisPrefix(
-        series.reduce((m, s) => Math.max(m, maxAbs(s.values)), y.range ? maxAbs(y.range) : markerYMax),
-      ),
-    [series, y.range, markerYMax],
-  );
+  const seriesMax = useMemo(() => series.reduce((m, s) => Math.max(m, maxAbs(s.values)), 0), [series]);
+  const yMax = Math.max(seriesMax, y.range ? maxAbs(y.range) : markerYMax);
+  const yPrefix = useMemo(() => axisPrefix(yMax), [yMax]);
 
   const data = useMemo(
     () => [xValues, ...series.map((s) => s.values)] as unknown as uPlot.AlignedData,

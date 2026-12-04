@@ -8,7 +8,10 @@
  *    Masse wird normal gelöst; jede andere Insel bekommt einen eigenen Bezugsknoten,
  *    damit die Matrix regulär bleibt. Ihre Potentiale werden nach außen als NaN gemeldet.
  * 3. Matrix aufbauen (Stempel), LU-Zerlegung, Lösung.
- * 4. Sicherungen prüfen: brennt eine durch, wird mit offener Sicherung erneut gerechnet.
+ * 4. Nichtlineare Bauteile (LED): Newton-Raphson. Jede LED wird am aktuellen Arbeitspunkt durch
+ *    Leitwert + Ersatzquelle ersetzt, Schritte 1–3 wiederholen sich bis zur Konvergenz
+ *    (mit Spannungsbegrenzung je Schritt, docs/PLAN.md § 4).
+ * 5. Sicherungen und LEDs prüfen: brennt eine durch, wird mit offenem Bauteil erneut gerechnet.
  */
 import type { Circuit, Component, ComponentId, NodeId, SimEvent, Solution } from '../model/types';
 import { GROUND } from '../model/types';
@@ -22,6 +25,11 @@ import {
   ohmTestCurrent,
   resolveRange,
 } from '../meter/spec';
+import { LED_I_MAX, LED_UF, ledConductance, ledCurrent, limitLedStep } from '../led/spec';
+
+/** Newton-Raphson: höchstens so viele Schritte, Abbruch bei |ΔU| unter der Toleranz */
+const NEWTON_MAX_ITER = 200;
+const NEWTON_TOL_V = 1e-9;
 
 /** Widerstand von Draht, geschlossenem Schalter und intakter Sicherung (docs/engine-api.md) */
 export const R_ON = 1e-6;
@@ -40,6 +48,10 @@ type Element =
 interface CoreState {
   blown: Set<ComponentId>;
   clamped: Set<ComponentId>;
+  /** in der Rechnung durchgebrannte LEDs */
+  burnt: Set<ComponentId>;
+  /** Arbeitspunkt (Spannung Anode − Katode) je LED für die Linearisierung */
+  ledU: Map<ComponentId, number>;
 }
 
 interface PassResult {
@@ -76,6 +88,7 @@ export interface CoreResult {
   ok: boolean;
   blown: ReadonlySet<ComponentId>;
   clamped: ReadonlySet<ComponentId>;
+  burnt: ReadonlySet<ComponentId>;
 }
 
 function terminals(comp: Component): [NodeId | null, NodeId | null] {
@@ -116,6 +129,13 @@ function toElement(comp: Component, a: number, b: number, state: CoreState): Ele
     }
     case 'isource':
       return Number.isFinite(comp.I) ? { t: 'I', a, b, I: comp.I } : null;
+    case 'led': {
+      if (comp.burnt || state.burnt.has(comp.id) || !(comp.color in LED_UF)) return null;
+      // Linearisierung am Arbeitspunkt u0: I ≈ g·(u − u0) + I(u0) = g·(u − U) mit U = u0 − I(u0)/g
+      const u0 = state.ledU.get(comp.id) ?? 0;
+      const g = ledConductance(comp.color, u0);
+      return { t: 'N', a, b, g, U: u0 - ledCurrent(comp.color, u0) / g };
+    }
     case 'meter': {
       switch (comp.mode) {
         case 'V_DC':
@@ -331,14 +351,53 @@ export function solveCore(c: Circuit): CoreResult {
   }
   const nNodes = nodes.length;
   const comps = c.components;
-  const state: CoreState = { blown: new Set(), clamped: new Set() };
+  const state: CoreState = { blown: new Set(), clamped: new Set(), burnt: new Set(), ledU: new Map() };
   const events: SimEvent[] = [];
+  const leds: number[] = [];
+  comps.forEach((comp, i) => {
+    if (comp.kind === 'led') leds.push(i);
+  });
+  let converged = true;
+
+  /** Ein linearer Durchlauf, bei LEDs als Newton-Iteration bis zur Konvergenz */
+  const solvePass = (): PassResult => {
+    converged = true;
+    let p = runPass(c, nodeIndex, nNodes, state);
+    if (leds.length === 0) return p;
+    for (let k = 0; k < NEWTON_MAX_ITER; k++) {
+      if (!p.numericOk || p.needClamp.length > 0) return p;
+      let maxStep = 0;
+      for (const i of leds) {
+        const comp = comps[i]!;
+        if (comp.kind !== 'led' || p.ta[i]! < 0) continue;
+        const uOld = state.ledU.get(comp.id) ?? 0;
+        const raw = p.phi[p.ta[i]!]! - p.phi[p.tb[i]!]!;
+        // LED zwischen zwei Inseln (offener Kreis): kein Arbeitspunkt, bleibt bei 0
+        const uNew = p.island[p.ta[i]!] === p.island[p.tb[i]!] ? limitLedStep(comp.color, raw, uOld) : 0;
+        maxStep = Math.max(maxStep, Math.abs(uNew - uOld));
+        state.ledU.set(comp.id, uNew);
+      }
+      if (maxStep < NEWTON_TOL_V) {
+        // Ströme der LEDs aus der Kennlinie am konvergierten Arbeitspunkt
+        for (const i of leds) {
+          const comp = comps[i]!;
+          if (comp.kind === 'led' && p.ta[i]! >= 0) {
+            p.iab[i] = ledCurrent(comp.color, state.ledU.get(comp.id) ?? 0);
+          }
+        }
+        return p;
+      }
+      p = runPass(c, nodeIndex, nNodes, state);
+    }
+    converged = false;
+    return p;
+  };
 
   let pass: PassResult;
-  // Jeder Durchlauf ohne Abbruch fügt mindestens eine Sicherung oder Begrenzung hinzu,
+  // Jeder Durchlauf ohne Abbruch fügt mindestens eine Sicherung, LED oder Begrenzung hinzu,
   // die Schleife endet also spätestens nach 2·(Bauteile)+1 Durchläufen.
   for (;;) {
-    pass = runPass(c, nodeIndex, nNodes, state);
+    pass = solvePass();
     if (pass.needClamp.length > 0) {
       for (const id of pass.needClamp) state.clamped.add(id);
       continue;
@@ -349,7 +408,14 @@ export function solveCore(c: Circuit): CoreResult {
       const comp = comps[i]!;
       if (pass.ta[i]! < 0) continue;
       const I = pass.iab[i]!;
-      if (comp.kind === 'fuse') {
+      if (comp.kind === 'led') {
+        if (exceeds(I, LED_I_MAX)) {
+          state.burnt.add(comp.id);
+          state.ledU.delete(comp.id);
+          events.push({ type: 'led-burnt', ledId: comp.id, current: I });
+          changed = true;
+        }
+      } else if (comp.kind === 'fuse') {
         if (exceeds(I, comp.Irated)) {
           state.blown.add(comp.id);
           events.push({ type: 'fuse-blown', fuseId: comp.id, current: I });
@@ -389,7 +455,10 @@ export function solveCore(c: Circuit): CoreResult {
     power[i] = pass.island[a] === pass.island[b] ? (pass.phi[a]! - pass.phi[b]!) * iab + 0 : NaN;
   }
 
-  let ok = pass.numericOk;
+  let ok = pass.numericOk && converged;
+  if (!converged) {
+    events.push({ type: 'no-convergence', detail: 'Newton-Verfahren für die LED ist nicht konvergiert.' });
+  }
   if (!pass.numericOk) {
     events.push({ type: 'singular', detail: 'Das Gleichungssystem ist nicht lösbar.' });
     current.fill(NaN);
@@ -429,6 +498,7 @@ export function solveCore(c: Circuit): CoreResult {
     ok,
     blown: state.blown,
     clamped: state.clamped,
+    burnt: state.burnt,
   };
 }
 
