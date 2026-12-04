@@ -174,7 +174,7 @@ describe.each(modules.map((m) => [m.id, m] as const))('Modul %s', (_id, m) => {
   it('Erklären: Modul enthält ein Alltagsbeispiel und das Netz 230 V / 50 Hz', () => {
     const blocks = m.explain.flatMap((s) => s.body);
     expect(blocks.some((b) => b.type === 'example')).toBe(true);
-    expect(blocks.flatMap(blockTexts).some((t) => /230 V/.test(t) && /50 Hz/.test(t))).toBe(true);
+    expect(blocks.flatMap(blockTexts).some((t) => /230\sV/.test(t) && /50\sHz/.test(t))).toBe(true);
   });
   it('Entdecken: 3–5 Forscheraufträge mit Beobachtung', () => {
     expect(m.discover.length).toBeGreaterThanOrEqual(3);

@@ -196,7 +196,7 @@ export function SeriesDiscover() {
     if (blocked || ms.some((m) => !(m.reading.value > 0))) {
       const note = blocked
         ? 'Gerade kann das Messgerät nicht messen. Dreh zuerst die Spannung herunter oder nimm größere Widerstände.'
-        : 'Es fließt kein Strom: Die Spannung ist 0 V. Stell zuerst eine Spannung ein und miss dann.';
+        : 'Es fließt kein Strom: Die Spannung ist 0 V. Stell zuerst eine Spannung ein und miss dann.';
       setResults([]);
       setCheckNote(note);
       setAnnounce(note);
@@ -408,7 +408,7 @@ export function SeriesDiscover() {
             )}
             <p className={styles.footnote}>
               Das Messgerät zeigt einen Dezimalpunkt statt eines Kommas – so wie echte Geräte. Den Bereich
-              wählt es selbst. Zeigt es µA, rechne in mA um (1000 µA = 1 mA).
+              wählt es selbst. Zeigt es µA, rechne in mA um (1000 µA = 1 mA).
             </p>
             <p role="status" className="visually-hidden">
               {announce}

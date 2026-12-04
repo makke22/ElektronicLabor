@@ -31,7 +31,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Alltag',
-        text: 'Ein Steckernetzteil macht aus dem Netz mit 230 V / 50 Hz eine kleine Gleichspannung, z. B. 9 V. Nur solche Kleinspannungen gehören aufs Steckbrett – niemals Netzspannung.',
+        text: 'Ein Steckernetzteil macht aus dem Netz mit 230 V / 50 Hz eine kleine Gleichspannung, z. B. 9 V. Nur solche Kleinspannungen gehören aufs Steckbrett – niemals Netzspannung.',
       },
     ],
   },
@@ -72,7 +72,7 @@ export const explain: ExplainSection[] = [
           'schwarz 0 · braun 1 · rot 2 · orange 3 · gelb 4',
           'grün 5 · blau 6 · violett 7 · grau 8 · weiß 9',
           'Multiplikator: Ringfarbe = Zahl der Nullen; gold bedeutet · 0,1 (M = −1), silber · 0,01 (M = −2)',
-          'Toleranz gold: ±5 % · silber: ±10 % · braun: ±1 %',
+          'Toleranz gold: ±5 % · silber: ±10 % · braun: ±1 %',
         ],
       },
       {
@@ -83,7 +83,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Beispiel',
-        text: 'gelb – violett – rot – gold: Ziffern 4 und 7, Multiplikator 10² → 4700 Ω = 4,7 kΩ, Toleranz ±5 %.',
+        text: 'gelb – violett – rot – gold: Ziffern 4 und 7, Multiplikator 10² → 4700 Ω = 4,7 kΩ, Toleranz ±5 %.',
       },
       {
         type: 'note',
@@ -107,7 +107,7 @@ export const explain: ExplainSection[] = [
       },
       {
         type: 'p',
-        text: 'Jeden Wert gibt es in jeder Dekade: 47 Ω, 470 Ω, 4,7 kΩ, 47 kΩ … Die Toleranz von ±10 % passt zur E12-Reihe: Die Bereiche benachbarter Werte schließen fast lückenlos aneinander an.',
+        text: 'Jeden Wert gibt es in jeder Dekade: 47 Ω, 470 Ω, 4,7 kΩ, 47 kΩ … Die Toleranz von ±10 % passt zur E12-Reihe: Die Bereiche benachbarter Werte schließen fast lückenlos aneinander an.',
       },
     ],
   },
@@ -122,7 +122,7 @@ export const discover: DiscoverTask[] = [
   },
   {
     id: 'farbcode-wert',
-    task: 'Wähle $R_1$ und ändere seinen Wert. Welcher Ring ändert sich, wenn du von 1 kΩ auf 10 kΩ gehst?',
+    task: 'Wähle $R_1$ und ändere seinen Wert. Welcher Ring ändert sich, wenn du von 1 kΩ auf 10 kΩ gehst?',
     observation: 'Nur der Multiplikator (3. Ring): rot wird zu orange. Die Ziffern braun – schwarz bleiben.',
   },
   {
@@ -193,7 +193,7 @@ const toleranceRange: ExerciseTemplate = {
       gaps: [gap('Rmin', 'R_\\text{min}', 'Ω', R * 0.95), gap('Rmax', 'R_\\text{max}', 'Ω', R * 1.05)],
       hints: [
         'Lies zuerst den Nennwert ab.',
-        '5 % von R sind $0{,}05 \\cdot R$. Zieh sie ab und zähl sie dazu.',
+        '5 % von R sind $0{,}05 \\cdot R$. Zieh sie ab und zähl sie dazu.',
       ],
       solution: [
         `Nennwert: $R = ${tex(R, 'Ω')}$`,

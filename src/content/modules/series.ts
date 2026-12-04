@@ -35,7 +35,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Lichterkette',
-        text: 'Bei einer alten Lichterkette für das Netz (230 V / 50 Hz) sind die Lämpchen in Reihe geschaltet. Jedes Lämpchen bekommt nur einen Teil der Spannung. Fällt eines aus, ist der Stromkreis offen – alle gehen aus.',
+        text: 'Bei einer alten Lichterkette für das Netz (230 V / 50 Hz) sind die Lämpchen in Reihe geschaltet. Jedes Lämpchen bekommt nur einen Teil der Spannung. Fällt eines aus, ist der Stromkreis offen – alle gehen aus.',
       },
     ],
   },
@@ -55,7 +55,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Beispiel',
-        text: 'An 9 V liegen 1 kΩ und 2 kΩ in Reihe. Dann fallen 3 V und 6 V ab. Zusammen sind es wieder 9 V.',
+        text: 'An 9 V liegen 1 kΩ und 2 kΩ in Reihe. Dann fallen 3 V und 6 V ab. Zusammen sind es wieder 9 V.',
       },
     ],
   },
@@ -179,7 +179,7 @@ const equivalent: ExerciseTemplate = {
       gaps: [gap('Rges', 'R_\\text{ges}', 'Ω', s.Rtotal)],
       hints: [
         'In der Reihenschaltung zählst du die Widerstände zusammen.',
-        'Rechne alle Werte in Ω um, bevor du addierst: 1 kΩ = 1000 Ω.',
+        'Rechne alle Werte in Ω um, bevor du addierst: 1 kΩ = 1000 Ω.',
       ],
       solution: [
         `$R_\\text{ges} = ${R.map((_, k) => `R_${k + 1}`).join(' + ')}$`,
@@ -376,12 +376,12 @@ export const errors = {
     'Der Stromkreis ist offen. In der Reihenschaltung gibt es nur einen Weg – fehlt ein Stück, fließt nirgends Strom. ' +
     'Prüf, ob alle Drahtbrücken stecken.',
   'fuse-blown':
-    'Die Sicherung im Messgerät ist durchgebrannt: Es floss mehr als 200 mA ({current}). ' +
-    'Die mA-Buchse ist nur bis 200 mA abgesichert. Dreh die Spannung herunter oder nimm größere Widerstände. ' +
-    'Für große Ströme steckst du die rote Leitung in die 10-A-Buchse und stellst den Drehschalter auf 10 A. ' +
+    'Die Sicherung im Messgerät ist durchgebrannt: Es floss mehr als 200 mA ({current}). ' +
+    'Die mA-Buchse ist nur bis 200 mA abgesichert. Dreh die Spannung herunter oder nimm größere Widerstände. ' +
+    'Für große Ströme steckst du die rote Leitung in die 10-A-Buchse und stellst den Drehschalter auf 10 A. ' +
     'Achtung: Bei so viel Strom werden kleine Widerstände sehr heiß.',
   'meter-overload':
-    'Das Display zeigt **OL** (Overload): Der Strom ist größer als 199,9 mA – mehr zeigt auch der größte mA-Bereich nicht an. ' +
+    'Das Display zeigt **OL** (Overload): Der Strom ist größer als 199,9 mA – mehr zeigt auch der größte mA-Bereich nicht an. ' +
     'Dreh die Spannung herunter oder nimm größere Widerstände.',
 };
 

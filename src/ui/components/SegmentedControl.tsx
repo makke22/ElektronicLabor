@@ -1,7 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
 import { cx } from '../cx';
-import { useReducedMotionSafe } from '../motion';
 import { segmentId } from './segmentId';
 import styles from './SegmentedControl.module.css';
 
@@ -51,7 +49,6 @@ export function SegmentedControl<T extends string>({
   const autoId = useId();
   const prefix = idPrefix ?? autoId;
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
-  const { transition } = useReducedMotionSafe();
   const isTabs = variant === 'tabs';
   const selectedIndex = Math.max(
     0,
@@ -119,15 +116,9 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={onKeyDown}
           >
-            {selected && (
-              <motion.span
-                aria-hidden="true"
-                className={styles.thumb}
-                layoutId={`${prefix}-thumb`}
-                transition={transition('snappy')}
-                initial={false}
-              />
-            )}
+            {/* Auswahlmarke je Segment, eingeblendet per CSS-Transition: keine Layout-Messung
+                (Framer-layoutId erzwang bei jedem Klick ein Layout der ganzen Seite) */}
+            <span aria-hidden="true" className={styles.thumb} />
             <span className={styles.content}>
               {option.icon}
               <span>{option.label}</span>

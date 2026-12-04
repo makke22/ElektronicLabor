@@ -48,7 +48,7 @@ const FUNCTIONS: ReadonlyArray<{ value: MeterFunction; label: string; ariaLabel:
   { value: 'V', label: 'V⎓', ariaLabel: 'V, Gleichspannung' },
   { value: 'OHM', label: 'Ω', ariaLabel: 'Ω, Widerstand in Ohm' },
   { value: 'mA', label: 'mA⎓', ariaLabel: 'mA, Gleichstrom bis 200 Milliampere' },
-  { value: 'A10', label: '10 A⎓', ariaLabel: '10 A, Gleichstrom bis 10 Ampere' },
+  { value: 'A10', label: '10 A⎓', ariaLabel: '10 A, Gleichstrom bis 10 Ampere' },
 ];
 
 const FUNCTION_SPOKEN: Record<MeterFunction, string> = {
@@ -65,8 +65,8 @@ const SOCKET: Record<MeterFunction, string> = {
   off: 'Schwarze Leitung in COM. Das Gerät ist ausgeschaltet.',
   V: 'Schwarze Leitung in COM, rote Leitung in VΩ.',
   OHM: 'Schwarze Leitung in COM, rote Leitung in VΩ.',
-  mA: 'Schwarze Leitung in COM, rote Leitung in mA (Gerätesicherung 200 mA).',
-  A10: 'Schwarze Leitung in COM, rote Leitung in 10 A (Gerätesicherung 10 A).',
+  mA: 'Schwarze Leitung in COM, rote Leitung in mA (Gerätesicherung 200 mA).',
+  A10: 'Schwarze Leitung in COM, rote Leitung in 10 A (Gerätesicherung 10 A).',
 };
 
 type PointOption = 'none' | ProbePointId;
@@ -166,7 +166,7 @@ function describe(a: Advice, s: BenchState, r: MeterReading): AdviceView {
         variant: 'warning',
         title: 'Quelle noch angeschlossen',
         text:
-          'Der Schalter S₁ ist zu: Die Quelle hängt noch an der Schaltung. Auch bei 0 V misst das Ohmmeter dann andere Bauteile mit, und schon kleine Spannungen verfälschen die Anzeige. ' +
+          'Der Schalter S₁ ist zu: Die Quelle hängt noch an der Schaltung. Auch bei 0 V misst das Ohmmeter dann andere Bauteile mit, und schon kleine Spannungen verfälschen die Anzeige. ' +
           'Öffne S₁ oder zieh die Drahtbrücke, bevor du Widerstände misst.',
       };
     case 'ammeter-bypass':

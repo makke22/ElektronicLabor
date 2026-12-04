@@ -65,7 +65,7 @@ function nodeDeviation({ sum, total }: { sum: number; total: number }) {
   return (
     <>
       {values} Der Unterschied ist groß, weil das Amperemeter bei so kleinen Strömen einen großen
-      Innenwiderstand hat (im kleinsten Bereich 1 kΩ). Es bremst den Strom dort, wo es gerade steckt. Dreh die
+      Innenwiderstand hat (im kleinsten Bereich 1 kΩ). Es bremst den Strom dort, wo es gerade steckt. Dreh die
       Spannung höher oder nimm kleinere Widerstände – dann stört das Messgerät weniger.
     </>
   );
@@ -216,7 +216,7 @@ export function ParallelDiscover() {
     if (blocked || ms.some((m) => !(m.reading.value > 0))) {
       const note = blocked
         ? 'Gerade kann das Messgerät nicht überall messen. Dreh zuerst die Spannung herunter oder nimm größere Widerstände.'
-        : 'Es fließt kein Strom: Die Spannung ist 0 V. Stell zuerst eine Spannung ein und miss dann.';
+        : 'Es fließt kein Strom: Die Spannung ist 0 V. Stell zuerst eine Spannung ein und miss dann.';
       setResults([]);
       setCheckNote(note);
       setAnnounce(note);
@@ -412,7 +412,7 @@ export function ParallelDiscover() {
             )}
             <p className={styles.footnote}>
               Das Messgerät zeigt einen Dezimalpunkt statt eines Kommas – so wie echte Geräte. Den Bereich
-              wählt es selbst. Zeigt es µA, rechne in mA um (1000 µA = 1 mA).
+              wählt es selbst. Zeigt es µA, rechne in mA um (1000 µA = 1 mA).
             </p>
             <p role="status" className="visually-hidden">
               {announce}

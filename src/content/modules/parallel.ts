@@ -31,7 +31,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Steckdosen im Haus',
-        text: 'Alle Geräte im Haus hängen parallel am Netz. Jedes bekommt 230 V bei 50 Hz. Schaltest du die Lampe aus, läuft der Kühlschrank trotzdem weiter.',
+        text: 'Alle Geräte im Haus hängen parallel am Netz. Jedes bekommt 230 V bei 50 Hz. Schaltest du die Lampe aus, läuft der Kühlschrank trotzdem weiter.',
       },
     ],
   },
@@ -51,7 +51,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Beispiel',
-        text: 'An 12 V liegen 1 kΩ und 2 kΩ parallel. Die Teilströme sind 12 mA und 6 mA. Aus der Quelle kommen 18 mA.',
+        text: 'An 12 V liegen 1 kΩ und 2 kΩ parallel. Die Teilströme sind 12 mA und 6 mA. Aus der Quelle kommen 18 mA.',
       },
     ],
   },
@@ -374,12 +374,12 @@ export const errors = {
     'Kurzschluss! Ein Zweig hat fast keinen Widerstand – zum Beispiel eine Drahtbrücke parallel zu den Widerständen. ' +
     'Fast der ganze Strom fließt durch die Brücke ({current}). Entferne die Brücke, dann teilt sich der Strom wieder auf.',
   'fuse-blown':
-    'Die Sicherung im Messgerät ist durchgebrannt: Es floss mehr als 200 mA ({current}). ' +
+    'Die Sicherung im Messgerät ist durchgebrannt: Es floss mehr als 200 mA ({current}). ' +
     'In der Hauptleitung fließt die Summe aller Teilströme – dort wird es meist zuerst zu viel. Aber auch ein einzelner Zweig mit kleinem Widerstand kann zu viel Strom führen. ' +
     'Dreh die Spannung herunter oder nimm größere Widerstände. ' +
-    'Für große Ströme steckst du die rote Leitung in die 10-A-Buchse und stellst den Drehschalter auf 10 A.',
+    'Für große Ströme steckst du die rote Leitung in die 10-A-Buchse und stellst den Drehschalter auf 10 A.',
   'meter-overload':
-    'Das Display zeigt **OL** (Overload): Der Strom ist größer als 199,9 mA – mehr zeigt auch der größte mA-Bereich nicht an. ' +
+    'Das Display zeigt **OL** (Overload): Der Strom ist größer als 199,9 mA – mehr zeigt auch der größte mA-Bereich nicht an. ' +
     'Dreh die Spannung herunter oder nimm größere Widerstände.',
 };
 

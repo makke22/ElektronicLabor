@@ -43,7 +43,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Aus dem Alltag',
-        text: 'Eine Steckdose liefert 230 V bei 50 Hz. Erst wenn du ein Gerät einsteckst und einschaltest, fließt ein Strom. Ohne geschlossenen Stromkreis gibt es keinen Strom.',
+        text: 'Eine Steckdose liefert 230 V bei 50 Hz. Erst wenn du ein Gerät einsteckst und einschaltest, fließt ein Strom. Ohne geschlossenen Stromkreis gibt es keinen Strom.',
       },
     ],
   },
@@ -92,7 +92,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Beispiel',
-        text: 'Du misst 4,5 V und 9,6 mA, dann 9 V und 19,1 mA. Beide Punkte ergeben etwa 470 Ω.',
+        text: 'Du misst 4,5 V und 9,6 mA, dann 9 V und 19,1 mA. Beide Punkte ergeben etwa 470 Ω.',
       },
       {
         type: 'note',
@@ -117,12 +117,12 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Wasserkocher',
-        text: 'Ein Wasserkocher hat 2000 W am Netz mit 230 V. Er zieht $I = \\frac{2000\\,\\mathrm{W}}{230\\,\\mathrm{V}} \\approx 8{,}7\\,\\mathrm{A}$.',
+        text: 'Ein Wasserkocher hat 2000 W am Netz mit 230 V. Er zieht $I = \\frac{2000\\,\\mathrm{W}}{230\\,\\mathrm{V}} \\approx 8{,}7\\,\\mathrm{A}$.',
       },
       {
         type: 'note',
         variant: 'warning',
-        text: 'Schüler-Widerstände halten meist nur **0,25 W** aus. Bei mehr Leistung werden sie heiß und brennen durch.',
+        text: 'Schüler-Widerstände halten meist nur **0,25 W** aus. Bei mehr Leistung werden sie heiß und brennen durch.',
       },
     ],
   },
@@ -141,7 +141,7 @@ export const discover: DiscoverTask[] = [
   },
   {
     id: 'leistung-quadrat',
-    task: 'Beobachte $P$, während du $U$ von 4,5 V auf 9 V erhöhst.',
+    task: 'Beobachte $P$, während du $U$ von 4,5 V auf 9 V erhöhst.',
     observation:
       'Die Leistung wird viermal so groß. Doppelte Spannung bedeutet doppelten Strom – und $P = U \\cdot I$.',
   },
@@ -152,7 +152,7 @@ export const discover: DiscoverTask[] = [
   },
   {
     id: 'kennlinie-vergleich',
-    task: 'Vergleiche die Kennlinien von 1 kΩ und 2,2 kΩ.',
+    task: 'Vergleiche die Kennlinien von 1 kΩ und 2,2 kΩ.',
     observation: 'Beim kleineren Widerstand ist die Gerade steiler: Bei gleicher Spannung fließt mehr Strom.',
   },
 ];
@@ -287,7 +287,7 @@ const power: ExerciseTemplate = {
 const rating: ExerciseTemplate = {
   id: 'ohm-belastbarkeit',
   moduleId: MODULE_ID,
-  title: 'Belastbarkeit 0,25 W',
+  title: 'Belastbarkeit 0,25 W',
   level: 3,
   generate(seed) {
     const rng = createRng(seed);
