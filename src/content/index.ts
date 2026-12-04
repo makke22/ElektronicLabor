@@ -1,6 +1,7 @@
 /** Öffentlicher Einstieg der Lerninhalte (Erklären, Entdecken, Üben, Fehlertexte, Glossar). */
 import { breadboard } from './modules/breadboard';
 import { capacitor } from './modules/capacitor';
+import { inductor } from './modules/inductor';
 import { led } from './modules/led';
 import { meter } from './modules/meter';
 import { ohm } from './modules/ohm';
@@ -23,7 +24,8 @@ export { measurementTips } from './modules/meter';
 export { bandNames, faultTexts } from './modules/breadboard';
 export { LED_COLOR_ADJ, nextE12 } from './modules/led';
 export { C_VALUES, CHARGE_TABLE } from './modules/capacitor';
-export { ohm, series, parallel, meter, breadboard, led, capacitor };
+export { L_VALUES, RE_VALUES, RISE_TABLE } from './modules/inductor';
+export { ohm, series, parallel, meter, breadboard, led, capacitor, inductor };
 
 /** Inhalte je Modul-ID (wie in src/app/modules.ts) */
 export const CONTENT: Readonly<Record<string, ModuleContent>> = {
@@ -34,6 +36,7 @@ export const CONTENT: Readonly<Record<string, ModuleContent>> = {
   breadboard,
   led,
   capacitor,
+  inductor,
 };
 
 /** Aufgabenvorlage per ID über alle Module */

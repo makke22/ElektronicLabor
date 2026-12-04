@@ -161,6 +161,22 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const Cg = (g(ex, 'C_1') * g(ex, 'C_2')) / (g(ex, 'C_1') + g(ex, 'C_2'));
       return { Cg, U1: (Cg * g(ex, 'U')) / g(ex, 'C_1') };
     }
+    case 'inductor-tau': {
+      const tau = g(ex, 'L') / g(ex, 'R');
+      return { tau, t5: 5 * tau };
+    }
+    case 'inductor-strom': {
+      const I = g(ex, 'U') / g(ex, 'R');
+      return { I, i: I * (1 - Math.exp((-g(ex, 't') * g(ex, 'R')) / g(ex, 'L'))) };
+    }
+    case 'inductor-spannung':
+      return { u0: g(ex, 'U'), uL: g(ex, 'U') * Math.exp((-g(ex, 't') * g(ex, 'R')) / g(ex, 'L')) };
+    case 'inductor-induktion':
+      return { u: (g(ex, 'L') * g(ex, '\\Delta i')) / g(ex, '\\Delta t') };
+    case 'inductor-spitze': {
+      const Rg = g(ex, 'R') + g(ex, 'R_\\text{E}');
+      return { peak: (g(ex, 'U') / g(ex, 'R')) * Rg, tau: g(ex, 'L') / Rg };
+    }
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
   }
@@ -177,8 +193,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 35 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(35);
+  it('alle 40 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(40);
   });
 
   for (const tpl of templates) {
@@ -226,6 +242,7 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
           tpl.moduleId === 'meter' ||
           tpl.moduleId === 'led' ||
           tpl.moduleId === 'capacitor' ||
+          tpl.moduleId === 'inductor' ||
           NO_CIRCUIT_BB.has(tpl.id);
         expect(c !== undefined, ex.id).toBe(!noCircuit);
         if (!c) continue;

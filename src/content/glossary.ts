@@ -325,6 +325,20 @@ export const glossary: readonly GlossaryEntry[] = [
     note: 'Kenngröße einer Spule.',
   },
   {
+    id: 'selbstinduktion',
+    de: 'Selbstinduktion',
+    it: 'autoinduzione',
+    symbol: 'u_\\text{L}',
+    unit: 'V (Volt)',
+    note: 'Spannung, die eine Spule bei einer Stromänderung selbst erzeugt. Sie wirkt gegen die Änderung.',
+  },
+  {
+    id: 'freilaufdiode',
+    de: 'Freilaufdiode',
+    it: 'diodo di ricircolo (diodo di libera circolazione)',
+    note: 'Diode parallel zu einer Spule (z. B. Relais). Beim Abschalten fließt der Strom über sie weiter, so entsteht keine Spannungsspitze.',
+  },
+  {
     id: 'zeitkonstante',
     de: 'Zeitkonstante',
     it: 'costante di tempo',
