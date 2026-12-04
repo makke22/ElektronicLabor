@@ -104,14 +104,34 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const R2p = par([g(ex, 'R_2'), g(ex, 'R_\\text{i}')]);
       return { U2: U / 2, U2m: (U * R2p) / (g(ex, 'R_1') + R2p) };
     }
+    case 'breadboard-farbcode':
+      return { R: fromBands(ex.prompt)[0]! };
+    case 'breadboard-toleranz': {
+      const R = fromBands(ex.prompt)[0]!;
+      return { Rmin: R * 0.95, Rmax: R * 1.05 };
+    }
+    case 'breadboard-strom': {
+      const U = Number(/mit ([\d,]+)\sV/.exec(ex.prompt)![1]!.replace(',', '.'));
+      return { I: U / sum(fromBands(ex.prompt)) };
+    }
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
   }
 }
 
+/** Farbringe aus dem Aufgabentext lesen, wie es ein Schüler tut (4 Ringe, CEI EN 60062) */
+const COLORS = ['schwarz', 'braun', 'rot', 'orange', 'gelb', 'grün', 'blau', 'violett', 'grau', 'weiß'];
+function fromBands(prompt: string): number[] {
+  return [...prompt.matchAll(/\*\*([^*]+)\*\*/g)].map((m) => {
+    const [a, b, mult] = m[1]!.split(' – ');
+    const e = mult === 'gold' ? -1 : mult === 'silber' ? -2 : COLORS.indexOf(mult!);
+    return (10 * COLORS.indexOf(a!) + COLORS.indexOf(b!)) * 10 ** e;
+  });
+}
+
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 21 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(21);
+  it('alle 24 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(24);
   });
 
   for (const tpl of templates) {
@@ -140,6 +160,9 @@ describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () =>
   }
 });
 
+/** Farbcode-Aufgaben brauchen keine Schaltung */
+const NO_CIRCUIT_BB = new Set(['breadboard-farbcode', 'breadboard-toleranz']);
+
 describe('Aufgabenvorlagen: Plausibilität', () => {
   it('Schaltung passt zu den Angaben, Widerstände sind E12, ≤ 0,25 W je Widerstand', () => {
     const E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82];
@@ -152,7 +175,7 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
         const ex = tpl.generate(seed);
         const c = ex.circuit;
         // Messtechnik-Aufgaben (Bereich, Auflösung, Belastungsfehler) kommen ohne Schaltung aus
-        expect(c !== undefined, ex.id).toBe(tpl.moduleId !== 'meter');
+        expect(c !== undefined, ex.id).toBe(tpl.moduleId !== 'meter' && !NO_CIRCUIT_BB.has(tpl.id));
         if (!c) continue;
         for (const r of c.R) expect(isE12(r), `${ex.id}: ${r}`).toBe(true);
         for (const gv of ex.given.filter((x) => /^R(_\d)?$/.test(x.symbol))) {

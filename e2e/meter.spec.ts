@@ -42,6 +42,8 @@ test('Messspitzen ziehen: Rot auf A, Schwarz auf B misst U₁', async ({ page })
 });
 
 test('Alle vier Messaufträge per Tastatur-Bedienelementen', async ({ page }) => {
+  // langer Ablauf (viele Schritte); in WebKit/iPad auf dem CI-Runner knapp an 30 s
+  test.slow();
   await page.goto('./#/meter');
   // U₁ und U
   await pick(page, 'Rote Messspitze (+) an', 'A');

@@ -19,6 +19,13 @@ const givenValue = (ex: Exercise, symbol: string): number => {
   return g.value;
 };
 
+/** Farbringe aus dem Aufgabentext (4 Ringe, CEI EN 60062), unabhängig vom Generator */
+const COLORS = ['schwarz', 'braun', 'rot', 'orange', 'gelb', 'grün', 'blau', 'violett', 'grau', 'weiß'];
+const givenOrBands = (ex: Exercise): number => {
+  const [a, b, mult] = /\*\*([^*]+)\*\*/.exec(ex.prompt)![1]!.split(' – ');
+  return (10 * COLORS.indexOf(a!) + COLORS.indexOf(b!)) * 10 ** COLORS.indexOf(mult!);
+};
+
 /** Analytische Sollwerte je Vorlage (in der Reihenfolge der Lücken) */
 const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
   'ohm-strom': ({ circuit: c }) => [c!.U / c!.R[0]!],
@@ -53,6 +60,9 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     const Rp = 1 / (1 / R + 1 / 10e6);
     return [U / 2, (U * Rp) / (R + Rp)];
   },
+  'breadboard-farbcode': (ex) => [givenOrBands(ex)],
+  'breadboard-toleranz': (ex) => [givenOrBands(ex) * 0.95, givenOrBands(ex) * 1.05],
+  'breadboard-strom': ({ circuit: c }) => [c!.U / sum(c!.R)],
   'parallel-leistung': ({ circuit: c }) => [
     ...c!.R.map((r) => c!.U ** 2 / r),
     sum(c!.R.map((r) => c!.U ** 2 / r)),
@@ -79,7 +89,13 @@ const STUDENT_PATH: Record<string, (ex: Exercise) => number[]> = {
 /** Vorlagen, deren Spannung berechnet (nicht aus 4,5/9/12/24 V gewählt) wird */
 const COMPUTED_U = new Set(['ohm-spannung', 'ohm-belastbarkeit', 'parallel-stromteiler']);
 /** Vorlagen ohne Schaltung */
-const NO_CIRCUIT = new Set(['meter-bereich', 'meter-aufloesung', 'meter-belastung']);
+const NO_CIRCUIT = new Set([
+  'meter-bereich',
+  'meter-aufloesung',
+  'meter-belastung',
+  'breadboard-farbcode',
+  'breadboard-toleranz',
+]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
 
