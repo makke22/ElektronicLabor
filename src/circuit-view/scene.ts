@@ -610,10 +610,12 @@ export function rlScene({ U, R, L, RE, mode, i0 = 0 }: RlSceneParams): Scene {
   B.wire({ from: k, to: s2a, carries: [term('S2')] });
   B.wire({ from: s2b, to: rea, carries: [term('RE')] });
   B.wire({ from: reb, to: g0, carries: [term('RE')] });
-  B.wire({ from: k, to: ra, carries: [term('R1')], currentSymbol: 'i' });
+  B.wire({ from: k, to: ra, carries: [term('R1')] });
   B.wire({ from: rb, to: la, via: [{ x: xL, y: TOP }], carries: [term('L1')] });
   B.wire({ from: lb, to: lBot, carries: [term('L1')] });
-  B.wire({ from: lBot, to: g0, carries: [term('L1')] });
+  // Zählpfeil i auf dem langen unteren Leiter: dort ist Platz, und beim Ein- und Ausschalten
+  // fließt hier derselbe Strom in dieselbe Richtung
+  B.wire({ from: lBot, to: g0, carries: [term('L1')], currentSymbol: 'i', currentLabelSide: 'below' });
   B.wire({ from: g0, to: sn, via: [{ x: SRC_X, y: bottom }], carries: [term('S1')] });
 
   return {

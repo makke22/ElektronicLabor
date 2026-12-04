@@ -106,7 +106,7 @@ export function InductorDiscover() {
       },
     ];
     const uSeries: ChartSeries[] = [
-      { label: 'Spulenspannung uL', spokenLabel: 'Spannung an der Spule', color: 'voltage', values: ul },
+      { label: 'Spulenspannung', spokenLabel: 'Spannung an der Spule', color: 'voltage', values: ul },
     ];
     return { t, il, ul, nodes, branches, iSeries, uSeries };
   }, [run]);
@@ -170,7 +170,9 @@ export function InductorDiscover() {
     setStatus(
       m === 'on'
         ? 'Schalter auf Ein gestellt.'
-        : `Schalter auf Aus gestellt. Spannungsspitze an der Spule: ${spoken(-iNow * (R + RE), 'V')}.`,
+        : iNow === 0
+          ? 'Schalter auf Aus gestellt. Es fließt kein Strom, deshalb gibt es keine Spannungsspitze.'
+          : `Schalter auf Aus gestellt. Spannungsspitze an der Spule: ${spoken(-iNow * (R + RE), 'V')}.`,
     );
   };
 
@@ -429,6 +431,8 @@ export function InductorDiscover() {
             step={1}
             onChange={(v) => {
               // L kann nicht bei gleichem Strom springen: neue Spule, stromlos
+              // (einmal ansagen, nur wenn vorher Strom floss)
+              if ((il[k] ?? 0) !== 0 || i0 !== 0) setStatus('Neue Spule eingesetzt: Die Spule ist stromlos.');
               setI0(0);
               setK(0);
               setPlaying(false);

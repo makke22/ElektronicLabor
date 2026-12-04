@@ -17,7 +17,10 @@ const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: tr
 export function componentAriaLabel(c: Component): string {
   switch (c.kind) {
     case 'resistor':
-      return `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
+      // Entladewiderstand RE: Kennung getrennt sprechen („R E“), nicht als Silbe „re“
+      return c.id === 'RE'
+        ? `Entladewiderstand R E, ${spoken(c.R, 'Ω')}`
+        : `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
     case 'vsource':
       return `Spannungsquelle ${c.id}, ${spoken(c.U, 'V')}`;
     case 'isource':

@@ -11,6 +11,11 @@
   color: var(--color-label-secondary);
 }
 
+/* Werte ändern sich während der Wiedergabe: feste Ziffernbreite, kein Umbruch-Springen */
+.note {
+  font-variant-numeric: tabular-nums;
+}
+
 .circuitCard,
 .chartCard {
   gap: var(--space-16);

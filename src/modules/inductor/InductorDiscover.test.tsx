@@ -79,4 +79,50 @@ describe('Spule – Entdecken', () => {
     setT(80);
     expect(timeSlider()).toHaveAttribute('aria-valuetext', expect.stringMatching(/tau, i 75,8 Milliampere$/));
   });
+
+  it('Abschalten: Spannungspfeil an der Spule dreht sich um, der Name nennt die Richtung', () => {
+    render(<InductorDiscover />);
+    setT(400);
+    expect(screen.getByRole('img', { name: /^Spannung u L an L1: .*Pfeil nach unten$/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Aus' }));
+    expect(
+      screen.getByRole('img', { name: /^Spannung u L an L1: 131 Volt, Pfeil nach oben$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Spannungspfeil an der Spule um/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Entladewiderstand R E, 1 Kiloohm/ })).toBeInTheDocument();
+  });
+
+  it('Start: keine Rundungsreste im Schaltplan (u R und i sind 0)', () => {
+    render(<InductorDiscover />);
+    expect(screen.getByRole('img', { name: /^Spannung u R an R1: 0 Volt/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Strom i: 0 Ampere/ })).toBeInTheDocument();
+  });
+
+  it('L ändern macht die Spule stromlos und sagt das einmal an', () => {
+    render(<InductorDiscover />);
+    setT(400);
+    const l = screen.getByRole('slider', { name: 'Induktivität L' });
+    fireEvent.change(l, { target: { value: '5' } });
+    expect(values()).toHaveTextContent(/i = 0\sA/);
+    expect(status()).toHaveTextContent('Neue Spule eingesetzt: Die Spule ist stromlos.');
+  });
+
+  it('Aus bei stromloser Spule: keine Spannungsspitze', () => {
+    render(<InductorDiscover />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Aus' }));
+    expect(status()).toHaveTextContent('Es fließt kein Strom, deshalb gibt es keine Spannungsspitze.');
+  });
+
+  it('reduzierte Bewegung (bzw. Kontrastdesign): Umschalten startet nicht von selbst', () => {
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      ...mm(q),
+      matches: /forced-colors|reduced-motion/.test(q),
+    })) as typeof window.matchMedia;
+    render(<InductorDiscover />);
+    setT(400);
+    fireEvent.click(screen.getByRole('radio', { name: 'Aus' }));
+    expect(screen.getByRole('button', { name: 'Abspielen' })).toBeInTheDocument();
+    expect(timeSlider()).toHaveValue('0');
+  });
 });

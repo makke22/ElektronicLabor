@@ -43,7 +43,9 @@ describe('SchematicView – Darstellung und ARIA', () => {
     expect(screen.getByRole('img', { name: 'Strom I: 8,04 Milliampere' })).toBeInTheDocument();
     expect(screen.getByText('I = 8,04 mA')).toBeInTheDocument();
     // U₄ = 470 Ω · 8,0357 mA = 3,777 V
-    expect(screen.getByRole('img', { name: 'Spannung U₄ an R4: 3,78 Volt' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Spannung U₄ an R4: 3,78 Volt, Pfeil nach rechts' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('U₄ = 3,78 V')).toBeInTheDocument();
     expect(screen.getByText('U₁ = 804 mV')).toBeInTheDocument();
   });

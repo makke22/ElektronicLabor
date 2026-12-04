@@ -409,6 +409,14 @@ describe('rcScene: Entladen (Review 1.2)', () => {
 });
 
 describe('rlScene', () => {
+  it('Zählpfeil i auf dem langen unteren Leiter der Spule, Beschriftung darunter (überdeckt R1 nicht)', () => {
+    const s = rlScene({ U: 12, R: 100, L: 1, RE: 1000, mode: 'on' });
+    const withI = s.schematic.wires.filter((w) => w.currentSymbol === 'i');
+    expect(withI).toHaveLength(1);
+    expect(withI[0]!.carries!.map((c) => c.id)).toEqual(['L1']);
+    expect(withI[0]!.currentLabelSide).toBe('below');
+  });
+
   it('gültige Szene in beiden Schalterstellungen, Umschalter', () => {
     for (const mode of ['on', 'off'] as const) {
       const s = rlScene({ U: 12, R: 100, L: 1, RE: 1000, mode, i0: 0.05 });
