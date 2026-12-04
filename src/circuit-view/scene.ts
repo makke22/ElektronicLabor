@@ -386,7 +386,7 @@ export function ledScene({ U, R, color, reversed = false, burnt = false }: LedSc
     at: { x: xRight, y: yMid },
     rotation: reversed ? 270 : 90,
     labelSide: 'left',
-    voltageSymbol: reversed ? 'U_LED' : 'U_F',
+    voltageSymbol: reversed || burnt ? 'U_LED' : 'U_F',
   });
   const ledTop = reversed ? lb : la;
   const ledBot = reversed ? la : lb;

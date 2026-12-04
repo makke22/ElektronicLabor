@@ -115,12 +115,12 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       return { I: U / sum(fromBands(ex.prompt)) };
     }
     case 'led-vorwiderstand':
-      return { RV: (g(ex, 'U') - g(ex, 'U_F')) / g(ex, 'I_F') };
+      return { RV: (g(ex, 'U') - g(ex, 'U_\\text{F}')) / g(ex, 'I_\\text{F}') };
     case 'led-strom':
-      return { I: (g(ex, 'U') - g(ex, 'U_F')) / g(ex, 'R_V') };
+      return { I: (g(ex, 'U') - g(ex, 'U_\\text{F}')) / g(ex, 'R_\\text{V}') };
     case 'led-normwert': {
-      const UR = g(ex, 'U') - g(ex, 'U_F');
-      const RV = UR / g(ex, 'I_F');
+      const UR = g(ex, 'U') - g(ex, 'U_\\text{F}');
+      const RV = UR / g(ex, 'I_\\text{F}');
       // nächstgrößerer E12-Wert, unabhängig vom Generator
       const dec = 10 ** Math.floor(Math.log10(RV));
       const E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82, 100];
@@ -128,14 +128,14 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       return { RV, RN, I: UR / RN };
     }
     case 'led-leistung': {
-      const UF = g(ex, 'U_F');
+      const UF = g(ex, 'U_\\text{F}');
       const UR = g(ex, 'U') - UF;
-      const I = UR / g(ex, 'R_V');
+      const I = UR / g(ex, 'R_\\text{V}');
       return { I, PR: UR * I, PLED: UF * I };
     }
     case 'led-reihe': {
-      const UR = g(ex, 'U') - 2 * g(ex, 'U_F');
-      return { UR, RV: UR / g(ex, 'I_F') };
+      const UR = g(ex, 'U') - 2 * g(ex, 'U_\\text{F}');
+      return { UR, RV: UR / g(ex, 'I_\\text{F}') };
     }
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);

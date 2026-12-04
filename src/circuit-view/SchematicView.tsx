@@ -509,7 +509,9 @@ export function SchematicView({
         {showI &&
           geometry.wires.map(({ w, i, pts }) => {
             if (!w.currentSymbol) return null;
-            const I = wireCurrent(w, solution);
+            const raw = wireCurrent(w, solution);
+            // Sperr- und Leckströme (pA) als 0 zeigen, nicht als „9 pA“
+            const I = raw !== null && Math.abs(raw) < 1e-9 ? 0 : raw;
             const seg = longestSegment(pts);
             if (I === null || !seg) return null;
             const s = I < 0 ? -1 : 1;

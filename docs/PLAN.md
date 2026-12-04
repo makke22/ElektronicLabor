@@ -47,7 +47,7 @@ type Component =
   | { kind: 'isource'; id; from; to; I: number }
   | { kind: 'capacitor'; id; a; b; C: number; u0?: number }
   | { kind: 'inductor'; id; a; b; L: number; i0?: number; R_w?: number }
-  | { kind: 'led'; id; anode; cathode; color: LedColor; Imax: number }
+  | { kind: 'led'; id; a: NodeId; b: NodeId; color: LedColor; burnt?: boolean } // a = Anode, b = Katode; Höchststrom 30 mA fest (engine/led/spec)
   | { kind: 'switch'; id; a; b; closed: boolean }
   | { kind: 'fuse'; id; a; b; Irated: number; blown: boolean }
   | { kind: 'transformer'; id; p1; p2; s1; s2; N1: number; N2: number; eta?: number }

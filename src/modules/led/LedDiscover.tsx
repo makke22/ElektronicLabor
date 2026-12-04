@@ -28,6 +28,10 @@ import styles from './LedDiscover.module.css';
 const U_MAX = 12;
 /** typische höchste Sperrspannung einer LED */
 const U_REVERSE_MAX = 5;
+/** Belastbarkeit des Vorwiderstands */
+const P_RATED = 0.25;
+/** kleinere Ströme zeigt die Ansicht als 0 (Sperrstrom im Pikoampere-Bereich) */
+const I_ZERO = 1e-9;
 const R_DEFAULT = Math.max(0, R_VALUES.indexOf(390));
 
 const COLOR_OPTIONS: { value: LedColor; label: string }[] = [
@@ -117,21 +121,26 @@ export function LedDiscover() {
     return fresh.events.some((e) => e.type === 'led-burnt');
   }, [burnt, source, resistance, color, reversed]);
 
-  const { I, ULed, UR, PLed } = useMemo(() => {
+  const { I, ULed, UR, PLed, PR } = useMemo(() => {
     const v = (n: string) => (n === GROUND ? 0 : (solution.nodeVoltages.get(n) ?? 0));
     const d = scene.circuit.components.find((c) => c.id === 'D1');
     const uLed = d?.kind === 'led' ? v(d.a) - v(d.b) : 0;
     const i = solution.branchCurrents.get('R1') ?? 0;
+    const zero = Math.abs(i) < I_ZERO;
     return {
-      I: Math.abs(i) < 1e-9 ? 0 : i,
+      I: zero ? 0 : i,
       ULed: Math.abs(uLed),
       UR: Math.abs(v('1') - v('2')),
-      PLed: Math.max(0, solution.power.get('D1') ?? 0),
+      PLed: zero ? 0 : Math.max(0, solution.power.get('D1') ?? 0),
+      PR: zero ? 0 : (solution.power.get('R1') ?? 0),
     };
   }, [scene, solution]);
 
   const glow = glowOf(I, reversed, burnt || burnsNow);
   const reverseStress = reversed && !burnt && source > U_REVERSE_MAX;
+  const overloaded = PR > P_RATED;
+  // durchgebrannt oder gesperrt: Die Spannung an der LED ist keine Durchlassspannung
+  const ledSymbol = reversed || burnt ? 'LED' : 'F';
 
   const markers = useMemo<ChartMarker[]>(
     () => [
@@ -175,15 +184,9 @@ export function LedDiscover() {
               <QuantityBadge
                 quantity="voltage"
                 symbol={
-                  reversed ? (
-                    <>
-                      U<sub>LED</sub>
-                    </>
-                  ) : (
-                    <>
-                      U<sub>F</sub>
-                    </>
-                  )
+                  <>
+                    U<sub>{ledSymbol}</sub>
+                  </>
                 }
                 value={fmt(ULed, 'V')}
                 unit=""
@@ -220,7 +223,14 @@ export function LedDiscover() {
           {/* Live-Region: meldet nur, wenn sich der Zustand der LED ändert, nicht jeden Reglerschritt */}
           <p role="status" className="visually-hidden">
             {GLOW_TEXT[glow]}
+            {overloaded ? ' Achtung: Der Vorwiderstand wird zu heiß.' : ''}
           </p>
+          {overloaded && (
+            <Callout variant="warning" title="Vorwiderstand zu heiß">
+              Der Vorwiderstand setzt {fmt(PR, 'W')} in Wärme um. Ein Schüler-Widerstand hält nur{' '}
+              {formatWithUnit(P_RATED, 'W', 2)} aus. Nimm weniger Spannung oder einen größeren Widerstand.
+            </Callout>
+          )}
           {burnt && (
             <Callout variant="warning" title="LED durchgebrannt">
               <p>
@@ -305,7 +315,7 @@ export function LedDiscover() {
             description={
               reversed
                 ? 'Die Katode zeigt jetzt zum Pluspol: Sperrrichtung.'
-                : 'Tauscht Anode und Katode. Jetzt zeigt die Anode zum Pluspol.'
+                : 'Tauscht Anode und Katode. Im Moment zeigt die Anode zum Pluspol: Durchlassrichtung.'
             }
             checked={reversed}
             onChange={setReversed}

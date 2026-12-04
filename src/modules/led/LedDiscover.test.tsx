@@ -75,4 +75,17 @@ describe('LED – Entdecken', () => {
     fireEvent.change(screen.getByRole('slider', { name: 'Spannung U' }), { target: { value: '1.2' } });
     expect(status()).toHaveTextContent('Die LED leuchtet nicht.');
   });
+
+  it('durchgebrannt: Badge zeigt U_LED statt U_F (keine Durchlassspannung)', () => {
+    render(<LedDiscover />);
+    setR(100);
+    expect(results()).toHaveTextContent(/ULED = 9\sV/);
+  });
+
+  it('12 V, rot, 390 Ω: Vorwiderstand über 0,25 W → Warnung', () => {
+    render(<LedDiscover />);
+    fireEvent.change(screen.getByRole('slider', { name: 'Spannung U' }), { target: { value: '12' } });
+    expect(screen.getByText('Vorwiderstand zu heiß')).toBeInTheDocument();
+    expect(status()).toHaveTextContent('Achtung: Der Vorwiderstand wird zu heiß.');
+  });
 });

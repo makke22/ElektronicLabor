@@ -361,6 +361,7 @@ export function solveCore(c: Circuit): CoreResult {
 
   /** Ein linearer Durchlauf, bei LEDs als Newton-Iteration bis zur Konvergenz */
   const solvePass = (): PassResult => {
+    converged = true;
     let p = runPass(c, nodeIndex, nNodes, state);
     if (leds.length === 0) return p;
     for (let k = 0; k < NEWTON_MAX_ITER; k++) {
