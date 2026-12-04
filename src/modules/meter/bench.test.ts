@@ -104,3 +104,19 @@ describe('Messplatz', () => {
     expect(s.red).toBeNull();
   });
 });
+
+describe('spanOf mit gezogener Brücke', () => {
+  it('B–D und A–C liegen nicht mehr an einem einzelnen Bauteil', () => {
+    const base = { ...INITIAL, bridge: false };
+    expect(spanOf({ ...base, red: 'B', black: 'D' })).toBe('mixed');
+    expect(spanOf({ ...base, red: 'A', black: 'C' })).toBe('mixed');
+    expect(spanOf({ ...base, red: 'C', black: 'D' })).toBe('R2');
+    expect(spanOf({ ...INITIAL, red: 'B', black: 'D' })).toBe('R2');
+  });
+
+  it('R₂ mit gezogener Brücke messen zählt als spannungsfrei', () => {
+    let s = step(INITIAL, { type: 'set', patch: { bridge: false, func: 'OHM', red: 'C', black: 'D' } }).state;
+    s = step(s, { type: 'range', index: 2 }).state;
+    expect(s.done).toContain('r2');
+  });
+});

@@ -92,14 +92,26 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const P = Rs.map((r) => g(ex, 'U') ** 2 / r);
       return { P1: P[0]!, P2: P[1]!, Pges: sum(P) };
     }
+    case 'meter-bereich': {
+      // kleinster Bereich, in dem 1999 Digits den Wert noch fassen
+      const U = g(ex, 'U');
+      return { range: [0.2, 2, 20, 200, 600].find((r) => U <= r * 0.9995) ?? 600 };
+    }
+    case 'meter-aufloesung':
+      return { step: ex.given[0]!.value / 2000 };
+    case 'meter-belastung': {
+      const U = g(ex, 'U');
+      const R2p = par([g(ex, 'R_2'), g(ex, 'R_\\text{i}')]);
+      return { U2: U / 2, U2m: (U * R2p) / (g(ex, 'R_1') + R2p) };
+    }
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
   }
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 18 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(18);
+  it('alle 21 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(21);
   });
 
   for (const tpl of templates) {
@@ -139,7 +151,8 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
       for (let seed = 1; seed <= 60; seed++) {
         const ex = tpl.generate(seed);
         const c = ex.circuit;
-        expect(c, ex.id).toBeDefined();
+        // Messtechnik-Aufgaben (Bereich, Auflösung, Belastungsfehler) kommen ohne Schaltung aus
+        expect(c !== undefined, ex.id).toBe(tpl.moduleId !== 'meter');
         if (!c) continue;
         for (const r of c.R) expect(isE12(r), `${ex.id}: ${r}`).toBe(true);
         for (const gv of ex.given.filter((x) => /^R(_\d)?$/.test(x.symbol))) {

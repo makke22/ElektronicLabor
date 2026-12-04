@@ -88,7 +88,7 @@ function nodeOf(s: BenchState, p: ProbePointId): string {
   return s.bridge ? 'a' : 'b';
 }
 
-export type Span = 'R1' | 'R2' | 'source' | 'gap' | 'same' | 'open';
+export type Span = 'R1' | 'R2' | 'source' | 'gap' | 'mixed' | 'same' | 'open';
 
 /** Wozwischen die Messspitzen liegen (unabhängig von der Polung) */
 export function spanOf(s: BenchState): Span {
@@ -99,6 +99,8 @@ export function spanOf(s: BenchState): Span {
     case '1a':
       return 'R1';
     case '0a':
+      // gezogene Brücke: B hängt nur noch über R₁ an der Quelle
+      return s.bridge ? 'R2' : 'mixed';
     case '0b':
       return 'R2';
     case '01':
@@ -106,7 +108,7 @@ export function spanOf(s: BenchState): Span {
     case 'ab':
       return 'gap';
     default:
-      return 'R1'; // „1b“ gibt es nur mit gezogener Brücke: R1 + Lücke – wie R1 behandelt
+      return 'mixed'; // „1b“ gibt es nur mit gezogener Brücke: R₁ und die Lücke
   }
 }
 
@@ -115,6 +117,7 @@ const SPAN_TEXT: Record<Span, string> = {
   R2: 'an R₂',
   source: 'an der Quelle (über R₁ und R₂)',
   gap: 'in der Lücke der Drahtbrücke',
+  mixed: 'über ein Bauteil und die offene Lücke',
   same: 'zweimal am selben Punkt',
   open: '',
 };
@@ -205,7 +208,7 @@ export const GOALS: readonly Goal[] = [
     id: 'r2',
     text: 'Miss den Widerstand $R_2$.',
     done: 'R₂ gemessen – spannungsfrei, so wie es sein muss.',
-    test: (s, r) => s.func === 'OHM' && !s.sourceOn && spanOf(s) === 'R2' && valid(r),
+    test: (s, r) => s.func === 'OHM' && (!s.sourceOn || !s.bridge) && spanOf(s) === 'R2' && valid(r),
   },
 ];
 
@@ -215,6 +218,7 @@ export type AdviceKind =
   | 'meter-off'
   | 'fuse'
   | 'probe-missing'
+  | 'same-point'
   | 'ohm-under-voltage'
   | 'overload'
   | 'ammeter-parallel'
@@ -245,6 +249,7 @@ export function adviceFor(s: BenchState, r: MeterReading): Advice {
   if (isCurrent(s.func) && s.blown[s.func] !== null) return { kind: 'fuse' };
   const span = spanOf(s);
   if (span === 'open') return { kind: 'probe-missing' };
+  if (span === 'same') return { kind: 'same-point' };
   const under = r.events.find((e) => e.type === 'ohm-under-voltage');
   if (under && under.type === 'ohm-under-voltage')
     return { kind: 'ohm-under-voltage', voltage: under.voltage };

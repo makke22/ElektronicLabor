@@ -15,5 +15,7 @@ const UNIT_SPOKEN: Record<string, string> = {
 export function meterSpoken(r: MeterReading): string {
   if (r.events.some((e) => e.type === 'fuse-blown')) return 'keine Anzeige, die Sicherung ist durchgebrannt';
   if (r.overload) return 'Überlauf, O L';
+  if (r.display === 'Err') return 'E r r, Fehler: Spannung an den Messspitzen';
+  if (r.display === '') return 'keine Anzeige';
   return `${r.display.replace('.', ',')} ${UNIT_SPOKEN[r.unit] ?? r.unit}`;
 }

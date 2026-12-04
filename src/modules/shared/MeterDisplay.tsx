@@ -12,6 +12,8 @@ export interface MeterDisplayProps {
   range?: string | undefined;
   /** Text, wenn kein Messgerät eingesetzt ist */
   idle?: string;
+  /** gesprochener Text ohne Anzeige (Standard: „nicht eingesetzt“) */
+  idleSpoken?: string;
   className?: string | undefined;
 }
 
@@ -19,9 +21,16 @@ export interface MeterDisplayProps {
  * Anzeige eines 3½-stelligen Multimeters. Wie auf echten Geräten mit Dezimalpunkt (die App
  * erklärt das einmal). Für Screenreader steht der Wert in `aria-label` mit Dezimalkomma.
  */
-export function MeterDisplay({ title, reading, range, idle = '– – –', className }: MeterDisplayProps) {
+export function MeterDisplay({
+  title,
+  reading,
+  range,
+  idle = '– – –',
+  idleSpoken = 'nicht eingesetzt',
+  className,
+}: MeterDisplayProps) {
   const text = reading ? reading.display : idle;
-  const spoken = `${title}: ${reading ? meterSpoken(reading) : 'nicht eingesetzt'}`;
+  const spoken = `${title}: ${reading ? meterSpoken(reading) : idleSpoken}`;
   return (
     <div className={cx(styles.meter, className)} role="img" aria-label={spoken}>
       <div className={styles.head}>
