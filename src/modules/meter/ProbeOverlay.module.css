@@ -1,0 +1,102 @@
+.overlay {
+  --probe-red: var(--color-red-fg);
+  --probe-black: var(--color-label);
+}
+
+.ring {
+  fill: var(--color-grouped-bg-secondary);
+  stroke: var(--color-label-secondary);
+  stroke-width: 2;
+}
+
+.point .pointLabel,
+.pointHot .pointLabel {
+  font-size: 15px;
+  font-weight: var(--weight-semibold);
+  fill: var(--color-label);
+}
+
+.pointHot .ring {
+  stroke: var(--color-accent);
+  stroke-width: 4;
+}
+
+.lead {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.red .lead,
+.red .body,
+.red .tip {
+  stroke: var(--probe-red);
+}
+
+.black .lead,
+.black .body,
+.black .tip {
+  stroke: var(--probe-black);
+}
+
+.red .body {
+  fill: var(--probe-red);
+}
+
+.black .body {
+  fill: var(--probe-black);
+}
+
+.tip {
+  fill: var(--color-grouped-bg-secondary);
+  stroke-width: 2;
+}
+
+.probe {
+  cursor: grab;
+  touch-action: none;
+}
+
+.probe:active {
+  cursor: grabbing;
+}
+
+.hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.probeLabel {
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+}
+
+.red .probeLabel {
+  fill: var(--probe-red);
+}
+
+.black .probeLabel {
+  fill: var(--probe-black);
+}
+
+@media (forced-colors: active) {
+  .overlay {
+    --probe-red: LinkText;
+    --probe-black: CanvasText;
+  }
+
+  .ring,
+  .tip {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .point .pointLabel,
+  .pointHot .pointLabel {
+    fill: CanvasText;
+  }
+
+  .pointHot .ring {
+    stroke: Highlight;
+  }
+}

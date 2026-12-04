@@ -45,6 +45,14 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     return [(I * R2) / (R1 + R2), (I * R1) / (R1 + R2)];
   },
   'parallel-unbekannter-zweig': ({ circuit: c }) => [c!.U / c!.R[1]!, c!.R[1]!],
+  'meter-bereich': (ex) => [[0.2, 2, 20, 200, 600].find((r) => givenValue(ex, 'U') <= r * 0.9995)!],
+  'meter-aufloesung': (ex) => [ex.given[0]!.value / 2000],
+  'meter-belastung': (ex) => {
+    const U = givenValue(ex, 'U');
+    const R = givenValue(ex, 'R_1');
+    const Rp = 1 / (1 / R + 1 / 10e6);
+    return [U / 2, (U * Rp) / (R + Rp)];
+  },
   'parallel-leistung': ({ circuit: c }) => [
     ...c!.R.map((r) => c!.U ** 2 / r),
     sum(c!.R.map((r) => c!.U ** 2 / r)),
@@ -70,6 +78,8 @@ const STUDENT_PATH: Record<string, (ex: Exercise) => number[]> = {
 
 /** Vorlagen, deren Spannung berechnet (nicht aus 4,5/9/12/24 V gewählt) wird */
 const COMPUTED_U = new Set(['ohm-spannung', 'ohm-belastbarkeit', 'parallel-stromteiler']);
+/** Vorlagen ohne Schaltung */
+const NO_CIRCUIT = new Set(['meter-bereich', 'meter-aufloesung', 'meter-belastung']);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
 
@@ -85,8 +95,10 @@ describe('Vorlagenbestand', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(ANALYTIC[id], id).toBeTypeOf('function');
   });
-  it('Multimeter hat (noch) keine Aufgaben', () => {
-    expect(CONTENT.meter!.exercises).toEqual([]);
+  it('Multimeter hat Aufgaben in allen Stufen 1–3', () => {
+    const ex = CONTENT.meter!.exercises;
+    expect(new Set(ex.map((t) => t.level))).toEqual(new Set([1, 2, 3]));
+    for (const t of ex) expect(t.moduleId).toBe('meter');
   });
 });
 
@@ -116,24 +128,27 @@ describe.each(templates.map((t) => [t.id, t] as const))('Vorlage %s', (id, tpl) 
       expect(ex.solution.length, where).toBeGreaterThanOrEqual(2);
       expect(new Set(ex.gaps.map((g) => g.id)).size).toBe(ex.gaps.length);
 
-      // Schaltung: E12-Widerstände 10 Ω … 100 kΩ, Spannung aus der Liste
-      const c = ex.circuit!;
-      expect(c, where).toBeDefined();
-      for (const r of c.R) expect(E12_RANGE, `${where}: R = ${r}`).toContain(r);
-      if (COMPUTED_U.has(id)) {
-        expect(c.U, where).toBeGreaterThan(0.5);
-        expect(c.U, where).toBeLessThanOrEqual(24);
-      } else {
-        expect(SUPPLY_VOLTAGES, where).toContain(c.U);
-      }
+      // Messtechnik-Aufgaben haben keine Schülerschaltung (Messbereiche, Belastungsfehler)
+      const c = ex.circuit;
+      expect(c !== undefined, where).toBe(!NO_CIRCUIT.has(id));
+      if (c) {
+        // Schaltung: E12-Widerstände 10 Ω … 100 kΩ, Spannung aus der Liste
+        for (const r of c.R) expect(E12_RANGE, `${where}: R = ${r}`).toContain(r);
+        if (COMPUTED_U.has(id)) {
+          expect(c.U, where).toBeGreaterThan(0.5);
+          expect(c.U, where).toBeLessThanOrEqual(24);
+        } else {
+          expect(SUPPLY_VOLTAGES, where).toContain(c.U);
+        }
 
-      // Grenzen der Schülerschaltung, unabhängig nachgerechnet
-      const s = solveExercise(c);
-      expect(Math.abs(s.Itotal), where).toBeLessThanOrEqual(I_MAX);
-      c.R.forEach((_, k) => {
-        expect(s.P(k + 1), `${where}: P${k + 1}`).toBeLessThanOrEqual(P_MAX * (1 + 1e-9));
-        expect(Math.abs(s.I(k + 1)), where).toBeLessThanOrEqual(I_MAX);
-      });
+        // Grenzen der Schülerschaltung, unabhängig nachgerechnet
+        const s = solveExercise(c);
+        expect(Math.abs(s.Itotal), where).toBeLessThanOrEqual(I_MAX);
+        c.R.forEach((_, k) => {
+          expect(s.P(k + 1), `${where}: P${k + 1}`).toBeLessThanOrEqual(P_MAX * (1 + 1e-9));
+          expect(Math.abs(s.I(k + 1)), where).toBeLessThanOrEqual(I_MAX);
+        });
+      }
 
       for (const g of ex.gaps) {
         expect(Number.isFinite(g.expected), where).toBe(true);
@@ -144,7 +159,8 @@ describe.each(templates.map((t) => [t.id, t] as const))('Vorlage %s', (id, tpl) 
           expect(g.expected, where).toBeGreaterThanOrEqual(1);
           expect(g.expected, where).toBeLessThanOrEqual(100e3);
         }
-        if (g.unit === 'V') expect(g.expected, where).toBeLessThanOrEqual(24 + 1e-9);
+        // Messbereiche gehen bis 600 V; Schülerschaltungen bleiben bei Kleinspannung
+        if (g.unit === 'V') expect(g.expected, where).toBeLessThanOrEqual((c ? 24 : 600) + 1e-9);
         if (g.unit === 'W' && !g.id.startsWith('Pges')) {
           expect(g.expected, where).toBeLessThanOrEqual(P_MAX * (1 + 1e-9));
         }
