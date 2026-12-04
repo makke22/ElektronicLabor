@@ -19,6 +19,7 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Modul **Reihenschaltung**: Entdecken mit 2–6 Widerständen, Amperemeter (automatische Bereichswahl) an jeder Messstelle, Messwerte eintragen und prüfen, Erklärung, warum das Messgerät etwas weniger anzeigt (Shunt), Warnung bei durchgebrannter Sicherung, Spannungsbalken U₁ + U₂ + … = U; Erklären und Üben.
 - Multimeter-Anzeige (LCD) mit Bereich und Screenreader-Text.
 - Modul **Parallelschaltung**: Entdecken mit 2–6 Zweigen, Amperemeter (automatische Bereichswahl) in der Hauptleitung und in jedem Zweig, Messwerte eintragen und prüfen, Knotenregel mit Erklärung der kleinen Abweichung durch das Messgerät, Warnung bei durchgebrannter Sicherung, Balken I₁ + I₂ + … = I; Erklären und Üben.
+- Modul **Messtechnik / Multimeter**: Messplatz mit Quelle, Schalter, R₁, Drahtbrücke und R₂. Messspitzen lassen sich auf die Messpunkte A–D ziehen oder per Auswahl setzen. Dazu kommen Drehschalter (Aus, V, mA, 10 A, Ω) mit Messbereich, eine Gerätesicherung, die durchgebrannt bleibt, bis man sie ersetzt, und Hinweise zu typischen Fehlern (OL, Err unter Spannung, Amperemeter parallel, Voltmeter in Reihe, vertauschte Leitungen, zu großer Bereich). Vier Messaufträge (U₁, U, I, R₂); Erklären; Üben mit drei Vorlagen (Messbereich wählen, Auflösung, Belastungsfehler des Voltmeters).
 
 ### Behoben
 
