@@ -54,7 +54,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'note',
         variant: 'warning',
-        text: 'Das Amperemeter hat fast keinen Widerstand. **Nie parallel zu einer Spannung anschließen!** Dann entsteht ein Kurzschluss und die Gerätesicherung brennt durch.',
+        text: 'Das Amperemeter hat in den großen Bereichen fast keinen Widerstand (unter 1 Ω). **Nie parallel zu einer Spannungsquelle anschließen!** Dann entsteht ein Kurzschluss und die Gerätesicherung brennt durch. Parallel zu einem Widerstand misst es Unsinn, weil es das Bauteil überbrückt.',
       },
     ],
   },
@@ -165,9 +165,9 @@ export const explain: ExplainSection[] = [
 export const discover: DiscoverTask[] = [
   {
     id: 'voltmeter-reihe',
-    task: 'Schalte das Voltmeter in Reihe statt parallel. Was zeigt es an, und leuchtet die Schaltung noch?',
+    task: 'Schalte das Voltmeter in Reihe statt parallel: Drahtbrücke ziehen, Messspitzen an B und C. Was zeigt es an, und wie viel Strom fließt noch?',
     observation:
-      'Es zeigt fast die ganze Quellenspannung, aber es fließt kaum Strom. Der große Innenwiderstand unterbricht den Kreis praktisch.',
+      'Es zeigt fast die ganze Quellenspannung, aber es fließt kaum noch Strom. Der große Innenwiderstand unterbricht den Kreis praktisch.',
   },
   {
     id: 'bereich-wechseln',
@@ -181,8 +181,9 @@ export const discover: DiscoverTask[] = [
   },
   {
     id: 'ohm-unter-spannung',
-    task: 'Versuch, einen Widerstand bei eingeschalteter Quelle zu messen.',
-    observation: 'Das Gerät zeigt Err. Ohmmessungen funktionieren nur spannungsfrei.',
+    task: 'Miss $R_2$ mit dem Ohmmeter, während der Schalter $S_1$ geschlossen ist und die Drahtbrücke steckt.',
+    observation:
+      'Das Gerät zeigt Err, weil an $R_2$ Spannung liegt. Ohmmessungen funktionieren nur spannungsfrei: Schalter öffnen oder Bauteil abtrennen.',
   },
 ];
 
@@ -308,7 +309,7 @@ export const errors: ErrorTexts = {
   ...BASE_ERRORS,
   'meter-overload':
     'Das Display zeigt **OL**: Der Messwert ist größer als der eingestellte Messbereich. ' +
-    'Dreh den Wahlschalter einen Bereich höher. Bei Widerständen kann OL auch heißen: Die Leitung ist unterbrochen.',
+    'Stell einen größeren Messbereich ein. Reicht beim Strom auch 200 mA nicht, nimm die 10-A-Buchse. Bei Widerständen kann OL auch heißen: Die Leitung ist unterbrochen.',
   'ohm-under-voltage':
     'Das Ohmmeter misst gerade unter Spannung ({voltage}) – darum zeigt es **Err**. ' +
     'Das Ohmmeter braucht eine spannungsfreie Schaltung. Schalte die Quelle aus oder klemm die Batterie ab und miss noch einmal.',
@@ -317,7 +318,7 @@ export const errors: ErrorTexts = {
     'Setz es in Reihe: Drahtbrücke ziehen, Messgerät in die Lücke.',
   'fuse-blown':
     'Die Gerätesicherung im Multimeter ist durchgebrannt ({current}). Meist lag das Amperemeter parallel zu einer Spannung. ' +
-    'Prüf den Messaufbau: Amperemeter immer in Reihe. Dann ersetz die Sicherung durch eine gleiche (in der Simulation: zurücksetzen).',
+    'Prüf den Messaufbau: Amperemeter immer in Reihe. Dann ersetz die Sicherung durch eine gleiche (hier: „Sicherung ersetzen“).',
   'short-circuit':
     'Kurzschluss! Eine Messleitung oder Drahtbrücke verbindet Plus direkt mit Minus ({current}). ' +
     'Prüf, ob das Messgerät im Strombereich steht und an einer Spannung hängt. Für Spannungsmessungen: Wahlschalter auf V und rote Leitung in VΩ.',
@@ -337,7 +338,7 @@ export const measurementTips: Readonly<Record<string, string>> = {
   'range-too-large':
     'Der Messbereich ist sehr groß gewählt. Du verlierst Nachkommastellen. Schalte herunter, bis gerade noch kein OL erscheint.',
   'leads-swapped':
-    'Vor dem Wert steht ein Minus: Die Messleitungen sind vertauscht. Rot gehört an den Punkt mit dem höheren Potential, Schwarz an COM.',
+    'Vor dem Wert steht ein Minus: Die Messspitzen sind vertauscht. Die rote Spitze gehört an den Punkt mit dem höheren Potential. Beim Amperemeter heißt das: Der Strom fließt bei Rot hinein und bei Schwarz (COM) heraus.',
   'wrong-socket':
     'Die rote Leitung steckt in der Strombuchse, der Wahlschalter steht aber auf V oder Ω. Steck sie in die Buchse VΩ.',
   'meter-off': 'Das Multimeter ist ausgeschaltet. Dreh den Wahlschalter auf die Größe, die du messen willst.',

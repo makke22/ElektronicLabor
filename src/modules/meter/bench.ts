@@ -124,6 +124,8 @@ const SPAN_TEXT: Record<Span, string> = {
 
 /** Liegt das Messgerät in Reihe (in der Lücke der gezogenen Brücke)? */
 export const inSeries = (s: BenchState) => !s.bridge && spanOf(s) === 'gap';
+/** Messgerät liegt bei gezogener Brücke im Kreis – genau in der Lücke oder über ein Bauteil und die Lücke */
+export const inLoop = (s: BenchState) => !s.bridge && (spanOf(s) === 'gap' || spanOf(s) === 'mixed');
 
 /* ───────────── Übergänge ───────────── */
 
@@ -163,7 +165,7 @@ export function step(prev: BenchState, action: BenchAction): Transition {
   let blew: FuseReason | null = null;
   const reading = readBench(s);
   if (isCurrent(s.func) && s.blown[s.func] === null && reading.events.some((e) => e.type === 'fuse-blown')) {
-    blew = inSeries(s) ? 'overcurrent' : 'parallel';
+    blew = inLoop(s) ? 'overcurrent' : 'parallel';
     s = { ...s, blown: { ...s.blown, [s.func]: blew } };
   }
   const now = blew ? readBench(s) : reading;
@@ -175,6 +177,8 @@ export function step(prev: BenchState, action: BenchAction): Transition {
 /* ───────────── Messaufträge ───────────── */
 
 const valid = (r: MeterReading) => !r.overload && Number.isFinite(r.value) && r.display !== 'Err';
+/** Die Anzeige zeigt mehr als lauter Nullen (sonst ist der Wert für den Bereich zu klein) */
+export const showsValue = (r: MeterReading) => valid(r) && Number(r.display) !== 0;
 
 export interface Goal {
   id: GoalId;
@@ -190,25 +194,25 @@ export const GOALS: readonly Goal[] = [
     id: 'u-r1',
     text: 'Miss die Spannung $U_1$ an $R_1$.',
     done: 'Spannung an R₁ gemessen: Das Voltmeter liegt parallel zum Bauteil.',
-    test: (s, r) => s.func === 'V' && s.sourceOn && spanOf(s) === 'R1' && valid(r) && r.value > 0,
+    test: (s, r) => s.func === 'V' && s.sourceOn && spanOf(s) === 'R1' && showsValue(r) && r.value > 0,
   },
   {
     id: 'u-src',
     text: 'Miss die Quellenspannung $U$.',
     done: 'Quellenspannung gemessen.',
-    test: (s, r) => s.func === 'V' && s.sourceOn && spanOf(s) === 'source' && valid(r) && r.value > 0,
+    test: (s, r) => s.func === 'V' && s.sourceOn && spanOf(s) === 'source' && showsValue(r) && r.value > 0,
   },
   {
     id: 'i',
     text: 'Miss den Strom $I$.',
     done: 'Strom gemessen: Das Amperemeter liegt in Reihe, in der Lücke der Drahtbrücke.',
-    test: (s, r) => isCurrent(s.func) && s.sourceOn && inSeries(s) && valid(r) && r.value > 0,
+    test: (s, r) => isCurrent(s.func) && s.sourceOn && inSeries(s) && showsValue(r) && r.value > 0,
   },
   {
     id: 'r2',
     text: 'Miss den Widerstand $R_2$.',
     done: 'R₂ gemessen – spannungsfrei, so wie es sein muss.',
-    test: (s, r) => s.func === 'OHM' && (!s.sourceOn || !s.bridge) && spanOf(s) === 'R2' && valid(r),
+    test: (s, r) => s.func === 'OHM' && (!s.sourceOn || !s.bridge) && spanOf(s) === 'R2' && showsValue(r),
   },
 ];
 
@@ -219,6 +223,10 @@ export type AdviceKind =
   | 'fuse'
   | 'probe-missing'
   | 'same-point'
+  | 'bridge-in'
+  | 'ohm-in-circuit'
+  | 'ammeter-bypass'
+  | 'zero'
   | 'ohm-under-voltage'
   | 'overload'
   | 'ammeter-parallel'
@@ -249,15 +257,27 @@ export function adviceFor(s: BenchState, r: MeterReading): Advice {
   if (isCurrent(s.func) && s.blown[s.func] !== null) return { kind: 'fuse' };
   const span = spanOf(s);
   if (span === 'open') return { kind: 'probe-missing' };
-  if (span === 'same') return { kind: 'same-point' };
+  if (span === 'same') {
+    // B und C sind verschiedene Punkte, aber durch die Brücke verbunden
+    const pair = [s.red, s.black].sort().join('');
+    return pair === 'BC' ? { kind: 'bridge-in' } : { kind: 'same-point' };
+  }
   const under = r.events.find((e) => e.type === 'ohm-under-voltage');
   if (under && under.type === 'ohm-under-voltage')
     return { kind: 'ohm-under-voltage', voltage: under.voltage };
   if (r.overload) return { kind: 'overload' };
+  // B2: Quelle hängt noch an der Schaltung – auch bei 0 V misst das Ohmmeter Parallelzweige mit
+  if (s.func === 'OHM' && s.sourceOn && s.bridge) return { kind: 'ohm-in-circuit' };
+  if (isCurrent(s.func) && span === 'mixed') return { kind: 'ammeter-bypass' };
   if (isCurrent(s.func) && !inSeries(s)) return { kind: 'ammeter-parallel' };
-  if (s.func === 'V' && inSeries(s)) return { kind: 'voltmeter-in-series' };
+  if (s.func === 'V' && inLoop(s)) return { kind: 'voltmeter-in-series' };
   if (r.value < 0) return { kind: 'leads-swapped' };
-  const what = `${QUANTITY[s.func]} ${SPAN_TEXT[span]}`;
+  const what =
+    s.func === 'OHM' && span === 'source'
+      ? 'den Gesamtwiderstand R₁ + R₂'
+      : `${QUANTITY[s.func]} ${SPAN_TEXT[span]}`;
+  // B1/K4: Anzeige bleibt bei 0 – keine Spannung, kein Strom oder Bereich zu groß
+  if (Number(r.display) === 0) return { kind: 'zero', what };
   // Bereich zu groß: Ein kleinerer Bereich würde den Wert noch ohne OL zeigen
   const list = rangesOf(s.func);
   const i = s.rangeIdx[s.func];

@@ -152,6 +152,40 @@ function describe(a: Advice, s: BenchState, r: MeterReading): AdviceView {
         title: 'Bereich zu groß',
         text: `Du misst ${a.what ?? ''}. ${measurementTips['range-too-large'] ?? ''}`,
       };
+    case 'bridge-in':
+      return {
+        variant: 'hint',
+        title: 'Die Drahtbrücke steckt noch',
+        text: isCurrent(s.func)
+          ? 'B und C sind durch die Drahtbrücke verbunden. Der Strom fließt durch die Brücke, nicht durch das Amperemeter – darum zeigt es 0. Zieh zuerst die Drahtbrücke.'
+          : 'B und C sind durch die Drahtbrücke verbunden – elektrisch derselbe Punkt. Dazwischen gibt es nichts zu messen.',
+      };
+    case 'ohm-in-circuit':
+      return {
+        variant: 'warning',
+        title: 'Quelle noch angeschlossen',
+        text:
+          'Der Schalter S₁ ist zu: Die Quelle hängt noch an der Schaltung. Auch bei 0 V misst das Ohmmeter dann andere Bauteile mit, und schon kleine Spannungen verfälschen die Anzeige. ' +
+          'Öffne S₁ oder zieh die Drahtbrücke, bevor du Widerstände misst.',
+      };
+    case 'ammeter-bypass':
+      return {
+        variant: 'warning',
+        title: 'Amperemeter überbrückt ein Bauteil',
+        text: 'Das Amperemeter liegt zwar im Stromkreis, aber es überbrückt dabei einen Widerstand. Der Strom ist deshalb größer als in der Schaltung. Steck es genau in die Lücke: Messspitzen an B und C.',
+      };
+    case 'zero': {
+      const dead = !s.sourceOn || s.U < 0.05;
+      return {
+        variant: 'hint',
+        title: 'Anzeige 0',
+        text: dead
+          ? s.func === 'OHM'
+            ? `Du misst ${a.what ?? ''}. Die Anzeige bleibt bei 0: Der Wert ist für diesen Bereich zu klein. Wähl einen kleineren Bereich.`
+            : `Du misst ${a.what ?? ''}. Es liegt keine Spannung an: Der Schalter S₁ ist offen oder U ist 0 V. Darum fließt auch kein Strom.`
+          : `Du misst ${a.what ?? ''}. Die Anzeige bleibt bei 0: Der Wert ist für diesen Bereich zu klein. Wähl einen kleineren Bereich${s.func === 'A10' ? ' oder die mA-Buchse' : ''}.`,
+      };
+    }
     case 'ok':
       return {
         variant: 'info',
@@ -245,14 +279,17 @@ export function MeterDiscover() {
   );
   const R1 = R_VALUES[state.r1] ?? 0;
   const R2 = R_VALUES[state.r2] ?? 0;
-  const annotate = useMemo(() => ({ voltages: false, currents: true, currentValues: false }), []);
+  // Der Schaltplan zeichnet das Messgerät nicht. Stromfluss und Strompfeile deshalb nur, wenn das Bild
+  // stimmt: Brücke gesteckt und kein Amperemeter angelegt (das Voltmeter zieht praktisch keinen Strom).
+  const showFlow = state.bridge && !(isCurrent(state.func) && state.red !== null && state.black !== null);
+  const annotate = useMemo(() => ({ voltages: false, currents: showFlow, currentValues: false }), [showFlow]);
   const schematic = useMemo(
     () => (
       <SchematicView
         scene={scene}
         solution={solution}
         annotate={annotate}
-        flow
+        flow={showFlow}
         selectable={() => false}
         extend={OVERLAY_EXTEND}
         overlay={overlay}
@@ -260,7 +297,7 @@ export function MeterDiscover() {
         className={styles.schematic}
       />
     ),
-    [scene, solution, annotate, overlay, dU, state.sourceOn, state.bridge, R1, R2],
+    [scene, solution, annotate, showFlow, overlay, dU, state.sourceOn, state.bridge, R1, R2],
   );
 
   const ranges = rangesOf(state.func);

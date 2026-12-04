@@ -120,3 +120,38 @@ describe('spanOf mit gezogener Brücke', () => {
     expect(s.done).toContain('r2');
   });
 });
+
+describe('Review Physik: Aufträge nur bei sichtbarem Messwert', () => {
+  it('10-A-Buchse zeigt 0.00 A: Auftrag I nicht erfüllt, Hinweis „zero“', () => {
+    const { s: s } = run({ type: 'set', patch: { bridge: false, red: 'B', black: 'C', func: 'A10' } });
+    const r = readBench(s);
+    expect(r.display).toMatch(/^0\.0+$/);
+    expect(s.done).not.toContain('i');
+    expect(adviceFor(s, r).kind).toBe('zero');
+  });
+
+  it('R₂ im 20-MΩ-Bereich zeigt 0.00: Auftrag R₂ nicht erfüllt', () => {
+    const { s: s } = run(
+      { type: 'set', patch: { sourceOn: false, func: 'OHM', red: 'C', black: 'D' } },
+      { type: 'range', index: 5 },
+    );
+    expect(s.done).not.toContain('r2');
+  });
+
+  it('Ohmmeter bei geschlossenem S₁ und 0 V: Warnung statt „Gute Messung“', () => {
+    const { s: s } = run({ type: 'set', patch: { U: 0, func: 'OHM', red: 'C', black: 'D' } });
+    expect(adviceFor(s, readBench(s)).kind).toBe('ohm-in-circuit');
+  });
+
+  it('B–C bei gesteckter Brücke: Hinweis auf die Brücke', () => {
+    const { s: s } = run({ type: 'set', patch: { func: 'mA', red: 'B', black: 'C' } });
+    expect(adviceFor(s, readBench(s)).kind).toBe('bridge-in');
+  });
+
+  it('gezogene Brücke, B–D: Voltmeter in Reihe, Amperemeter überbrückt R₂', () => {
+    const { s: v } = run({ type: 'set', patch: { bridge: false, red: 'B', black: 'D' } });
+    expect(adviceFor(v, readBench(v)).kind).toBe('voltmeter-in-series');
+    const { s: a } = run({ type: 'set', patch: { bridge: false, red: 'B', black: 'D', func: 'mA' } });
+    expect(adviceFor(a, readBench(a)).kind).toBe('ammeter-bypass');
+  });
+});
