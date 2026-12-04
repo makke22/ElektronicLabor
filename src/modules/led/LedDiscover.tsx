@@ -89,7 +89,7 @@ const GLOW_TEXT: Record<Glow, string> = {
   weak: 'Die LED leuchtet schwach.',
   normal: 'Die LED leuchtet.',
   bright: 'Die LED leuchtet hell.',
-  over: 'Die LED leuchtet sehr hell – aber der Strom liegt über dem Nennstrom von 20 mA.',
+  over: 'Die LED leuchtet sehr hell – aber der Strom liegt über dem Nennstrom von 20 mA.',
 };
 
 /** Entdecken: LED mit Vorwiderstand. Spannung, Widerstand, Farbe und Einbaurichtung einstellen. */

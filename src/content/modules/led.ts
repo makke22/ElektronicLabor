@@ -47,7 +47,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Aus dem Alltag',
-        text: 'Eine LED-Lampe für die Steckdose (230 V, 50 Hz) hat ein kleines Netzteil eingebaut. Es macht aus der Wechselspannung eine kleine Gleichspannung und begrenzt den Strom für die LEDs.',
+        text: 'Eine LED-Lampe für die Steckdose (230 V, 50 Hz) hat ein kleines Netzteil eingebaut. Es macht aus der Wechselspannung eine kleine Gleichspannung und begrenzt den Strom für die LEDs.',
       },
     ],
   },
@@ -69,7 +69,7 @@ export const explain: ExplainSection[] = [
       },
       {
         type: 'p',
-        text: 'Diese Werte gelten bei 20 mA. Bei kleinerem Strom ist $U_F$ nur ein wenig kleiner. Deshalb rechnest du mit dem Wert aus der Tabelle oder dem Datenblatt.',
+        text: 'Diese Werte gelten bei 20 mA. Bei kleinerem Strom ist $U_F$ nur ein wenig kleiner. Deshalb rechnest du mit dem Wert aus der Tabelle oder dem Datenblatt.',
       },
       {
         type: 'note',
@@ -98,7 +98,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Beispiel',
-        text: 'Rote LED an 9 V, gewünscht 20 mA: $R_V = \\frac{9\\,\\mathrm{V} - 1{,}8\\,\\mathrm{V}}{0{,}02\\,\\mathrm{A}} = 360\\,\\Omega$. Den Wert gibt es in der E12-Reihe nicht. Du nimmst den nächstgrößeren: $390\\,\\Omega$. Dann fließen etwa 18,5 mA.',
+        text: 'Rote LED an 9 V, gewünscht 20 mA: $R_V = \\frac{9\\,\\mathrm{V} - 1{,}8\\,\\mathrm{V}}{0{,}02\\,\\mathrm{A}} = 360\\,\\Omega$. Den Wert gibt es in der E12-Reihe nicht. Du nimmst den nächstgrößeren: $390\\,\\Omega$. Dann fließen etwa 18,5 mA.',
       },
       {
         type: 'note',
@@ -114,9 +114,9 @@ export const explain: ExplainSection[] = [
       {
         type: 'list',
         items: [
-          '**Nennstrom** 20 mA: Damit leuchtet eine 5-mm-LED hell und hält lange.',
-          '**Höchststrom** 30 mA: Darüber wird sie zu heiß und brennt durch.',
-          '**Sperrspannung** etwa 5 V: Mehr Spannung in Sperrrichtung kann die LED beschädigen.',
+          '**Nennstrom** 20 mA: Damit leuchtet eine 5-mm-LED hell und hält lange.',
+          '**Höchststrom** 30 mA: Darüber wird sie zu heiß und brennt durch.',
+          '**Sperrspannung** etwa 5 V: Mehr Spannung in Sperrrichtung kann die LED beschädigen.',
         ],
       },
       {
@@ -126,7 +126,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Beispiel',
-        text: 'Grüne LED an 12 V mit 20 mA: $P_R = 9{,}9\\,\\mathrm{V} \\cdot 0{,}02\\,\\mathrm{A} \\approx 0{,}2\\,\\mathrm{W}$. Ein 0,25-W-Widerstand reicht gerade noch.',
+        text: 'Grüne LED an 12 V mit 20 mA: $P_R = 9{,}9\\,\\mathrm{V} \\cdot 0{,}02\\,\\mathrm{A} \\approx 0{,}2\\,\\mathrm{W}$. Ein 0,25-W-Widerstand reicht gerade noch.',
       },
       {
         type: 'note',
@@ -160,13 +160,13 @@ export const discover: DiscoverTask[] = [
     id: 'durchbrennen',
     task: 'Stell einen sehr kleinen Vorwiderstand ein.',
     observation:
-      'Der Strom steigt über 30 mA und die LED brennt durch. Ersetz sie und wähl einen größeren Widerstand.',
+      'Der Strom steigt über 30 mA und die LED brennt durch. Ersetz sie und wähl einen größeren Widerstand.',
   },
   {
     id: 'berechnen',
-    task: 'Berechne $R_V$ für eine grüne LED an 12 V mit 20 mA. Stell den passenden Normwert ein.',
+    task: 'Berechne $R_V$ für eine grüne LED an 12 V mit 20 mA. Stell den passenden Normwert ein.',
     observation:
-      'Du bekommst 495 Ω. Diesen Wert gibt es nicht. Mit 560 Ω (nächster größerer E12-Wert) fließen etwa 18 mA.',
+      'Du bekommst 495 Ω. Diesen Wert gibt es nicht. Mit 560 Ω (nächster größerer E12-Wert) fließen etwa 18 mA.',
   },
 ];
 
@@ -262,13 +262,13 @@ const standard: ExerciseTemplate = {
     return {
       id: `led-normwert-${seed}`,
       seed,
-      prompt: `Eine ${LED_COLOR_ADJ[color]} LED (${fmt(UF, 'V')}) soll an ${fmt(U, 'V')} mit 20 mA leuchten. Berechne den Vorwiderstand, wähle den nächstgrößeren Normwert der E12-Reihe und berechne den Strom, der dann fließt.`,
+      prompt: `Eine ${LED_COLOR_ADJ[color]} LED (${fmt(UF, 'V')}) soll an ${fmt(U, 'V')} mit 20 mA leuchten. Berechne den Vorwiderstand, wähle den nächstgrößeren Normwert der E12-Reihe und berechne den Strom, der dann fließt.`,
       given: [given('U', U, 'V'), ledGiven(color), given('I_F', IF, 'A')],
       gaps: [gap('RV', 'R_V', 'Ω', R), gap('RN', 'R_\\text{Norm}', 'Ω', RN), gap('I', 'I', 'A', I)],
       hints: [
         '$R_V = \\dfrac{U - U_F}{I_F}$',
         'E12-Reihe: 10 – 12 – 15 – 18 – 22 – 27 – 33 – 39 – 47 – 56 – 68 – 82 (mal 10, 100, 1000 …). Nimm den nächstgrößeren Wert.',
-        'Mit dem Normwert gilt $I = \\dfrac{U - U_F}{R_\\text{Norm}}$. Der Strom ist etwas kleiner als 20 mA.',
+        'Mit dem Normwert gilt $I = \\dfrac{U - U_F}{R_\\text{Norm}}$. Der Strom ist etwas kleiner als 20 mA.',
       ],
       solution: [
         `$R_V = \\dfrac{${tex(U, 'V')} - ${tex(UF, 'V')}}{${tex(IF, 'A')}} = ${tex(R, 'Ω')}$`,
