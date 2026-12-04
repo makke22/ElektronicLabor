@@ -93,6 +93,20 @@ export interface Capacitor {
   u0?: number;
 }
 
+/**
+ * Spule (ideal, ohne Wicklungswiderstand): Induktivität L in H, Anfangsstrom i0 von a nach b in A
+ * (Standard 0). Im Gleichstrom-Arbeitspunkt (solveDC) ist sie ein Kurzschluss; den zeitlichen
+ * Verlauf liefert solveTransient.
+ */
+export interface Inductor {
+  kind: 'inductor';
+  id: ComponentId;
+  a: NodeId;
+  b: NodeId;
+  L: number;
+  i0?: number;
+}
+
 export type MeterMode = 'off' | 'V_DC' | 'A_DC_mA' | 'A_DC_10A' | 'OHM';
 
 /**
@@ -110,7 +124,7 @@ export interface Meter {
 }
 
 export type Component =
-  Resistor | VoltageSource | CurrentSource | Switch | Wire | Fuse | Led | Capacitor | Meter;
+  Resistor | VoltageSource | CurrentSource | Switch | Wire | Fuse | Led | Capacitor | Inductor | Meter;
 export type ComponentKind = Component['kind'];
 
 export interface Circuit {

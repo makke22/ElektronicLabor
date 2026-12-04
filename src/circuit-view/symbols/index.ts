@@ -1,6 +1,7 @@
 export {
   BatterySymbol,
   CapacitorSymbol,
+  InductorSymbol,
   FuseSymbol,
   JunctionDot,
   LedSymbol,

@@ -35,6 +35,7 @@ import {
 import {
   BatterySymbol,
   CapacitorSymbol,
+  InductorSymbol,
   FuseSymbol,
   JunctionDot,
   LedSymbol,
@@ -104,6 +105,7 @@ function partValue(c: Component): string | null {
   if (c.kind === 'isource') return formatQuantity(c.I, 'A');
   if (c.kind === 'led') return LED_COLOR[c.color];
   if (c.kind === 'capacitor') return formatQuantity(c.C, 'F');
+  if (c.kind === 'inductor') return formatQuantity(c.L, 'H');
   return null;
 }
 
@@ -137,6 +139,8 @@ function renderSymbol(c: Component, p: PartPlacement, solution?: Solution): Reac
       return <MeterSymbol {...common} letter={meterLetter(c.mode)} />;
     case 'capacitor':
       return <CapacitorSymbol {...common} />;
+    case 'inductor':
+      return <InductorSymbol {...common} />;
     case 'led':
       return (
         <g style={{ '--led-light': LED_LIGHT[c.color] } as CSSProperties}>

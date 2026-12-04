@@ -5,6 +5,7 @@ import {
   nodeOfPoint,
   ledScene,
   rcScene,
+  rlScene,
   ohmScene,
   parallelScene,
   meterBenchScene,
@@ -404,5 +405,38 @@ describe('rcScene: Entladen (Review 1.2)', () => {
     const c = r.nodeVoltages.get('c')![n]!;
     const m = r.nodeVoltages.get('m')![n]!;
     expect((c - m) / m).toBeCloseTo(47 / 22, 4);
+  });
+});
+
+describe('rlScene', () => {
+  it('gültige Szene in beiden Schalterstellungen, Umschalter', () => {
+    for (const mode of ['on', 'off'] as const) {
+      const s = rlScene({ U: 12, R: 100, L: 1, RE: 1000, mode, i0: 0.05 });
+      checkScene(s);
+      const closed = s.circuit.components.filter((c) => c.kind === 'switch' && c.closed);
+      expect(closed).toHaveLength(1);
+    }
+  });
+
+  it('Einschalten: Knotenregel am Umschaltpunkt, nach 5 τ 99,3 % von U/R', () => {
+    const s = rlScene({ U: 12, R: 100, L: 1, RE: 1000, mode: 'on' });
+    const r = solveTransient(s.circuit, { tEnd: 0.05, steps: 400 });
+    const I = (id: string, k: number) => r.branchCurrents.get(id)![k]!;
+    close(I('R1', 80), I('L1', 80));
+    close(I('S1', 80), I('R1', 80));
+    close(I('U1', 80), I('S1', 80));
+    expect(I('L1', 400) / 0.12).toBeCloseTo(1 - Math.exp(-5), 3);
+  });
+
+  it('Ausschalten: Strom fließt über R und R_E weiter, Spitze u_L(0) = −i0·(R + R_E)', () => {
+    const s = rlScene({ U: 12, R: 100, L: 1, RE: 1000, mode: 'off', i0: 0.12 });
+    const r = solveTransient(s.circuit, { tEnd: 5 / 1100, steps: 400 });
+    expect(r.nodeVoltages.get('a')![0]).toBeCloseTo(-0.12 * 1100, 3);
+    // derselbe Strom in R1 und (rückwärts) in R_E; die Quelle ist abgetrennt
+    close(r.branchCurrents.get('R1')![10]!, -r.branchCurrents.get('RE')![10]!);
+    expect(r.branchCurrents.get('U1')![10]).toBeCloseTo(0, 12);
+    // Spannung am offenen Schalter S1: U + i0·R_E
+    const u1 = r.nodeVoltages.get('1')![0]! - r.nodeVoltages.get('k')![0]!;
+    expect(u1).toBeCloseTo(12 + 0.12 * 1000, 3);
   });
 });

@@ -16,6 +16,8 @@
  * Kondensatoren sind im Gleichstrom-Arbeitspunkt offen. Für die Zeitrechnung (transient/) setzt
  * `solveCore` sie über `companions` als Begleitmodell ein: Leitwert g mit Ersatzspannung U,
  * i = g · (u − U) (Trapezregel bzw. Euler rückwärts).
+ * Spulen sind im Gleichstrom-Arbeitspunkt ein Kurzschluss (wie ein Draht); in der Zeitrechnung
+ * ebenfalls ein Begleitmodell (kleiner Leitwert mit Ersatzstrom, ausgedrückt als g und U).
  */
 import type { Circuit, Component, ComponentId, NodeId, SimEvent, Solution } from '../model/types';
 import { GROUND } from '../model/types';
@@ -56,7 +58,7 @@ interface CoreState {
   burnt: Set<ComponentId>;
   /** Arbeitspunkt (Spannung Anode − Katode) je LED für die Linearisierung */
   ledU: Map<ComponentId, number>;
-  /** Begleitmodelle der Kondensatoren (nur in der Zeitrechnung) */
+  /** Begleitmodelle der Kondensatoren und Spulen (nur in der Zeitrechnung) */
   companions: ReadonlyMap<ComponentId, Companion>;
 }
 
@@ -145,6 +147,11 @@ function toElement(comp: Component, a: number, b: number, state: CoreState): Ele
       // Gleichstrom: offen. Zeitrechnung: Leitwert mit Ersatzspannung aus dem letzten Schritt.
       const k = state.companions.get(comp.id);
       return k ? { t: 'N', a, b, g: k.g, U: k.U } : null;
+    }
+    case 'inductor': {
+      // Gleichstrom: Kurzschluss. Zeitrechnung: Begleitmodell aus dem letzten Schritt.
+      const k = state.companions.get(comp.id);
+      return k ? { t: 'N', a, b, g: k.g, U: k.U } : { t: 'G', a, b, g: 1 / R_ON, ron: true };
     }
     case 'led': {
       if (comp.burnt || state.burnt.has(comp.id) || !(comp.color in LED_UF)) return null;

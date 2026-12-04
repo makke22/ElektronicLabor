@@ -115,6 +115,18 @@ export function CapacitorSymbol(props: SymbolProps) {
   );
 }
 
+/** Spule (Induktivität) nach CEI EN 60617: vier Halbkreise */
+export function InductorSymbol(props: SymbolProps) {
+  return (
+    <SymbolGroup {...props}>
+      <path
+        className={styles.bold}
+        d={`M${-H} 0H-20a5 5 0 0 1 10 0a5 5 0 0 1 10 0a5 5 0 0 1 10 0a5 5 0 0 1 10 0H${H}`}
+      />
+    </SymbolGroup>
+  );
+}
+
 /** Pfeil von (x1, y1) nach (x2, y2) mit offener Spitze (für die Lichtpfeile der LED) */
 function arrow(x1: number, y1: number, x2: number, y2: number): string {
   const len = Math.hypot(x2 - x1, y2 - y1);

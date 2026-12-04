@@ -37,6 +37,9 @@ function invalidValue(c: Component): string | null {
     case 'capacitor':
       if (!positive(c.C)) return 'Die Kapazität C muss größer als 0 sein.';
       return c.u0 === undefined || finite(c.u0) ? null : 'Die Anfangsspannung muss eine Zahl sein.';
+    case 'inductor':
+      if (!positive(c.L)) return 'Die Induktivität L muss größer als 0 sein.';
+      return c.i0 === undefined || finite(c.i0) ? null : 'Der Anfangsstrom muss eine Zahl sein.';
     case 'meter':
       if (c.mode === 'off') return null;
       return isValidRange(c.mode, c.range) ? null : 'Dieser Messbereich passt nicht zur Messart.';
