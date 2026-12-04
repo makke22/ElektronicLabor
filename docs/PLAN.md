@@ -192,7 +192,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 | 4 MVP – Modul **Ohmsches Gesetz**   | Entdecken (Stromkreis, Regler U/R mit E12-Werten, Formeldreieck, U-I-Kennlinie mit Messpunkten und Vergleichsgerade, Überlast-Warnung > 0,25 W, Forscheraufträge), Erklären, Üben (3 Stufen, Neue Werte, Tipp, Lösung, Seed-Links)                                                                                                           | gemergt (PR 19), live                                         |
 | 4 MVP – Modul **Reihenschaltung**   | Entdecken (2–6 Widerstände E12, Amperemeter mit Autorange an jeder Messstelle I, I₂ …, Messwerte eintragen und prüfen, Shunt-Abweichung erklärt, Sicherungswarnung > 200 mA, Spannungsbalken U₁ + U₂ + … = U, Arbeitsblatt-Beispiel 9 V / 100–470 Ω), Erklären, Üben                                                                         | gemergt (PR 20)                                               |
 | 4 MVP – Modul **Parallelschaltung** | Entdecken (2–6 Zweige E12, Amperemeter mit Autorange in Hauptleitung I und jedem Zweig I₁ …, Messwerte prüfen, Knotenregel mit Messgeräte-Abweichung, Sicherungswarnung, Balken I₁ + … = I, Beispiel 12 V / 1–2,2–4,7 kΩ), Erklären, Üben                                                                                                    | gemergt (PR 21)                                               |
-| 4 MVP – Modul **Multimeter**        | Entdecken (Messplatz Quelle/S₁/R₁/Drahtbrücke/R₂, Messspitzen ziehen oder per Auswahl an A–D, Drehschalter Aus/V/Ω/mA/10 A mit Messbereich, Gerätesicherung bleibt durchgebrannt bis „ersetzen“, Hinweise OL/Err/Amperemeter parallel/Voltmeter in Reihe/vertauschte Leitungen/Bereich zu groß, 4 Messaufträge), Erklären, Üben (3 Vorlagen) | fertig auf `feat/meter`, **PR öffnen → CI abwarten → mergen** |
+| 4 MVP – Modul **Multimeter**        | Entdecken (Messplatz Quelle/S₁/R₁/Drahtbrücke/R₂, Messspitzen ziehen oder per Auswahl an A–D, Drehschalter Aus/V/Ω/mA/10 A mit Messbereich, Gerätesicherung bleibt durchgebrannt bis „ersetzen“, Hinweise OL/Err/Amperemeter parallel/Voltmeter in Reihe/vertauschte Leitungen/Bereich zu groß, 4 Messaufträge), Erklären, Üben (3 Vorlagen) | gemergt (PR 22)                                               |
 
 Prüfstand `feat/meter`: 710 Unit-Tests, 156 E2E-Tests (Chromium-Projekte) grün. Frame-Budget Regler U p95 16,8 ms, Messspitze ziehen p95 16,7 ms (4× Drosselung). Reviews: `docs/reviews/phase4-meter-physik.md`, `docs/reviews/phase4-meter-a11y.md`.
 
@@ -206,9 +206,8 @@ Wiederverwendbar: `seriesScene`/`parallelScene` mit Amperemeter (`ammeter`), `me
 
 ### Als Nächstes (je Modul ein Branch und ein PR)
 
-1. **Multimeter** (`feat/meter`) – PR öffnen, CI abwarten, mergen.
-2. **Breadboard** (`feat/breadboard`) – Fritzing-ähnlich, Farbcode, E-Reihen, synchron mit dem Schaltplan.
-3. Danach Phase 5 (LED, Kondensator, Spule, gemischte Schaltungen) und Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
+1. **Breadboard** (`feat/breadboard`) – Fritzing-ähnlich, Farbcode, E-Reihen, synchron mit dem Schaltplan.
+2. Danach Phase 5 (LED, Kondensator, Spule, gemischte Schaltungen) und Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
 
 ### Offene Punkte
 
