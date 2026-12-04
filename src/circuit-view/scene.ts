@@ -437,8 +437,9 @@ export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams):
   const xK = SRC_X + 20 * GRID; // 256: Umschaltpunkt
   const xC = SRC_X + 40 * GRID; // 416
   const xC2 = xC + 10 * GRID; // 496
-  const bottom = TOP + 20 * GRID; // 224
-  const yMid = (TOP + bottom) / 2; // 144
+  // in Reihe etwas höher, damit U_R und U_C1 sich nicht überlappen
+  const bottom = TOP + (arrangement === 'series' ? 24 : 20) * GRID; // 256 bzw. 224
+  const yMid = (TOP + bottom) / 2;
   const cap = (id: string, a: string, b: string, k: number): Component => {
     const v = u0[k] ?? 0;
     return v === 0
@@ -485,13 +486,13 @@ export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams):
   const capTerms = caps.map((c) => term(c.id));
   if (arrangement === 'series') {
     const [c1a, c1b] = L.place(caps[0]!, {
-      at: { x: xC, y: TOP + 6 * GRID },
+      at: { x: xC, y: TOP + 8 * GRID },
       rotation: 90,
       labelSide: 'right',
       voltageSymbol: 'U_C1',
     });
     const [c2a, c2b] = L.place(caps[1]!, {
-      at: { x: xC, y: TOP + 14 * GRID },
+      at: { x: xC, y: TOP + 18 * GRID },
       rotation: 90,
       labelSide: 'right',
       voltageSymbol: 'U_C2',
