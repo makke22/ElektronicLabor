@@ -253,7 +253,7 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
                     symbol={
                       <Formula tex={g.symbol} label={texToSpeech(g.symbol)} className={styles.badgeSymbol} />
                     }
-                    value={formatQuantity(g.value, g.unit)}
+                    value={formatQuantity(g.value, g.unit, { digits: g.digits ?? 3 })}
                     unit=""
                   />
                 </li>

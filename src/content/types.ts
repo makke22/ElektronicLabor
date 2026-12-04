@@ -67,6 +67,8 @@ export interface GivenValue {
   value: number;
   /** SI-Grundeinheit */
   unit: BaseUnit;
+  /** signifikante Stellen der Anzeige (Standard 3), z. B. 4 für eine Zeit, die im Text genauer steht */
+  digits?: number;
 }
 
 export type CircuitKind = 'ohm' | 'series' | 'parallel';

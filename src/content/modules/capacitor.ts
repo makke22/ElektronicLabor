@@ -272,7 +272,7 @@ const voltage: ExerciseTemplate = {
       id: `capacitor-spannung-${seed}`,
       seed,
       prompt: `Ein leerer Kondensator (${fmt(C, 'F')}) wird über ${fmt(R, 'Ω')} an ${fmt(U, 'V')} geladen. Wie groß ist die Zeitkonstante, und welche Spannung hat der Kondensator nach ${fmt(t, 's', 4)}?`,
-      given: [given('U', U, 'V'), given('R', R, 'Ω'), given('C', C, 'F'), given('t', t, 's')],
+      given: [given('U', U, 'V'), given('R', R, 'Ω'), given('C', C, 'F'), given('t', t, 's', 4)],
       gaps: [gap('tau', '\\tau', 's', R * C), gap('uc', 'u_\\text{C}', 'V', uc, 'V')],
       hints: [
         'Berechne $\\tau = R \\cdot C$ und dann, wie viele Zeitkonstanten $t$ ist.',
@@ -304,7 +304,7 @@ const discharge: ExerciseTemplate = {
       id: `capacitor-entladen-${seed}`,
       seed,
       prompt: `Ein auf ${fmt(U0, 'V')} geladener Kondensator (${fmt(C, 'F')}) entlädt sich über ${fmt(R, 'Ω')}. Welche Spannung hat er nach ${fmt(t, 's', 4)}? Wie groß ist dann der Betrag des Entladestroms?`,
-      given: [given('U_0', U0, 'V'), given('R', R, 'Ω'), given('C', C, 'F'), given('t', t, 's')],
+      given: [given('U_0', U0, 'V'), given('R', R, 'Ω'), given('C', C, 'F'), given('t', t, 's', 4)],
       gaps: [gap('uc', 'u_\\text{C}', 'V', uc, 'V'), gap('i', '|i|', 'A', uc / R)],
       hints: [
         'Berechne $\\tau = R \\cdot C$. Wie viele Zeitkonstanten ist $t$?',
