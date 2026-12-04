@@ -79,6 +79,16 @@
 
 .battery {
   fill: var(--bb-battery);
+  stroke: var(--bb-leg);
+  stroke-width: 1.5;
+}
+
+/* heller Saum: die schwarze Leitung bleibt auch auf dunklem Hintergrund sichtbar */
+.leadHalo {
+  fill: none;
+  stroke: var(--bb-leg);
+  stroke-width: 6;
+  stroke-linecap: round;
 }
 
 .batteryCap {

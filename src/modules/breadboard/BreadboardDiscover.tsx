@@ -45,11 +45,11 @@ const SETUP_FAULT: Record<Setup, BoardFault> = { '1': 'none', '2': 'across-gap',
 const SETUP_OPTIONS = (['1', '2', '3'] as const).map((s) => ({ value: s, label: `Aufbau ${s}` }));
 
 type Diagnosis = BoardFault | 'open';
-const DIAGNOSES: { value: Diagnosis; label: string }[] = [
+const DIAGNOSES: { value: Diagnosis; label: string; ariaLabel?: string }[] = [
   { value: 'open', label: 'Noch offen' },
   { value: 'none', label: 'Alles richtig' },
-  { value: 'same-strip', label: 'Bauteil überbrückt' },
-  { value: 'across-gap', label: 'Kreis offen' },
+  { value: 'same-strip', label: 'Überbrückt', ariaLabel: 'Ein Bauteil ist überbrückt' },
+  { value: 'across-gap', label: 'Kreis offen', ariaLabel: 'Der Stromkreis ist offen' },
 ];
 
 const KIND_OPTIONS = [

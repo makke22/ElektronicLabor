@@ -152,6 +152,10 @@ export const BreadboardView = memo(function BreadboardView({
           })}
           {/* Batterie mit Anschlussleitungen an die oberen Schienen */}
           <path
+            className={styles.leadHalo}
+            d={`M ${BAT.x + BAT.w / 2 + 12} ${BAT.y} C ${BAT.x + BAT.w / 2 + 12} ${BAT.y - 16}, 8 ${holeAt('tm1').y}, ${holeAt('tm1').x} ${holeAt('tm1').y}`}
+          />
+          <path
             className={styles.leadRed}
             d={`M ${BAT.x + BAT.w / 2} ${BAT.y} C ${BAT.x + BAT.w / 2} ${BAT.y - 40}, 0 ${holeAt('tp1').y}, ${holeAt('tp1').x} ${holeAt('tp1').y}`}
           />
@@ -238,9 +242,9 @@ function ResistorArt({ part }: { part: Extract<BoardPart, { kind: 'resistor' }> 
       <text
         className={styles.partLabel}
         x={d / 2}
-        y={-T / 2 - 6}
+        y={-T / 2 - 10}
         textAnchor="middle"
-        transform={angle === 0 ? undefined : `rotate(${-angle} ${d / 2} ${-T / 2 - 6})`}
+        transform={angle === 0 ? undefined : `rotate(${-angle} ${d / 2} ${-T / 2 - 10})`}
       >
         {partName(part.id)}
       </text>
