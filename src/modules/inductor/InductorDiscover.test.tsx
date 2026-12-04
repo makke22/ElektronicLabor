@@ -1,0 +1,82 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeUPlot, installBrowserStubs, resetInstances } from '../../charts/test/uplotMock';
+import { InductorDiscover } from './InductorDiscover';
+
+vi.mock('uplot', () => ({ default: FakeUPlot }));
+
+beforeEach(() => {
+  resetInstances();
+  installBrowserStubs();
+});
+afterEach(() => vi.useRealTimers());
+
+const values = () => screen.getByRole('list', { name: 'Werte zum Zeitpunkt t' });
+const timeSlider = () => screen.getByRole('slider', { name: 'Zeit t' });
+const setT = (k: number) => fireEvent.change(timeSlider(), { target: { value: String(k) } });
+const status = () => screen.getAllByRole('status').find((e) => e.id === 'ind-status')!;
+const table = () => screen.getByRole('table', { name: /Vielfachen der Zeitkonstante/ });
+
+describe('Spule – Entdecken', () => {
+  it('Start: stromlos, die ganze Spannung an der Spule, τ = L/R = 1 H / 100 Ω = 10 ms', () => {
+    render(<InductorDiscover />);
+    expect(values()).toHaveTextContent(/i = 0\sA/);
+    expect(values()).toHaveTextContent(/uL = 12\sV/);
+    expect(values()).toHaveTextContent(/τ = 10\sms/);
+  });
+
+  it('nach 1 τ etwa 63 % des Endstroms 120 mA, nach 5 τ über 99 %', () => {
+    render(<InductorDiscover />);
+    expect(table()).toHaveTextContent(/1\sτ = 10\sms75,8\smA/);
+    expect(table()).toHaveTextContent(/5\sτ = 50\sms119\smA/);
+    setT(80);
+    expect(screen.getByText(/^Strom: .*des Endstroms/)).toHaveTextContent(/63\s%/);
+  });
+
+  it('Abschalten: Strom läuft weiter, Spannungsspitze −i · (R + R_E) wird angezeigt und angesagt', () => {
+    render(<InductorDiscover />);
+    setT(400);
+    fireEvent.click(screen.getByRole('radio', { name: 'Aus' }));
+    // 119,2 mA · (100 Ω + 1 kΩ) ≈ 131 V
+    expect(values()).toHaveTextContent(/uL = -131\sV|uL = −131\sV/);
+    expect(values()).toHaveTextContent(/i = 119\smA/);
+    expect(values()).toHaveTextContent(/τ = 909\sµs/);
+    expect(screen.getByText(/Spannungsspitze beim Abschalten/)).toHaveTextContent(/10,9-mal so groß wie U/);
+    expect(status()).toHaveTextContent(
+      /Schalter auf Aus gestellt\. Spannungsspitze an der Spule: minus 131 Volt/,
+    );
+  });
+
+  it('größerer Entladewiderstand: höhere Spitze, schnellerer Abbau', () => {
+    render(<InductorDiscover />);
+    setT(400);
+    fireEvent.click(screen.getByRole('radio', { name: /^10\skΩ/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Aus' }));
+    expect(values()).toHaveTextContent(/uL = [-−]1,2\skV/);
+    expect(values()).toHaveTextContent(/τ = 99\sµs/);
+  });
+
+  it('Wiedergabe mit Ansage am Ende, auch beim zweiten Mal; Spule stromlos', () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance', 'Date'] });
+    render(<InductorDiscover />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abspielen' }));
+    act(() => vi.advanceTimersByTime(5200));
+    expect(status()).toHaveTextContent(/volle Strom/);
+    fireEvent.click(screen.getByRole('button', { name: 'Nochmal abspielen' }));
+    expect(status()).toHaveTextContent(/^$/);
+    act(() => vi.advanceTimersByTime(5200));
+    expect(status()).toHaveTextContent(/volle Strom/);
+    fireEvent.click(screen.getByRole('button', { name: 'Spule stromlos' }));
+    expect(values()).toHaveTextContent(/i = 0\sA/);
+    expect(status()).toHaveTextContent('Spule stromlos');
+  });
+
+  it('Fokus auf dem Zeitregler hält an; valuetext nennt i', () => {
+    render(<InductorDiscover />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abspielen' }));
+    act(() => timeSlider().focus());
+    expect(screen.getByRole('button', { name: /Abspielen/ })).toBeInTheDocument();
+    setT(80);
+    expect(timeSlider()).toHaveAttribute('aria-valuetext', expect.stringMatching(/tau, i 75,8 Milliampere$/));
+  });
+});
