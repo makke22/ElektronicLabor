@@ -10,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
@@ -35,12 +36,14 @@ import {
   BatterySymbol,
   FuseSymbol,
   JunctionDot,
+  LedSymbol,
   MeterSymbol,
   ResistorSymbol,
   SwitchSymbol,
   componentAriaLabel,
   meterLetter,
 } from './symbols';
+import { LED_COLOR } from './symbols/ariaLabel';
 import styles from './SchematicView.module.css';
 
 export interface SchematicAnnotate {
@@ -98,10 +101,26 @@ function partValue(c: Component): string | null {
   if (c.kind === 'resistor') return formatQuantity(c.R, 'Ω');
   if (c.kind === 'vsource') return formatQuantity(c.U, 'V');
   if (c.kind === 'isource') return formatQuantity(c.I, 'A');
+  if (c.kind === 'led') return LED_COLOR[c.color];
   return null;
 }
 
-function renderSymbol(c: Component, p: PartPlacement): ReactNode {
+/** Lichtfarbe je LED-Farbe (Token); Blau = Akzentblau des Systems */
+const LED_LIGHT = {
+  red: 'var(--color-red)',
+  green: 'var(--color-green)',
+  blue: 'var(--color-accent)',
+} as const;
+
+/** Helligkeit 0…1 aus dem LED-Strom (Nennstrom 20 mA = voll) */
+function ledLit(c: Component, solution: Solution | undefined): number {
+  if (c.kind !== 'led' || c.burnt || !solution) return 0;
+  const i = solution.branchCurrents.get(c.id) ?? 0;
+  if (!(i > 1e-4)) return 0;
+  return Math.min(1, 0.25 + (0.75 * i) / 0.02);
+}
+
+function renderSymbol(c: Component, p: PartPlacement, solution?: Solution): ReactNode {
   const common = { x: p.at.x, y: p.at.y, rotation: p.rotation };
   switch (c.kind) {
     case 'resistor':
@@ -114,6 +133,12 @@ function renderSymbol(c: Component, p: PartPlacement): ReactNode {
       return <FuseSymbol {...common} blown={c.blown} />;
     case 'meter':
       return <MeterSymbol {...common} letter={meterLetter(c.mode)} />;
+    case 'led':
+      return (
+        <g style={{ '--led-light': LED_LIGHT[c.color] } as CSSProperties}>
+          <LedSymbol {...common} lit={ledLit(c, solution)} burnt={c.burnt} />
+        </g>
+      );
     case 'wire':
     case 'isource': {
       const [a, b] = terminalPoints(p);
@@ -126,6 +151,24 @@ function renderSymbol(c: Component, p: PartPlacement): ReactNode {
     }
   }
 }
+
+/** „U_F = 2,0 V“ → U mit tiefgestelltem F (Großbuchstaben gibt es in Unicode nicht tiefgestellt) */
+function richLine(l: string): ReactNode {
+  const m = /^(.*?)_([A-Za-z0-9]+)(.*)$/.exec(l);
+  if (!m) return l;
+  return (
+    <>
+      {m[1]}
+      <tspan dy={4} className={styles.sub}>
+        {m[2]}
+      </tspan>
+      {m[3] ? <tspan dy={-4}>{m[3]}</tspan> : null}
+    </>
+  );
+}
+
+/** Formelzeichen für Screenreader: „U_F“ → „U F“ */
+const spokenSymbol = (sym: string) => sym.replace('_', ' ');
 
 /** Textblock neben einem Bauteil: Zeilen gestapelt, Ausrichtung nach Seite */
 function SideText({
@@ -157,7 +200,7 @@ function SideText({
           <Fragment key={i}>
             {i > 0 && ' '}
             <tspan x={at.x} y={firstBaseline + i * lh}>
-              {l}
+              {richLine(l)}
             </tspan>
           </Fragment>
         ))}
@@ -172,7 +215,7 @@ function SideText({
         <Fragment key={i}>
           {i > 0 && ' '}
           <tspan x={x} y={y0 + i * lh}>
-            {l}
+            {richLine(l)}
           </tspan>
         </Fragment>
       ))}
@@ -395,7 +438,7 @@ export function SchematicView({
                 height={vertical ? HL_LONG : HL_SHORT}
                 rx={GRID / 2}
               />
-              {renderSymbol(c, p)}
+              {renderSymbol(c, p, solution)}
               <SideText
                 at={p.at}
                 side={side}
@@ -424,7 +467,8 @@ export function SchematicView({
             // Achse von Anschluss 1 nach 2; Pfeil von hohem zu niedrigem Potential
             let dir = { x: Math.sign(tb.x - ta.x), y: Math.sign(tb.y - ta.y) };
             if (U < 0) dir = { x: -dir.x, y: -dir.y };
-            const off = 20;
+            // LED: weiter außen, damit der Zählpfeil nicht auf den Lichtpfeilen liegt
+            const off = c.kind === 'led' ? 36 : 20;
             const n =
               side === 'left'
                 ? { x: -off, y: 0 }
@@ -445,7 +489,7 @@ export function SchematicView({
                 key={`u-${c.id}`}
                 className={styles.voltage}
                 role="img"
-                aria-label={`Spannung ${p.voltageSymbol} an ${c.id}: ${spoken(Math.abs(U), 'V')}`}
+                aria-label={`Spannung ${spokenSymbol(p.voltageSymbol)} an ${c.id}: ${spoken(Math.abs(U), 'V')}`}
               >
                 <path className={styles.arrowLine} d={pathD([start, end])} />
                 <path className={styles.arrowHead} d={arrowHeadPath(head, dir, 6)} />

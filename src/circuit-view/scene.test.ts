@@ -3,6 +3,7 @@ import { readMeter, solveDC, validateCircuit } from '../engine';
 import {
   GRID,
   nodeOfPoint,
+  ledScene,
   ohmScene,
   parallelScene,
   meterBenchScene,
@@ -315,5 +316,35 @@ describe('meterBenchScene (Messplatz)', () => {
   it('nicht angeschlossene Messspitze: Spannung 0, Ohmmeter OL', () => {
     expect(read({ plus: 'A', com: null, mode: 'V_DC', range: 20 }).value).toBe(0);
     expect(read({ plus: null, com: 'D', mode: 'OHM', range: 2000 }).display).toBe('OL');
+  });
+});
+
+describe('ledScene', () => {
+  it('rot, 9 V, 360 Ω: Strom durch R1 und D1 gleich, etwa 20 mA', () => {
+    const s = ledScene({ U: 9, R: 360, color: 'red' });
+    checkScene(s);
+    checkWireCurrents(s);
+    expect(s.circuit.components.map((c) => c.id)).toEqual(['U1', 'R1', 'D1']);
+    const sol = solveDC(s.circuit);
+    const i = sol.branchCurrents.get('D1')!;
+    close(sol.branchCurrents.get('R1'), i);
+    expect(i).toBeGreaterThan(0.019);
+    expect(i).toBeLessThan(0.021);
+  });
+
+  it('verkehrt herum eingebaut: Anode unten, praktisch kein Strom', () => {
+    const s = ledScene({ U: 9, R: 360, color: 'green', reversed: true });
+    checkScene(s);
+    checkWireCurrents(s);
+    expect(s.schematic.parts['D1']!.rotation).toBe(270);
+    const led = s.circuit.components.find((c) => c.id === 'D1')!;
+    expect(led.kind === 'led' && led.a).toBe('0');
+    expect(Math.abs(solveDC(s.circuit).branchCurrents.get('R1')!)).toBeLessThan(1e-6);
+  });
+
+  it('durchgebrannt: Kreis offen', () => {
+    const s = ledScene({ U: 9, R: 360, color: 'blue', burnt: true });
+    checkScene(s);
+    expect(Math.abs(solveDC(s.circuit).branchCurrents.get('R1') ?? 0)).toBeLessThan(1e-9);
   });
 });

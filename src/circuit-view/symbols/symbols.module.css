@@ -44,3 +44,24 @@
     fill: Canvas;
   }
 }
+
+/* LED leuchtet: Füllung in der Lichtfarbe der LED (--led-light), Deckkraft je nach Strom */
+.ledGlow {
+  fill: var(--led-light, var(--color-yellow));
+  stroke: none;
+}
+
+/* durchgebrannte LED: Kreuz in Warnfarbe */
+.burnt {
+  stroke: var(--color-red-fg);
+}
+
+@media (forced-colors: active) {
+  .ledGlow {
+    fill: Highlight;
+  }
+
+  .burnt {
+    stroke: CanvasText;
+  }
+}

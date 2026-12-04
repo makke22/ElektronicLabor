@@ -1,5 +1,6 @@
 /** Öffentlicher Einstieg der Lerninhalte (Erklären, Entdecken, Üben, Fehlertexte, Glossar). */
 import { breadboard } from './modules/breadboard';
+import { led } from './modules/led';
 import { meter } from './modules/meter';
 import { ohm } from './modules/ohm';
 import { parallel } from './modules/parallel';
@@ -19,10 +20,18 @@ export { glossary, searchGlossary } from './glossary';
 export type { GlossaryEntry } from './glossary';
 export { measurementTips } from './modules/meter';
 export { bandNames, faultTexts } from './modules/breadboard';
-export { ohm, series, parallel, meter, breadboard };
+export { LED_COLOR_ADJ, nextE12 } from './modules/led';
+export { ohm, series, parallel, meter, breadboard, led };
 
 /** Inhalte je Modul-ID (wie in src/app/modules.ts) */
-export const CONTENT: Readonly<Record<string, ModuleContent>> = { ohm, series, parallel, meter, breadboard };
+export const CONTENT: Readonly<Record<string, ModuleContent>> = {
+  ohm,
+  series,
+  parallel,
+  meter,
+  breadboard,
+  led,
+};
 
 /** Aufgabenvorlage per ID über alle Module */
 export function findTemplate(id: string): ExerciseTemplate | undefined {

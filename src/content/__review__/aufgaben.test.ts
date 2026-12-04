@@ -114,6 +114,29 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const U = Number(/mit ([\d,]+)\sV/.exec(ex.prompt)![1]!.replace(',', '.'));
       return { I: U / sum(fromBands(ex.prompt)) };
     }
+    case 'led-vorwiderstand':
+      return { RV: (g(ex, 'U') - g(ex, 'U_F')) / g(ex, 'I_F') };
+    case 'led-strom':
+      return { I: (g(ex, 'U') - g(ex, 'U_F')) / g(ex, 'R_V') };
+    case 'led-normwert': {
+      const UR = g(ex, 'U') - g(ex, 'U_F');
+      const RV = UR / g(ex, 'I_F');
+      // nächstgrößerer E12-Wert, unabhängig vom Generator
+      const dec = 10 ** Math.floor(Math.log10(RV));
+      const E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82, 100];
+      const RN = (E12.find((e) => (e / 10) * dec >= RV - 1e-9)! / 10) * dec;
+      return { RV, RN, I: UR / RN };
+    }
+    case 'led-leistung': {
+      const UF = g(ex, 'U_F');
+      const UR = g(ex, 'U') - UF;
+      const I = UR / g(ex, 'R_V');
+      return { I, PR: UR * I, PLED: UF * I };
+    }
+    case 'led-reihe': {
+      const UR = g(ex, 'U') - 2 * g(ex, 'U_F');
+      return { UR, RV: UR / g(ex, 'I_F') };
+    }
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
   }
@@ -130,8 +153,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 24 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(24);
+  it('alle 29 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(29);
   });
 
   for (const tpl of templates) {
@@ -174,8 +197,9 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
       for (let seed = 1; seed <= 60; seed++) {
         const ex = tpl.generate(seed);
         const c = ex.circuit;
-        // Messtechnik-Aufgaben (Bereich, Auflösung, Belastungsfehler) kommen ohne Schaltung aus
-        expect(c !== undefined, ex.id).toBe(tpl.moduleId !== 'meter' && !NO_CIRCUIT_BB.has(tpl.id));
+        // Messtechnik-Aufgaben (Bereich, Auflösung, Belastungsfehler) und LED-Aufgaben kommen ohne Schaltung aus
+        const noCircuit = tpl.moduleId === 'meter' || tpl.moduleId === 'led' || NO_CIRCUIT_BB.has(tpl.id);
+        expect(c !== undefined, ex.id).toBe(!noCircuit);
         if (!c) continue;
         for (const r of c.R) expect(isE12(r), `${ex.id}: ${r}`).toBe(true);
         for (const gv of ex.given.filter((x) => /^R(_\d)?$/.test(x.symbol))) {

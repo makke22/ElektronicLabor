@@ -7,3 +7,5 @@ export { readMeter } from './meter/readMeter';
 export { METER_RANGES } from './meter/spec';
 export { formatQuantity, parseQuantity, siPrefix, E12, E24, nearestE } from './units';
 export type { FormatOptions, SiPrefix } from './units';
+export { LED_UF, LED_I_RATED, LED_I_MAX, ledCurrent, ledVoltage } from './led/spec';
+export type { LedColor } from './led/spec';

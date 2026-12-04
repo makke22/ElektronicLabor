@@ -338,6 +338,78 @@ export function ohmScene({ U, R }: OhmParams): Scene {
   return buildParallel('ohm', U, [R], 'Stromkreis mit einem Widerstand');
 }
 
+export interface LedSceneParams {
+  U: number;
+  /** Vorwiderstand in Ω */
+  R: number;
+  color: 'red' | 'green' | 'blue';
+  /** LED verkehrt herum eingebaut (Katode an der Seite des Vorwiderstands) */
+  reversed?: boolean | undefined;
+  /** LED ist durchgebrannt (offen) */
+  burnt?: boolean | undefined;
+}
+
+/**
+ * LED mit Vorwiderstand: Quelle U1 links (+ oben), Vorwiderstand R1 oben waagrecht, LED D1 rechts
+ * senkrecht. Richtig eingebaut liegt die Anode oben (Knoten „2“), verkehrt herum unten.
+ */
+export function ledScene({ U, R, color, reversed = false, burnt = false }: LedSceneParams): Scene {
+  const xRight = SRC_X + 32 * GRID; // 352
+  const bottom = TOP + 20 * GRID; // 224
+  const yMid = (TOP + bottom) / 2; // 144
+  const src: Component = { kind: 'vsource', id: 'U1', pos: '1', neg: '0', U };
+  const res: Component = { kind: 'resistor', id: 'R1', a: '1', b: '2', R };
+  const led: Component = {
+    kind: 'led',
+    id: 'D1',
+    a: reversed ? '0' : '2',
+    b: reversed ? '2' : '0',
+    color,
+    ...(burnt ? { burnt: true } : {}),
+  };
+  const L = new LayoutBuilder();
+  const [sp, sn] = L.place(src, {
+    at: { x: SRC_X, y: yMid },
+    rotation: 90,
+    label: '',
+    labelSide: 'right',
+    voltageSymbol: 'U',
+  });
+  const [ra, rb] = L.place(res, {
+    at: { x: (SRC_X + xRight) / 2, y: TOP },
+    rotation: 0,
+    labelSide: 'above',
+    voltageSymbol: 'U_R',
+  });
+  // Lichtpfeile zeigen nach rechts, Name und Farbe stehen links
+  const [la, lb] = L.place(led, {
+    at: { x: xRight, y: yMid },
+    rotation: reversed ? 270 : 90,
+    labelSide: 'left',
+    voltageSymbol: reversed ? 'U_LED' : 'U_F',
+  });
+  const ledTop = reversed ? lb : la;
+  const ledBot = reversed ? la : lb;
+  const sign = reversed ? -1 : 1;
+  L.wire({ from: sp, to: ra, via: [{ x: SRC_X, y: TOP }], carries: [term('R1')], currentSymbol: 'I' });
+  L.wire({ from: rb, to: ledTop, via: [{ x: xRight, y: TOP }], carries: [term('D1', sign)] });
+  L.wire({
+    from: ledBot,
+    to: sn,
+    via: [
+      { x: xRight, y: bottom },
+      { x: SRC_X, y: bottom },
+    ],
+    carries: [term('D1', sign)],
+  });
+  return {
+    id: 'led',
+    title: `Stromkreis mit Vorwiderstand und Leuchtdiode${reversed ? ' (verkehrt herum eingebaut)' : ''}`,
+    circuit: { id: 'led', components: [src, res, led] },
+    schematic: L.build(),
+  };
+}
+
 /**
  * Parallelschaltung mit 2–6 Zweigen nebeneinander, Knotenpunkte nach CEI EN 60617.
  * Mit `ammeter` sitzt ein Amperemeter `A1` in der Hauptleitung (at = 0, Gesamtstrom I) oder im

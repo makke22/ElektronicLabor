@@ -102,6 +102,10 @@
 }
 
 /* ── Zählpfeile ── */
+.sub {
+  font-size: 0.75em;
+}
+
 .annotation {
   font-size: var(--text-subheadline);
   font-weight: var(--weight-semibold);

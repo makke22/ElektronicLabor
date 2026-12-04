@@ -63,6 +63,24 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
   'breadboard-farbcode': (ex) => [givenOrBands(ex)],
   'breadboard-toleranz': (ex) => [givenOrBands(ex) * 0.95, givenOrBands(ex) * 1.05],
   'breadboard-strom': ({ circuit: c }) => [c!.U / sum(c!.R)],
+  'led-vorwiderstand': (ex) => [(givenValue(ex, 'U') - givenValue(ex, 'U_F')) / givenValue(ex, 'I_F')],
+  'led-strom': (ex) => [(givenValue(ex, 'U') - givenValue(ex, 'U_F')) / givenValue(ex, 'R_V')],
+  'led-normwert': (ex) => {
+    const UR = givenValue(ex, 'U') - givenValue(ex, 'U_F');
+    const R = UR / givenValue(ex, 'I_F');
+    const RN = E12_RANGE.find((r) => r >= R)!;
+    return [R, RN, UR / RN];
+  },
+  'led-leistung': (ex) => {
+    const UF = givenValue(ex, 'U_F');
+    const UR = givenValue(ex, 'U') - UF;
+    const I = UR / givenValue(ex, 'R_V');
+    return [I, UR * I, UF * I];
+  },
+  'led-reihe': (ex) => {
+    const UR = givenValue(ex, 'U') - 2 * givenValue(ex, 'U_F');
+    return [UR, UR / givenValue(ex, 'I_F')];
+  },
   'parallel-leistung': ({ circuit: c }) => [
     ...c!.R.map((r) => c!.U ** 2 / r),
     sum(c!.R.map((r) => c!.U ** 2 / r)),
@@ -95,6 +113,11 @@ const NO_CIRCUIT = new Set([
   'meter-belastung',
   'breadboard-farbcode',
   'breadboard-toleranz',
+  'led-vorwiderstand',
+  'led-strom',
+  'led-normwert',
+  'led-leistung',
+  'led-reihe',
 ]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
