@@ -25,9 +25,13 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Engine: Leuchtdiode (LED) mit Shockley-Kennlinie, Newton-Raphson mit Schrittbegrenzung; über 30 mA brennt sie durch (Ereignis `led-burnt`).
 - Modul **LED**: Entdecken mit Spannung, Vorwiderstand (E12), Farbe (rot, grün, blau) und Einbaurichtung. Das Schaltzeichen nach CEI EN 60617 füllt sich je nach Strom, Kennlinien aller drei Farben mit Arbeitspunkt, Zustandstext („leuchtet hell“, „sperrt“ …). Eine durchgebrannte LED bleibt kaputt, bis man sie ersetzt; Hinweis bei überschrittener Sperrspannung. Erklären (Aufbau, Durchlassspannung, Vorwiderstand, Grenzwerte und Leistung); Üben mit fünf Vorlagen (Vorwiderstand, Strom, E12-Normwert, Leistung, zwei LEDs in Reihe). Glossar: Durchlassspannung, Durchlass-/Sperrrichtung, Anode/Katode.
 - Schaltplan: tiefgestellte Indizes in Beschriftungen (z. B. U_F, U_R).
+- Engine: Kondensator (`capacitor`, mit Anfangsspannung) und Zeitrechnung `solveTransient` (Begleitmodelle, Euler-Start, dann Trapezregel; Fehler bei 80 Schritten je τ unter 0,02 % von U); analytische Referenzen in `analytic/rc.ts`.
+- Modul **Kondensator**: Entdecken mit RC-Glied, Schalter Laden/Entladen (die Kurve startet bei der aktuellen Spannung), Wiedergabe mit 1 τ pro Sekunde oder Zeitregler (Bild auf/ab = 1 τ), ein Kondensator, zwei parallel oder zwei in Reihe mit C_ges und Teilspannungen u_C1/u_C2. Zeitverläufe u(t) und i(t) mit Marken bei 1 τ … 5 τ, Tabelle u_C nach 1 τ … 5 τ (63 % … 99 %). Erklären (Aufbau und Elko, Laden, Zeitkonstante, Entladen, Schaltungen); Üben mit sechs Vorlagen (τ und Ladezeit, Ladestrom, Spannung nach n·τ, parallel, Entladen, Reihe). Glossar: Elektrolytkondensator, RC-Glied, Laden/Entladen.
+- Diagramme: Wertetabelle mit `tableEvery` (nur jede n-te Stützstelle), `markersInTable` und `inTable` je Reihe; Play/Pause-Icons.
 
 ### Behoben
 
+- Diagramme: Die Wertetabelle ist per Tastatur scrollbar (eigener Bereich mit Namen und Fokusring) und wird nur bei offener Tabelle berechnet.
 - Segment-Schalter: Die Auswahlmarke blendet per CSS-Übergang ein statt mit einer Layout-Animation. Ein Klick erzwingt kein Layout der ganzen Seite mehr (Breadboard „Reihe/Parallel“ bei 15 Klicks/s: Frames über 20 ms von 47 % auf 16 %, p95 50 → 33 ms bei 4× Drosselung).
 - Lerntexte: schmales geschütztes Leerzeichen (U+202F) vor Einheiten und Prozent in allen Modulen.
 - Schaltplan: erzwingt beim Einblenden kein Layout mehr.
