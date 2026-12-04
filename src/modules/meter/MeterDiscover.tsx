@@ -42,12 +42,13 @@ const U_MAX = 24;
 const fmt = (v: number, unit: string) => formatQuantity(v, unit);
 const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
 
-const FUNCTIONS: ReadonlyArray<{ value: MeterFunction; label: string }> = [
-  { value: 'off', label: 'Aus' },
-  { value: 'V', label: 'V⎓' },
-  { value: 'mA', label: 'mA⎓' },
-  { value: 'A10', label: '10 A⎓' },
-  { value: 'OHM', label: 'Ω' },
+// Reihenfolge wie auf vielen Geräten: Strombereiche am Ende, damit man nicht über sie hinweg dreht
+const FUNCTIONS: ReadonlyArray<{ value: MeterFunction; label: string; ariaLabel: string }> = [
+  { value: 'off', label: 'Aus', ariaLabel: 'Aus' },
+  { value: 'V', label: 'V⎓', ariaLabel: 'V, Gleichspannung' },
+  { value: 'OHM', label: 'Ω', ariaLabel: 'Ω, Widerstand in Ohm' },
+  { value: 'mA', label: 'mA⎓', ariaLabel: 'mA, Gleichstrom bis 200 Milliampere' },
+  { value: 'A10', label: '10 A⎓', ariaLabel: '10 A, Gleichstrom bis 10 Ampere' },
 ];
 
 const FUNCTION_SPOKEN: Record<MeterFunction, string> = {
@@ -208,18 +209,30 @@ export function MeterDiscover() {
   const [announce, setAnnounce] = useAnnounce();
 
   const latest = useRef(state);
+  const adviceRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     latest.current = state;
   });
 
   const update = useCallback(
     (action: BenchAction, say?: (s: BenchState, r: MeterReading) => string) => {
-      const t = step(latest.current, action);
+      const prev = latest.current;
+      const t = step(prev, action);
       latest.current = t.state;
       setState(t.state);
+      // Regler ohne Ansage: nichts weiter rechnen (Frame-Budget)
+      if (!say && !t.blew && t.achieved.length === 0) return;
       const reading = readBench(t.state);
       const parts: string[] = [];
-      if (say) parts.push(say(t.state, reading));
+      if (say) {
+        parts.push(say(t.state, reading));
+        // geänderter Hinweis wird mit angesagt (der Hinweistext selbst ist keine Live-Region)
+        const before = adviceFor(prev, readBench(prev));
+        const after = adviceFor(t.state, reading);
+        if (after.kind !== before.kind || after.what !== before.what) {
+          parts.push(`Hinweis: ${describe(after, t.state, reading).title}.`);
+        }
+      }
       if (t.blew) {
         parts.push(
           t.blew === 'parallel'
@@ -326,16 +339,21 @@ export function MeterDiscover() {
             range={state.func === 'off' ? undefined : rangeText(state.func, rangeOf(state))}
             idle=""
             idleSpoken="ausgeschaltet"
+            status={blown ? 'die Sicherung ist durchgebrannt' : undefined}
           />
-          <Callout variant={advice.variant} title={advice.title}>
-            <RichText text={advice.text} />
-          </Callout>
+          {/* nimmt den Fokus auf, wenn „Sicherung ersetzen“ verschwindet */}
+          <div ref={adviceRef} tabIndex={-1} className={styles.advice}>
+            <Callout variant={advice.variant} title={advice.title}>
+              <RichText text={advice.text} />
+            </Callout>
+          </div>
           {blown && (
             <div className={styles.actions}>
               <Button
-                onClick={() =>
-                  update({ type: 'replace-fuse' }, (s, r) => `Sicherung ersetzt. ${display(s, r)}`)
-                }
+                onClick={() => {
+                  update({ type: 'replace-fuse' }, (s, r) => `Sicherung ersetzt. ${display(s, r)}`);
+                  adviceRef.current?.focus();
+                }}
               >
                 Sicherung ersetzen
               </Button>
@@ -387,6 +405,7 @@ export function MeterDiscover() {
             <SegmentedControl
               label="Drehschalter"
               options={FUNCTIONS}
+              activation="manual"
               value={state.func}
               onChange={(f) =>
                 update(
@@ -405,7 +424,7 @@ export function MeterDiscover() {
                 onChange={(v) =>
                   update(
                     { type: 'range', index: Number(v) },
-                    (s, r) => `Bereich ${rangeText(s.func, rangeOf(s))}. ${display(s, r)}`,
+                    (s, r) => `Bereich ${spoken(rangeOf(s), UNIT[s.func])}. ${display(s, r)}`,
                   )
                 }
                 size="small"
@@ -422,6 +441,7 @@ export function MeterDiscover() {
               <SegmentedControl
                 label="Rote Messspitze (+) an"
                 options={POINT_OPTIONS}
+                activation="manual"
                 value={state.red ?? 'none'}
                 onChange={(v) => dropProbe('red', v === 'none' ? null : v)}
                 size="small"
@@ -433,6 +453,7 @@ export function MeterDiscover() {
               <SegmentedControl
                 label="Schwarze Messspitze (COM) an"
                 options={POINT_OPTIONS}
+                activation="manual"
                 value={state.black ?? 'none'}
                 onChange={(v) => dropProbe('black', v === 'none' ? null : v)}
                 size="small"

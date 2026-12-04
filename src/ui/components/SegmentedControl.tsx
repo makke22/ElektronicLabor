@@ -8,6 +8,8 @@ import styles from './SegmentedControl.module.css';
 export interface SegmentOption<T extends string> {
   value: T;
   label: string;
+  /** Name für Screenreader, wenn die Beschriftung ein Kürzel ist; beginnt mit der sichtbaren Beschriftung */
+  ariaLabel?: string;
   icon?: ReactNode;
   /** nur Variante „tabs“: id des gesteuerten Panels */
   controls?: string;
@@ -26,6 +28,11 @@ export interface SegmentedControlProps<T extends string> {
   size?: 'regular' | 'small';
   /** viele Optionen: Segmente brechen in weitere Zeilen um (Mindestbreite je Segment, Touch-Ziel ≥ 44 px) */
   wrap?: boolean;
+  /**
+   * „auto“: Pfeiltasten wählen sofort aus (Standard). „manual“: Pfeiltasten bewegen nur den Fokus,
+   * Leertaste/Enter wählen aus – für Auswahlen, deren Zwischenstufen etwas auslösen (Drehschalter).
+   */
+  activation?: 'auto' | 'manual';
   className?: string | undefined;
 }
 
@@ -38,6 +45,7 @@ export function SegmentedControl<T extends string>({
   idPrefix,
   size = 'regular',
   wrap = false,
+  activation = 'auto',
   className,
 }: SegmentedControlProps<T>) {
   const autoId = useId();
@@ -55,19 +63,22 @@ export function SegmentedControl<T extends string>({
     const next = ((index % n) + n) % n;
     const option = options[next];
     if (!option) return;
-    onChange(option.value);
+    if (activation === 'auto') onChange(option.value);
     refs.current[next]?.focus();
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    // bei manueller Auswahl von der fokussierten Option aus weiterzählen
+    const focused = refs.current.indexOf(e.currentTarget);
+    const from = activation === 'manual' && focused >= 0 ? focused : selectedIndex;
     switch (e.key) {
       case 'ArrowRight':
       case 'ArrowDown':
-        move(selectedIndex + 1);
+        move(from + 1);
         break;
       case 'ArrowLeft':
       case 'ArrowUp':
-        move(selectedIndex - 1);
+        move(from - 1);
         break;
       case 'Home':
         move(0);
@@ -100,6 +111,7 @@ export function SegmentedControl<T extends string>({
             type="button"
             role={isTabs ? 'tab' : 'radio'}
             aria-checked={isTabs ? undefined : selected}
+            aria-label={option.ariaLabel}
             aria-selected={isTabs ? selected : undefined}
             aria-controls={isTabs ? option.controls : undefined}
             tabIndex={selected ? 0 : -1}

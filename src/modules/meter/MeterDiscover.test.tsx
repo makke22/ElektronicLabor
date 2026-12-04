@@ -14,7 +14,7 @@ const status = () => screen.getAllByRole('status')[0]!;
 describe('Multimeter – Entdecken', () => {
   it('startet mit V⎓ im 20-V-Bereich und freien Messspitzen', () => {
     render(<MeterDiscover />);
-    expect(within(group('Drehschalter')).getByRole('radio', { name: 'V⎓' })).toHaveAttribute(
+    expect(within(group('Drehschalter')).getByRole('radio', { name: /^V,/ })).toHaveAttribute(
       'aria-checked',
       'true',
     );
@@ -52,7 +52,7 @@ describe('Multimeter – Entdecken', () => {
 
   it('Amperemeter parallel zur Quelle: Sicherung brennt durch und bleibt es, bis man sie ersetzt', () => {
     render(<MeterDiscover />);
-    choose('Drehschalter', 'mA⎓');
+    choose('Drehschalter', /^mA,/);
     red('A');
     black('D');
     expect(screen.getByText('Sicherung durchgebrannt')).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe('Multimeter – Entdecken', () => {
 
   it('Strom in Reihe: Brücke ziehen, Amperemeter in die Lücke', () => {
     render(<MeterDiscover />);
-    choose('Drehschalter', 'mA⎓');
+    choose('Drehschalter', /^mA,/);
     fireEvent.click(screen.getByRole('switch', { name: /Drahtbrücke gesteckt/ }));
     red('B');
     black('C');
@@ -78,7 +78,7 @@ describe('Multimeter – Entdecken', () => {
 
   it('Ohmmeter: Err unter Spannung, Wert bei offenem Schalter', () => {
     render(<MeterDiscover />);
-    choose('Drehschalter', 'Ω');
+    choose('Drehschalter', /^Ω,/);
     red('C');
     black('D');
     expect(display()).toHaveAccessibleName(/^Multimeter: E r r/);

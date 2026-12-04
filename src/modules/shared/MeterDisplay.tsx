@@ -14,6 +14,8 @@ export interface MeterDisplayProps {
   idle?: string;
   /** gesprochener Text ohne Anzeige (Standard: „nicht eingesetzt“) */
   idleSpoken?: string;
+  /** Zusatz für Screenreader, z. B. „die Sicherung ist durchgebrannt“ */
+  status?: string | undefined;
   className?: string | undefined;
 }
 
@@ -27,10 +29,11 @@ export function MeterDisplay({
   range,
   idle = '– – –',
   idleSpoken = 'nicht eingesetzt',
+  status,
   className,
 }: MeterDisplayProps) {
   const text = reading ? reading.display : idle;
-  const spoken = `${title}: ${reading ? meterSpoken(reading) : idleSpoken}`;
+  const spoken = `${title}: ${reading ? meterSpoken(reading) : idleSpoken}${status ? `, ${status}` : ''}`;
   return (
     <div className={cx(styles.meter, className)} role="img" aria-label={spoken}>
       <div className={styles.head}>

@@ -114,7 +114,7 @@ div.schematic {
   justify-content: center;
   width: calc(24px * var(--font-scale));
   height: calc(24px * var(--font-scale));
-  border: var(--border-width) solid var(--color-separator-opaque);
+  border: calc(var(--border-width) * 2) solid var(--color-label-secondary);
   border-radius: 50%;
   color: var(--color-label);
 }
@@ -143,4 +143,13 @@ div.schematic {
   font-size: var(--text-subheadline);
   line-height: var(--leading-subheadline);
   color: var(--color-label-secondary);
+}
+
+.advice {
+  border-radius: var(--radius-m);
+}
+
+.advice:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 2px;
 }

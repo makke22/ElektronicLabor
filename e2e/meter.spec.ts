@@ -53,11 +53,11 @@ test('Alle vier Messaufträge per Tastatur-Bedienelementen', async ({ page }) =>
   await page.getByRole('switch', { name: /Drahtbrücke/ }).click();
   await pick(page, 'Rote Messspitze (+) an', 'B');
   await pick(page, 'Schwarze Messspitze (COM) an', 'C');
-  await pick(page, 'Drehschalter', 'mA⎓');
+  await pick(page, 'Drehschalter', /^mA,/);
   await pick(page, 'Messbereich', /^20\smA$/);
   await expect(display(page)).toHaveAccessibleName(/Milliampere$/);
   // R₂ spannungsfrei
-  await pick(page, 'Drehschalter', 'Ω');
+  await pick(page, 'Drehschalter', /^Ω,/);
   await page.getByRole('switch', { name: /Drahtbrücke/ }).click();
   await page.getByRole('switch', { name: /Schalter S₁/ }).click();
   await pick(page, 'Rote Messspitze (+) an', 'C');
@@ -71,7 +71,7 @@ test('Sicherung: Amperemeter parallel zur Quelle brennt sie durch, Ersetzen hilf
   page,
 }) => {
   await page.goto('./#/meter');
-  await pick(page, 'Drehschalter', 'mA⎓');
+  await pick(page, 'Drehschalter', /^mA,/);
   await pick(page, 'Rote Messspitze (+) an', 'A');
   await pick(page, 'Schwarze Messspitze (COM) an', 'D');
   await expect(page.getByText(/^Sicherung durchgebrannt/)).toBeVisible();
@@ -113,10 +113,10 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('tab', { name: view })).toHaveAttribute('aria-selected', 'true');
       if (view === 'Entdecken') {
         // mit Fehlerhinweis und Messwert prüfen
-        await pick(page, 'Drehschalter', 'Ω');
+        await pick(page, 'Drehschalter', /^Ω,/);
         await pick(page, 'Rote Messspitze (+) an', 'C');
         await pick(page, 'Schwarze Messspitze (COM) an', 'D');
-        await expect(page.getByText('Err: unter Spannung')).toBeVisible();
+        await expect(page.getByRole('note').getByText(/^Err: unter Spannung/)).toBeVisible();
       }
       const r = await new AxeBuilder({ page } as unknown as ConstructorParameters<typeof AxeBuilder>[0])
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -127,3 +127,33 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('Tastatur: Pfeiltasten im Drehschalter wählen erst mit Leertaste – keine Sicherung brennt unterwegs durch', async ({
+  page,
+}) => {
+  await page.goto('./#/meter');
+  await pick(page, 'Rote Messspitze (+) an', 'A');
+  await pick(page, 'Schwarze Messspitze (COM) an', 'D');
+  const v = page.getByRole('radiogroup', { name: 'Drehschalter' }).getByRole('radio', { name: /^V,/ });
+  await v.focus();
+  // V → Ω → mA → 10 A → Aus → V → Ω: nur der Fokus wandert
+  for (let k = 0; k < 6; k++) await page.keyboard.press('ArrowRight');
+  await expect(v).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText(/^Sicherung durchgebrannt/)).toHaveCount(0);
+  await page.keyboard.press('Space');
+  await expect(
+    page.getByRole('radiogroup', { name: 'Drehschalter' }).getByRole('radio', { name: /^Ω,/ }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await expect(display(page)).toHaveAccessibleName(/^Multimeter: E r r/);
+});
+
+test('Sicherung ersetzen: Fokus landet auf dem Hinweis, Anzeige nennt die Sicherung', async ({ page }) => {
+  await page.goto('./#/meter');
+  await pick(page, 'Drehschalter', /^mA,/);
+  await pick(page, 'Rote Messspitze (+) an', 'A');
+  await pick(page, 'Schwarze Messspitze (COM) an', 'D');
+  await expect(display(page)).toHaveAccessibleName(/die Sicherung ist durchgebrannt$/);
+  await pick(page, 'Rote Messspitze (+) an', 'frei');
+  await page.getByRole('button', { name: 'Sicherung ersetzen' }).click();
+  await expect(page.locator(':focus')).toContainText('Messspitzen anlegen');
+});

@@ -75,32 +75,34 @@ export const ProbeOverlay = memo(function ProbeOverlay({ red, black, onDrop }: P
           </text>
         </g>
       ))}
-      {(['black', 'red'] as const).map((probe) => {
-        const tip = tips[probe];
-        const end = LEAD_END[probe];
-        const lead = `M ${end.x} ${end.y} C ${end.x - 40} ${end.y}, ${tip.x + 80} ${tip.y + 60}, ${tip.x + 33} ${tip.y + 33}`;
-        return (
-          <g key={probe} className={probe === 'red' ? styles.red : styles.black}>
-            <path d={lead} className={styles.lead} />
-            <g
-              className={styles.probe}
-              transform={`translate(${tip.x} ${tip.y})`}
-              data-probe={probe}
-              {...handlers(probe)}
-            >
-              {/* großes, unsichtbares Griffziel (Touch ≥ 44 px) */}
-              <circle cx={22} cy={22} r={48} className={styles.hit} />
-              <g transform="scale(1.5)">
-                <path d="M 0 0 L 10 6 L 30 26 L 26 30 L 6 10 Z" className={styles.body} />
-                <circle r={3} className={styles.tip} />
-                <text x={34} y={46} className={styles.probeLabel}>
-                  {probe === 'red' ? '+' : 'COM'}
-                </text>
+      {(red !== null && red === black ? (['red', 'black'] as const) : (['black', 'red'] as const)).map(
+        (probe) => {
+          const tip = tips[probe];
+          const end = LEAD_END[probe];
+          const lead = `M ${end.x} ${end.y} C ${end.x - 40} ${end.y}, ${tip.x + 80} ${tip.y + 60}, ${tip.x + 33} ${tip.y + 33}`;
+          return (
+            <g key={probe} className={probe === 'red' ? styles.red : styles.black}>
+              <path d={lead} className={styles.lead} />
+              <g
+                className={styles.probe}
+                transform={`translate(${tip.x} ${tip.y})`}
+                data-probe={probe}
+                {...handlers(probe)}
+              >
+                {/* großes, unsichtbares Griffziel (Touch ≥ 44 px) */}
+                <circle cx={22} cy={22} r={48} className={styles.hit} />
+                <g transform="scale(1.5)">
+                  <path d="M 0 0 L 10 6 L 30 26 L 26 30 L 6 10 Z" className={styles.body} />
+                  <circle r={3} className={styles.tip} />
+                  <text x={34} y={46} className={styles.probeLabel}>
+                    {probe === 'red' ? '+' : 'COM'}
+                  </text>
+                </g>
               </g>
             </g>
-          </g>
-        );
-      })}
+          );
+        },
+      )}
     </g>
   );
 });

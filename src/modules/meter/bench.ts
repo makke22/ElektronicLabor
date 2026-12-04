@@ -76,8 +76,16 @@ export function benchScene(s: BenchState, U = s.U) {
   });
 }
 
+const readings = new WeakMap<BenchState, MeterReading>();
+
+/** Anzeige zum Zustand; je Zustandsobjekt nur einmal gelöst (Frame-Budget) */
 export function readBench(s: BenchState): MeterReading {
-  return readMeter(benchScene(s).circuit, 'M1');
+  let r = readings.get(s);
+  if (!r) {
+    r = readMeter(benchScene(s).circuit, 'M1');
+    readings.set(s, r);
+  }
+  return r;
 }
 
 /** Elektrischer Knoten eines Messpunkts; mit gesteckter Brücke sind B und C derselbe Knoten */
