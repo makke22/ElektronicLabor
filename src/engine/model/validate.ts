@@ -34,6 +34,9 @@ function invalidValue(c: Component): string | null {
       return positive(c.Irated) ? null : 'Der Nennstrom der Sicherung muss größer als 0 sein.';
     case 'led':
       return c.color in LED_UF ? null : 'Diese LED-Farbe gibt es nicht.';
+    case 'capacitor':
+      if (!positive(c.C)) return 'Die Kapazität C muss größer als 0 sein.';
+      return c.u0 === undefined || finite(c.u0) ? null : 'Die Anfangsspannung muss eine Zahl sein.';
     case 'meter':
       if (c.mode === 'off') return null;
       return isValidRange(c.mode, c.range) ? null : 'Dieser Messbereich passt nicht zur Messart.';

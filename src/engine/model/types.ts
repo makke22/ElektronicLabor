@@ -80,6 +80,19 @@ export interface Led {
   burnt?: boolean;
 }
 
+/**
+ * Kondensator: Kapazität C in F, Anfangsspannung u0 = φ(a) − φ(b) in V (Standard 0).
+ * Im Gleichstrom-Arbeitspunkt (solveDC) ist er offen; den zeitlichen Verlauf liefert solveTransient.
+ */
+export interface Capacitor {
+  kind: 'capacitor';
+  id: ComponentId;
+  a: NodeId;
+  b: NodeId;
+  C: number;
+  u0?: number;
+}
+
 export type MeterMode = 'off' | 'V_DC' | 'A_DC_mA' | 'A_DC_10A' | 'OHM';
 
 /**
@@ -96,7 +109,8 @@ export interface Meter {
   range: number;
 }
 
-export type Component = Resistor | VoltageSource | CurrentSource | Switch | Wire | Fuse | Led | Meter;
+export type Component =
+  Resistor | VoltageSource | CurrentSource | Switch | Wire | Fuse | Led | Capacitor | Meter;
 export type ComponentKind = Component['kind'];
 
 export interface Circuit {
@@ -120,7 +134,7 @@ export interface Solution {
   /** Knotenpotentiale gegen GROUND in V (GROUND = 0). Knoten ohne Verbindung zu einer Quelle: NaN. */
   nodeVoltages: Map<NodeId, number>;
   /**
-   * Bauteilströme in A. Resistor/Switch/Wire/Fuse/Led: positiv von a nach b.
+   * Bauteilströme in A. Resistor/Switch/Wire/Fuse/Led/Capacitor: positiv von a nach b.
    * vsource: positiv bei Abgabe (in der Quelle von neg nach pos). Details: docs/engine-api.md.
    */
   branchCurrents: Map<ComponentId, number>;

@@ -30,6 +30,8 @@ export function componentAriaLabel(c: Component): string {
       return `Drahtbrücke ${c.id}${c.removed ? ', gezogen' : ''}`;
     case 'led':
       return `Leuchtdiode ${c.id}, ${LED_COLOR[c.color]}${c.burnt ? ', durchgebrannt' : ''}`;
+    case 'capacitor':
+      return `Kondensator ${c.id}, ${spoken(c.C, 'F')}`;
     case 'meter':
       return `Messgerät ${c.id}, ${METER_MODE[c.mode]}`;
   }

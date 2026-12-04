@@ -12,6 +12,10 @@
  *    Leitwert + Ersatzquelle ersetzt, Schritte 1–3 wiederholen sich bis zur Konvergenz
  *    (mit Spannungsbegrenzung je Schritt, docs/PLAN.md § 4).
  * 5. Sicherungen und LEDs prüfen: brennt eine durch, wird mit offenem Bauteil erneut gerechnet.
+ *
+ * Kondensatoren sind im Gleichstrom-Arbeitspunkt offen. Für die Zeitrechnung (transient/) setzt
+ * `solveCore` sie über `companions` als Begleitmodell ein: Leitwert g mit Ersatzspannung U,
+ * i = g · (u − U) (Trapezregel bzw. Euler rückwärts).
  */
 import type { Circuit, Component, ComponentId, NodeId, SimEvent, Solution } from '../model/types';
 import { GROUND } from '../model/types';
@@ -52,6 +56,14 @@ interface CoreState {
   burnt: Set<ComponentId>;
   /** Arbeitspunkt (Spannung Anode − Katode) je LED für die Linearisierung */
   ledU: Map<ComponentId, number>;
+  /** Begleitmodelle der Kondensatoren (nur in der Zeitrechnung) */
+  companions: ReadonlyMap<ComponentId, Companion>;
+}
+
+/** Begleitmodell eines Speicherbauteils für einen Zeitschritt: i = g · (u − U) */
+export interface Companion {
+  g: number;
+  U: number;
 }
 
 interface PassResult {
@@ -129,6 +141,11 @@ function toElement(comp: Component, a: number, b: number, state: CoreState): Ele
     }
     case 'isource':
       return Number.isFinite(comp.I) ? { t: 'I', a, b, I: comp.I } : null;
+    case 'capacitor': {
+      // Gleichstrom: offen. Zeitrechnung: Leitwert mit Ersatzspannung aus dem letzten Schritt.
+      const k = state.companions.get(comp.id);
+      return k ? { t: 'N', a, b, g: k.g, U: k.U } : null;
+    }
     case 'led': {
       if (comp.burnt || state.burnt.has(comp.id) || !(comp.color in LED_UF)) return null;
       // Linearisierung am Arbeitspunkt u0: I ≈ g·(u − u0) + I(u0) = g·(u − U) mit U = u0 − I(u0)/g
@@ -338,7 +355,10 @@ function exceeds(current: number, rated: number): boolean {
 }
 
 /** Interner Löser: liefert zusätzlich lokale Potentiale und Inseln (für readMeter). */
-export function solveCore(c: Circuit): CoreResult {
+export function solveCore(
+  c: Circuit,
+  companions: ReadonlyMap<ComponentId, Companion> = new Map(),
+): CoreResult {
   const nodes: NodeId[] = [GROUND];
   const nodeIndex = new Map<NodeId, number>([[GROUND, 0]]);
   for (const comp of c.components) {
@@ -351,7 +371,13 @@ export function solveCore(c: Circuit): CoreResult {
   }
   const nNodes = nodes.length;
   const comps = c.components;
-  const state: CoreState = { blown: new Set(), clamped: new Set(), burnt: new Set(), ledU: new Map() };
+  const state: CoreState = {
+    blown: new Set(),
+    clamped: new Set(),
+    burnt: new Set(),
+    ledU: new Map(),
+    companions,
+  };
   const events: SimEvent[] = [];
   const leds: number[] = [];
   comps.forEach((comp, i) => {

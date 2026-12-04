@@ -70,6 +70,16 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 - Mehrere LEDs in Reihe über 30 mA brennen im selben Durchlauf gemeinsam durch (gleicher Strom); welche in echt zuerst ausfällt, bleibt offen. Der Wert `current` im Event kann ohne Vorwiderstand riesig sein (Kennlinie am letzten Newton-Schritt) – die Fehlertexte nennen ihn deshalb nicht.
 - Sperrrichtung: nur G_min (kein Durchbruch modelliert; die Sperrspannung üblicher LEDs von etwa 5 V nennt der Erklärtext).
 
+## Kondensator und Zeitverlauf
+
+- `{ kind: 'capacitor'; id; a; b; C; u0? }` – C in F, Anfangsspannung u0 = φ(a) − φ(b) (Standard 0). Strom positiv von a nach b (= Ladestrom, wenn a die Plusseite ist).
+- `solveDC`: Kondensator offen (eingeschwungener Zustand).
+- `solveTransient(circuit, { tEnd, steps = 2000 })` → `{ t, nodeVoltages, branchCurrents, events, ok }` mit `Float64Array` je Knoten bzw. Bauteil (Länge steps + 1).
+  - t = 0: Der Kondensator hält u0 (Begleitmodell mit sehr großem Leitwert); der Strom springt, z. B. i(0) = U/R beim Laden.
+  - Zwei Schritte Euler rückwärts (g = C/h, U = uₙ), danach Trapezregel (g = 2C/h, U = uₙ + iₙ/g).
+  - Genauigkeit: bei h = τ/400 an jeder Stützstelle < 0,1 % gegenüber `analytic/rc.ts`.
+  - Ereignisse werden über alle Schritte gesammelt, jede Art einmal je Bauteil. Sicherungen und LEDs gelten je Schritt (kein Gedächtnis).
+
 ## Normbezüge und Darstellung
 
 - Messgeräte: CEI EN 61010-1 und CEI EN 61010-2-033 (Handmultimeter, Messkategorien CAT); Gerätesicherungen: CEI EN 60127.
