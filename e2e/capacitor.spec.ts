@@ -52,8 +52,11 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('tab', { name: view }).click();
       await expect(page.getByRole('tab', { name: view })).toHaveAttribute('aria-selected', 'true');
       if (view === 'Entdecken') {
-        await page.getByRole('radio', { name: 'Zwei Kondensatoren in Reihe' }).click();
+        await page.getByRole('radio', { name: /^Reihe/ }).click();
         await expect(page.getByText(/Spannungen in Reihe/)).toBeVisible();
+        // Wertetabellen öffnen: scrollbare Bereiche müssen per Tastatur erreichbar sein
+        for (const sum of await page.getByText('Werte als Tabelle').all()) await sum.click();
+        await expect(page.getByRole('region', { name: /Werte$/ })).toHaveCount(2);
       }
       const r = await new AxeBuilder({ page } as unknown as ConstructorParameters<typeof AxeBuilder>[0])
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

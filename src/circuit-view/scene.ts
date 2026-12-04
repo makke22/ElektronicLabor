@@ -437,7 +437,7 @@ export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams):
   }
   const xK = SRC_X + 20 * GRID; // 256: Umschaltpunkt
   const xC = SRC_X + 40 * GRID; // 416
-  const xC2 = xC + 10 * GRID; // 496
+  const xC2 = xC + 18 * GRID; // 560: Platz für Zählpfeil und Beschriftung von C2 zwischen C1 und C2
   // in Reihe etwas höher, damit U_R und U_C1 sich nicht überlappen
   const bottom = TOP + (arrangement === 'series' ? 24 : 20) * GRID; // 256 bzw. 224
   const yMid = (TOP + bottom) / 2;

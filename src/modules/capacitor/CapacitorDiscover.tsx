@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Chart, type ChartAxis, type ChartMarker, type ChartSeries } from '../../charts';
 import { rcScene, SchematicView, type CapArrangement } from '../../circuit-view';
 import { capacitor, C_VALUES, eSeriesValues } from '../../content';
@@ -10,6 +10,7 @@ import { SegmentedControl } from '../../ui/components/SegmentedControl';
 import { Slider } from '../../ui/components/Slider';
 import { formatWithUnit } from '../../ui/format';
 import { PauseIcon, PlayIcon, RefreshIcon } from '../../ui/icons';
+import { useReducedMotionSafe } from '../../ui/motion';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import styles from './CapacitorDiscover.module.css';
@@ -32,9 +33,10 @@ const R_DEFAULT = R_VALUES.indexOf(10e3);
 const C_DEFAULT = C_VALUES.indexOf(100e-6);
 
 const ARRANGEMENTS: { value: CapArrangement; label: string; ariaLabel: string }[] = [
-  { value: 'single', label: 'Einer', ariaLabel: 'Ein Kondensator' },
-  { value: 'parallel', label: 'Parallel', ariaLabel: 'Zwei Kondensatoren parallel' },
-  { value: 'series', label: 'Reihe', ariaLabel: 'Zwei Kondensatoren in Reihe' },
+  // zugänglicher Name beginnt mit der sichtbaren Beschriftung (WCAG 2.5.3)
+  { value: 'single', label: 'Einer', ariaLabel: 'Einer: ein Kondensator' },
+  { value: 'parallel', label: 'Parallel', ariaLabel: 'Parallel: zwei Kondensatoren' },
+  { value: 'series', label: 'Reihe', ariaLabel: 'Reihe: zwei Kondensatoren in Reihe' },
 ];
 const MODES: { value: 'charge' | 'discharge'; label: string }[] = [
   { value: 'charge', label: 'Laden' },
@@ -43,10 +45,24 @@ const MODES: { value: 'charge' | 'discharge'; label: string }[] = [
 
 const fmt = (v: number, unit: string) => formatQuantity(v, unit);
 const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
+const ARRANGEMENT_TEXT: Readonly<Record<CapArrangement, string>> = {
+  single: 'Ein Kondensator',
+  parallel: 'Zwei Kondensatoren parallel',
+  series: 'Zwei Kondensatoren in Reihe',
+};
+
+/** Gesamtkapazität je Anordnung */
+function totalCapacitance(C: readonly number[], arrangement: CapArrangement): number {
+  if (arrangement === 'parallel') return C[0]! + C[1]!;
+  if (arrangement === 'series') return (C[0]! * C[1]!) / (C[0]! + C[1]!);
+  return C[0]!;
+}
+
 const fmtTau = (n: number) => `${formatWithUnit(n, '', 1).trim()} τ`;
 
 const AXIS_T: ChartAxis = { symbol: 't', unit: 's', color: 'label' };
-const AXIS_U: ChartAxis = { symbol: 'u', unit: 'V', color: 'voltage' };
+/** feste Achse: Ziehen am Regler ändert die Beschriftung nicht (Frame-Budget) */
+const AXIS_U: ChartAxis = { symbol: 'u', unit: 'V', color: 'voltage', range: [0, 12] };
 const AXIS_I: ChartAxis = { symbol: 'i', unit: 'A', color: 'current' };
 
 /** Entdecken: RC-Glied laden und entladen, Zeitverlauf abspielen oder per Regler durchfahren. */
@@ -62,25 +78,33 @@ export function CapacitorDiscover() {
   const [k, setK] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState('');
+  const { reduced } = useReducedMotionSafe();
 
   const R = R_VALUES[rIndex] ?? 10e3;
   const C = useMemo(
     () => (arrangement === 'single' ? [C_VALUES[cIndex]!] : [C_VALUES[cIndex]!, C_VALUES[c2Index]!]),
     [arrangement, cIndex, c2Index],
   );
-  const Cges =
-    arrangement === 'parallel'
-      ? C[0]! + C[1]!
-      : arrangement === 'series'
-        ? (C[0]! * C[1]!) / (C[0]! + C[1]!)
-        : C[0]!;
+  const Cges = totalCapacitance(C, arrangement);
   const tau = R * Cges;
 
-  const scene = useMemo(
-    () => rcScene({ U: source, R, C, arrangement, mode, u0 }),
+  // Rechnung und Diagramme laufen unterbrechbar hinter den Reglern her (Frame-Budget):
+  // Regler und Beschriftung folgen sofort, der Zeitverlauf kommt einen Moment später.
+  const params = useMemo(
+    () => ({ U: source, R, C, arrangement, mode, u0 }),
     [source, R, C, arrangement, mode, u0],
   );
-  const run = useMemo(() => solveTransient(scene.circuit, { tEnd: 5 * tau, steps: STEPS }), [scene, tau]);
+  const calc = useDeferredValue(params);
+  const scene = useMemo(() => rcScene(calc), [calc]);
+  const run = useMemo(
+    () =>
+      solveTransient(scene.circuit, {
+        tEnd: 5 * calc.R * totalCapacitance(calc.C, calc.arrangement),
+        steps: STEPS,
+      }),
+    [scene, calc],
+  );
+  const runTau = calc.R * totalCapacitance(calc.C, calc.arrangement);
 
   /** Kurven als normale Arrays, einmal je Rechnung (Charts, Tabelle, Schaltplan) */
   const curves = useMemo(() => {
@@ -90,8 +114,10 @@ export function CapacitorDiscover() {
     const uc = Array.from(run.nodeVoltages.get('c') ?? [], (v) => clean(v, U_ZERO));
     const um = Array.from(run.nodeVoltages.get('m') ?? [], (v) => clean(v, U_ZERO));
     const ic = Array.from(run.branchCurrents.get('R1') ?? [], (v) => clean(v, I_ZERO));
-    const nodes = [...run.nodeVoltages].map(([n, a]) => [n, Array.from(a)] as const);
-    const branches = [...run.branchCurrents].map(([id, a]) => [id, Array.from(a)] as const);
+    const nodes = [...run.nodeVoltages].map(([n, a]) => [n, Array.from(a, (v) => clean(v, U_ZERO))] as const);
+    const branches = [...run.branchCurrents].map(
+      ([id, a]) => [id, Array.from(a, (v) => clean(v, I_ZERO))] as const,
+    );
     const uSeries: ChartSeries[] = [
       {
         label: 'Kondensatorspannung u',
@@ -106,6 +132,7 @@ export function CapacitorDiscover() {
         showLine: false,
         marker: 'cross',
         markerSize: 10,
+        inTable: false,
         values: uc.map((v, j) => (j > 0 && j % PER_TAU === 0 ? v : null)),
       },
     ];
@@ -115,7 +142,7 @@ export function CapacitorDiscover() {
   const { uc, um, ic } = curves;
 
   const capVoltages = (j: number): number[] =>
-    arrangement === 'series' ? [uc[j]! - um[j]!, um[j]!] : C.map(() => uc[j]!);
+    calc.arrangement === 'series' ? [uc[j]! - um[j]!, um[j]!] : calc.C.map(() => uc[j]!);
 
   /** Momentaufnahme für den Schaltplan */
   const snapshot = useMemo<Solution>(() => {
@@ -154,8 +181,8 @@ export function CapacitorDiscover() {
   }, [playing, run]);
 
   const percent = (u: number) => {
-    const target = mode === 'charge' ? source : 0;
-    const start = arrangement === 'series' ? u0.reduce((a, b) => a + b, 0) : (u0[0] ?? 0);
+    const target = calc.mode === 'charge' ? calc.U : 0;
+    const start = calc.arrangement === 'series' ? calc.u0.reduce((a, b) => a + b, 0) : (calc.u0[0] ?? 0);
     if (Math.abs(target - start) < 1e-9) return 100;
     return Math.round(((u - start) / (target - start)) * 100);
   };
@@ -173,8 +200,10 @@ export function CapacitorDiscover() {
   };
 
   const switchMode = (m: 'charge' | 'discharge') => {
+    if (m === mode) return;
     restartFromNow({ mode: m });
-    setPlaying(true);
+    // bei reduzierter Bewegung kein Autostart: Wiedergabe erst mit „Abspielen“
+    setPlaying(!reduced);
     setStatus(m === 'charge' ? 'Schalter auf Laden gestellt.' : 'Schalter auf Entladen gestellt.');
   };
 
@@ -205,7 +234,20 @@ export function CapacitorDiscover() {
     ],
     [curves, k],
   );
-  const tauRows = [1, 2, 3, 4, 5].map((n) => ({ n, t: n * tau, u: uc[n * PER_TAU]! }));
+  const tauRows = [1, 2, 3, 4, 5].map((n) => ({ n, t: n * runTau, u: uc[n * PER_TAU]! }));
+  const tAt = (j: number) => curves.t[j] ?? 0;
+
+  const togglePlay = () => {
+    if (playing) {
+      setPlaying(false);
+      setStatus(`Angehalten bei ${spoken(t, 's')}, u C ${spoken(uc[k]!, 'V')}.`);
+      return;
+    }
+    if (k >= STEPS) setK(0);
+    // Status leeren: dann ist die Ansage am Ende wieder eine Änderung (auch beim zweiten Mal)
+    setStatus('');
+    setPlaying(true);
+  };
 
   const ucNow = uc[k]!;
   const iNow = ic[k]!;
@@ -272,8 +314,10 @@ export function CapacitorDiscover() {
           </ul>
           {arrangement === 'series' && (
             <p className={styles.note}>
-              Spannungen in Reihe: U<sub>C1</sub> = {fmt(caps[0]!, 'V')}, U<sub>C2</sub> ={' '}
-              {fmt(caps[1]!, 'V')}.{C[0] !== C[1] && ' Am kleineren Kondensator liegt die größere Spannung.'}
+              Spannungen in Reihe: <i>u</i>
+              <sub className={styles.upright}>C1</sub> = {fmt(caps[0]!, 'V')}, <i>u</i>
+              <sub className={styles.upright}>C2</sub> = {fmt(caps[1]!, 'V')}.
+              {C[0] !== C[1] && ' Am kleineren Kondensator liegt die größere Spannung.'}
             </p>
           )}
           <p className={styles.note}>
@@ -305,6 +349,8 @@ export function CapacitorDiscover() {
             xValues={curves.t}
             series={curves.uSeries}
             markers={markers}
+            markersInTable={false}
+            tableEvery={PER_TAU / 4}
             height={200}
           />
           <Chart
@@ -315,6 +361,8 @@ export function CapacitorDiscover() {
             xValues={curves.t}
             series={curves.iSeries}
             markers={iMarkers}
+            markersInTable={false}
+            tableEvery={PER_TAU / 4}
             height={160}
           />
           <table className={styles.tauTable}>
@@ -323,7 +371,8 @@ export function CapacitorDiscover() {
               <tr>
                 <th scope="col">Zeit</th>
                 <th scope="col">
-                  u<sub>C</sub>
+                  <i>u</i>
+                  <sub className={styles.upright}>C</sub>
                 </th>
               </tr>
             </thead>
@@ -355,39 +404,42 @@ export function CapacitorDiscover() {
                   <PlayIcon size="var(--icon-size-small)" />
                 )
               }
-              onClick={() => {
-                if (!playing && k >= STEPS) setK(0);
-                setPlaying(!playing);
-              }}
+              onClick={togglePlay}
             >
               {playing ? 'Anhalten' : k >= STEPS ? 'Nochmal abspielen' : 'Abspielen'}
             </Button>
             <Button
               variant="tinted"
               icon={<RefreshIcon size="var(--icon-size-small)" />}
-              onClick={() => emptyCaps()}
+              onClick={() => {
+                emptyCaps();
+                setStatus('Kondensator geleert, u C 0 Volt.');
+              }}
             >
               Kondensator leeren
             </Button>
           </div>
-          <Slider
-            label="Zeit t"
-            quantity="time"
-            value={k}
-            min={0}
-            max={STEPS}
-            step={1}
-            largeStep={PER_TAU}
-            onChange={(v) => {
-              setPlaying(false);
-              setK(v);
-            }}
-            format={(j) => `${fmt((j / STEPS) * 5 * tau, 's')} · ${fmtTau(j / PER_TAU)}`}
-            formatSpoken={(j) =>
-              `${spoken((j / STEPS) * 5 * tau, 's')}, ${formatWithUnit(j / PER_TAU, '', 1).trim()} tau`
-            }
-            hint="Bild auf/ab springt um 1 τ."
-          />
+          {/* Fokus auf dem Zeitregler hält die Wiedergabe an: sonst ändert sich sein Wert 20-mal pro Sekunde */}
+          <div onFocusCapture={() => setPlaying(false)}>
+            <Slider
+              label="Zeit t"
+              quantity="time"
+              value={k}
+              min={0}
+              max={STEPS}
+              step={1}
+              largeStep={PER_TAU}
+              onChange={(v) => {
+                setPlaying(false);
+                setK(v);
+              }}
+              format={(j) => `${fmt(tAt(j), 's')} · ${fmtTau(j / PER_TAU)}`}
+              formatSpoken={(j) =>
+                `${spoken(tAt(j), 's')}, ${formatWithUnit(j / PER_TAU, '', 1).trim()} tau, u C ${spoken(uc[j] ?? 0, 'V')}`
+              }
+              hint="Bild auf/ab springt um 1 τ."
+            />
+          </div>
           <Slider
             label="Spannung U"
             quantity="voltage"
@@ -427,6 +479,11 @@ export function CapacitorDiscover() {
             onChange={(a) => {
               setArrangement(a);
               emptyCaps(a === 'single' ? 1 : 2);
+              const Cn = a === 'single' ? [C_VALUES[cIndex]!] : [C_VALUES[cIndex]!, C_VALUES[c2Index]!];
+              const Cg = totalCapacitance(Cn, a);
+              setStatus(
+                `${ARRANGEMENT_TEXT[a]}, C ges ${spoken(Cg, 'F')}, tau ${spoken(R * Cg, 's')}. ${a === 'single' ? 'Der Kondensator ist' : 'Die Kondensatoren sind'} leer.`,
+              );
             }}
           />
           <Slider

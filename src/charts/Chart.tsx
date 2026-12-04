@@ -50,6 +50,8 @@ export interface ChartSeries {
   endLabel?: string | undefined;
   /** Werte in SI-Einheiten, passend zu `xValues`; `null` = kein Wert */
   values: readonly (number | null)[];
+  /** In der Wertetabelle zeigen (Standard: ja); `false` z. B. für reine Hilfsmarken */
+  inTable?: boolean | undefined;
 }
 
 /**
@@ -81,6 +83,10 @@ export interface ChartProps {
   markers?: readonly ChartMarker[] | undefined;
   /** Höhe der Zeichenfläche in CSS-Pixeln */
   height?: number | undefined;
+  /** Wertetabelle: nur jede n-te Stützstelle (Standard 1 = alle), für lange Zeitverläufe */
+  tableEvery?: number | undefined;
+  /** Markierungen als eigene Tabellenspalten (Standard: ja). Bei schnell wandernden Markern `false`. */
+  markersInTable?: boolean | undefined;
   className?: string | undefined;
   /** Zugriff auf die uPlot-Instanz (z. B. für Messungen); `null` beim Abbau */
   onInstance?: ((u: uPlot | null) => void) | undefined;
@@ -206,6 +212,8 @@ function drawMarker(
 export function Chart(props: ChartProps) {
   const { caption, label, x, y, xValues, series, height = 280, className } = props;
   const markers = props.markers ?? NO_MARKERS;
+  const tableEvery = Math.max(1, Math.round(props.tableEvery ?? 1));
+  const tableMarkers = props.markersInTable === false ? NO_MARKERS : markers;
   const uid = useId();
   const hintId = `${uid}-hint`;
   const holderRef = useRef<HTMLDivElement>(null);
@@ -549,6 +557,12 @@ export function Chart(props: ChartProps) {
     () => series.map((s, i) => ({ s, i })).filter(({ s }) => hasValues(s)),
     [series],
   );
+  const tableSeries = useMemo(() => visibleSeries.filter(({ s }) => s.inTable !== false), [visibleSeries]);
+  // nur bei offener Tabelle rechnen; ohne Marker-Spalten hängt sie nicht an den Markierungen
+  const rows = useMemo(
+    () => (tableOpen ? tableRows(xValues, tableSeries, tableMarkers, tableEvery) : []),
+    [tableOpen, xValues, tableSeries, tableMarkers, tableEvery],
+  );
 
   const describePoint = useCallback(
     (idx: number): string => {
@@ -696,18 +710,24 @@ export function Chart(props: ChartProps) {
       <details className={styles.details} onToggle={(e) => setTableOpen(e.currentTarget.open)}>
         <summary className={styles.summary}>Werte als Tabelle</summary>
         {tableOpen && (
-          <div className={styles.tableWrap}>
+          <div
+            className={styles.tableWrap}
+            // scrollbare Fläche muss per Tastatur erreichbar sein (WCAG 2.1.1)
+            tabIndex={0}
+            role="region"
+            aria-label={`${label}: Werte`}
+          >
             <table className={styles.table}>
               <caption className="visually-hidden">{label}: Werte</caption>
               <thead>
                 <tr>
                   <th scope="col">{xTitle}</th>
-                  {visibleSeries.map(({ s, i }) => (
+                  {tableSeries.map(({ s, i }) => (
                     <th key={i} scope="col">
                       {s.label}: {yTitle}
                     </th>
                   ))}
-                  {markers.map((m, i) => (
+                  {tableMarkers.map((m, i) => (
                     <th key={`m${i}`} scope="col">
                       {m.label}: {yTitle}
                     </th>
@@ -715,7 +735,7 @@ export function Chart(props: ChartProps) {
                 </tr>
               </thead>
               <tbody>
-                {tableRows(xValues, visibleSeries, markers).map(({ xv, cells }) => (
+                {rows.map(({ xv, cells }) => (
                   <tr key={xv}>
                     <th scope="row">{formatSignificant(xv / xPrefix.factor)}</th>
                     {cells.map((v, c) => (
@@ -741,9 +761,11 @@ function tableRows(
   xValues: readonly number[],
   visible: readonly { s: ChartSeries }[],
   markers: readonly ChartMarker[],
+  every = 1,
 ): { xv: number; cells: (number | null)[] }[] {
   const xs = new Set<number>();
   xValues.forEach((xv, k) => {
+    if (k % every !== 0 && k !== xValues.length - 1) return;
     if (visible.some(({ s }) => s.values[k] != null)) xs.add(xv);
   });
   for (const m of markers) if (m.x != null && m.y != null && Number.isFinite(m.x)) xs.add(m.x);

@@ -84,13 +84,14 @@ export const RefreshIcon = (p: IconProps) => (
 
 export const PlayIcon = (p: IconProps) => (
   <Icon {...p}>
-    <path d="M8 5.5v13l10.5-6.5z" />
+    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
   </Icon>
 );
 
 export const PauseIcon = (p: IconProps) => (
   <Icon {...p}>
-    <path d="M8.5 5.5v13M15.5 5.5v13" />
+    <rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+    <rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
   </Icon>
 );
 
