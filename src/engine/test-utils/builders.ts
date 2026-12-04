@@ -46,6 +46,14 @@ export const M = (
   range,
 });
 
+export const L = (
+  id: string,
+  a: string,
+  b: string,
+  color: 'red' | 'green' | 'blue',
+  burnt?: boolean,
+): Component =>
+  burnt === undefined ? { kind: 'led', id, a, b, color } : { kind: 'led', id, a, b, color, burnt };
 export const circuit = (...components: Component[]): Circuit => ({ id: 'test', components });
 
 /** relativer Fehler < tol (bei Sollwert 0: absoluter Fehler) */

@@ -8,6 +8,9 @@ const METER_MODE: Readonly<Record<MeterMode, string>> = {
   OHM: 'Widerstandsmessung',
 };
 
+/** Farbe der LED für Text und Screenreader */
+export const LED_COLOR = { red: 'rot', green: 'grün', blue: 'blau' } as const;
+
 const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
 
 /** zugänglicher Name eines Bauteils, z. B. „Widerstand R1, 470 Ohm“ */
@@ -25,6 +28,8 @@ export function componentAriaLabel(c: Component): string {
       return `Sicherung ${c.id}, Nennstrom ${spoken(c.Irated, 'A')}${c.blown ? ', durchgebrannt' : ''}`;
     case 'wire':
       return `Drahtbrücke ${c.id}${c.removed ? ', gezogen' : ''}`;
+    case 'led':
+      return `Leuchtdiode ${c.id}, ${LED_COLOR[c.color]}${c.burnt ? ', durchgebrannt' : ''}`;
     case 'meter':
       return `Messgerät ${c.id}, ${METER_MODE[c.mode]}`;
   }

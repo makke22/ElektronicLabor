@@ -2,6 +2,7 @@
 import type { Circuit, Component, ComponentId } from './types';
 import { GROUND } from './types';
 import { isValidRange } from '../meter/spec';
+import { LED_UF } from '../led/spec';
 
 export interface ValidationError {
   code: 'no-ground' | 'duplicate-id' | 'invalid-value' | 'self-loop';
@@ -31,6 +32,8 @@ function invalidValue(c: Component): string | null {
       return finite(c.I) ? null : 'Der Strom I muss eine Zahl sein.';
     case 'fuse':
       return positive(c.Irated) ? null : 'Der Nennstrom der Sicherung muss größer als 0 sein.';
+    case 'led':
+      return c.color in LED_UF ? null : 'Diese LED-Farbe gibt es nicht.';
     case 'meter':
       if (c.mode === 'off') return null;
       return isValidRange(c.mode, c.range) ? null : 'Dieser Messbereich passt nicht zur Messart.';

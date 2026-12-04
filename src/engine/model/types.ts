@@ -66,6 +66,20 @@ export interface Fuse {
   blown?: boolean;
 }
 
+/**
+ * Leuchtdiode: Anode `a`, Katode `b`. Durchlassrichtung a → b. Shockley-Kennlinie (engine/led/spec).
+ * `burnt: true` = durchgebrannt (offen). Über dem Höchststrom brennt sie in der Rechnung durch
+ * (Ereignis `led-burnt`); die UI merkt sich das in `burnt`, bis die LED ersetzt wird.
+ */
+export interface Led {
+  kind: 'led';
+  id: ComponentId;
+  a: NodeId;
+  b: NodeId;
+  color: 'red' | 'green' | 'blue';
+  burnt?: boolean;
+}
+
 export type MeterMode = 'off' | 'V_DC' | 'A_DC_mA' | 'A_DC_10A' | 'OHM';
 
 /**
@@ -82,7 +96,7 @@ export interface Meter {
   range: number;
 }
 
-export type Component = Resistor | VoltageSource | CurrentSource | Switch | Wire | Fuse | Meter;
+export type Component = Resistor | VoltageSource | CurrentSource | Switch | Wire | Fuse | Led | Meter;
 export type ComponentKind = Component['kind'];
 
 export interface Circuit {
@@ -98,13 +112,15 @@ export type SimEvent =
   | { type: 'singular'; detail: string }
   | { type: 'meter-overload'; meterId: ComponentId }
   | { type: 'ohm-under-voltage'; meterId: ComponentId; voltage: number }
-  | { type: 'ammeter-parallel'; meterId: ComponentId; current: number };
+  | { type: 'ammeter-parallel'; meterId: ComponentId; current: number }
+  | { type: 'led-burnt'; ledId: ComponentId; current: number }
+  | { type: 'no-convergence'; detail: string };
 
 export interface Solution {
   /** Knotenpotentiale gegen GROUND in V (GROUND = 0). Knoten ohne Verbindung zu einer Quelle: NaN. */
   nodeVoltages: Map<NodeId, number>;
   /**
-   * Bauteilströme in A. Resistor/Switch/Wire/Fuse: positiv von a nach b.
+   * Bauteilströme in A. Resistor/Switch/Wire/Fuse/Led: positiv von a nach b.
    * vsource: positiv bei Abgabe (in der Quelle von neg nach pos). Details: docs/engine-api.md.
    */
   branchCurrents: Map<ComponentId, number>;
