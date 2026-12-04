@@ -84,7 +84,7 @@ function bandMeaning(b: ColorBand): string {
     const e = b.name === 'gold' ? -1 : b.name === 'silber' ? -2 : DIGIT_OF[b.name]!;
     return `· 10${e < 0 ? '⁻' : ''}${'⁰¹²³⁴⁵⁶⁷⁸⁹'[Math.abs(e)]}`;
   }
-  return b.name === 'gold' ? '±5 %' : b.name === 'silber' ? '±10 %' : '±1 %';
+  return b.name === 'gold' ? '±5 %' : b.name === 'silber' ? '±10 %' : '±1 %';
 }
 
 /** Stromstärke unter 1 nA zählt als „kein Strom“ (numerischer Rest des Lösers) */

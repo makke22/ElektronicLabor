@@ -46,7 +46,7 @@ export const explain: ExplainSection[] = [
         type: 'list',
         items: [
           'Schaltung ausschalten, Drahtbrücke ziehen.',
-          'Drehschalter auf A⎓, rote Leitung in die Buchse mA (bis 200 mA) oder 10 A.',
+          'Drehschalter auf A⎓, rote Leitung in die Buchse mA (bis 200 mA) oder 10 A.',
           'Messgerät in die Lücke stecken, dann einschalten.',
         ],
       },
@@ -54,7 +54,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'note',
         variant: 'warning',
-        text: 'Das Amperemeter hat in den großen Bereichen fast keinen Widerstand (unter 1 Ω). **Nie parallel zu einer Spannungsquelle anschließen!** Dann entsteht ein Kurzschluss und die Gerätesicherung brennt durch. Parallel zu einem Widerstand misst es Unsinn, weil es das Bauteil überbrückt.',
+        text: 'Das Amperemeter hat in den großen Bereichen fast keinen Widerstand (unter 1 Ω). **Nie parallel zu einer Spannungsquelle anschließen!** Dann entsteht ein Kurzschluss und die Gerätesicherung brennt durch. Parallel zu einem Widerstand misst es Unsinn, weil es das Bauteil überbrückt.',
       },
     ],
   },
@@ -88,7 +88,7 @@ export const explain: ExplainSection[] = [
     body: [
       {
         type: 'p',
-        text: 'Ein 3½-stelliges Multimeter zeigt höchstens 1999 Digits. Der **Messbereich** ist der größte Wert, den du in dieser Stellung messen kannst, zum Beispiel 20 V.',
+        text: 'Ein 3½-stelliges Multimeter zeigt höchstens 1999 Digits. Der **Messbereich** ist der größte Wert, den du in dieser Stellung messen kannst, zum Beispiel 20 V.',
       },
       {
         type: 'formula',
@@ -102,7 +102,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Beispiel',
-        text: 'Du misst einen 9-V-Block. Im Bereich 2 V steht OL. Im Bereich 20 V steht 9.12. Im Bereich 200 V nur 9.1 – du verlierst eine Stelle.',
+        text: 'Du misst einen 9-V-Block. Im Bereich 2 V steht OL. Im Bereich 20 V steht 9.12. Im Bereich 200 V nur 9.1 – du verlierst eine Stelle.',
       },
       {
         type: 'note',
@@ -133,7 +133,7 @@ export const explain: ExplainSection[] = [
       },
       {
         type: 'p',
-        text: 'Beim Voltmeter ist der Fehler in den Schülerschaltungen (10 Ω bis 100 kΩ) meist kleiner als 1 %. Am Shunt des Amperemeters fallen bei vollem Messbereich etwa 0,2 V ab (Bürdenspannung). Bei kleiner Quellenspannung zeigt es dann einige Prozent zu wenig an.',
+        text: 'Beim Voltmeter ist der Fehler in den Schülerschaltungen (10 Ω bis 100 kΩ) meist kleiner als 1 %. Am Shunt des Amperemeters fallen bei vollem Messbereich etwa 0,2 V ab (Bürdenspannung). Bei kleiner Quellenspannung zeigt es dann einige Prozent zu wenig an.',
       },
     ],
   },
@@ -143,12 +143,12 @@ export const explain: ExplainSection[] = [
     body: [
       {
         type: 'p',
-        text: 'Messgeräte und Messleitungen sind nach **CEI EN 61010-1** und **CEI EN 61010-2-033** in Messkategorien (CAT) eingeteilt. Die Kategorie sagt, wo du messen darfst. Auf dem Gerät steht zum Beispiel „CAT III 600 V“.',
+        text: 'Messgeräte und Messleitungen sind nach **CEI EN 61010-1** und **CEI EN 61010-2-033** in Messkategorien (CAT) eingeteilt. Die Kategorie sagt, wo du messen darfst. Auf dem Gerät steht zum Beispiel „CAT III 600 V“.',
       },
       {
         type: 'list',
         items: [
-          'CAT II: Stromkreise, die über die Steckdose versorgt werden, z. B. Haushaltsgeräte (230 V / 50 Hz).',
+          'CAT II: Stromkreise, die über die Steckdose versorgt werden, z. B. Haushaltsgeräte (230 V / 50 Hz).',
           'CAT III: feste Gebäudeinstallation und Verteilung, zum Beispiel die Unterverteilung.',
           'CAT IV: Einspeisung der Anlage, zum Beispiel Hausanschluss und Zähler.',
         ],
@@ -156,7 +156,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'note',
         variant: 'warning',
-        text: 'Kontrolliere vor jeder Messung Gerät und Messleitungen auf Schäden. Gerät und Messleitungen brauchen mindestens die CAT-Stufe und Spannung der Messstelle. Es gilt der kleinere Wert von beiden. Im Labor arbeitest du nur mit Kleinspannung bis 24 V.',
+        text: 'Kontrolliere vor jeder Messung Gerät und Messleitungen auf Schäden. Gerät und Messleitungen brauchen mindestens die CAT-Stufe und Spannung der Messstelle. Es gilt der kleinere Wert von beiden. Im Labor arbeitest du nur mit Kleinspannung bis 24 V.',
       },
     ],
   },
@@ -171,7 +171,7 @@ export const discover: DiscoverTask[] = [
   },
   {
     id: 'bereich-wechseln',
-    task: 'Miss dieselbe Spannung in den Bereichen 2 V, 20 V und 200 V.',
+    task: 'Miss dieselbe Spannung in den Bereichen 2 V, 20 V und 200 V.',
     observation: 'Im zu kleinen Bereich steht OL. Im zu großen Bereich verlierst du Nachkommastellen.',
   },
   {
@@ -309,7 +309,7 @@ export const errors: ErrorTexts = {
   ...BASE_ERRORS,
   'meter-overload':
     'Das Display zeigt **OL**: Der Messwert ist größer als der eingestellte Messbereich. ' +
-    'Stell einen größeren Messbereich ein. Reicht beim Strom auch 200 mA nicht, nimm die 10-A-Buchse. Bei Widerständen kann OL auch heißen: Die Leitung ist unterbrochen.',
+    'Stell einen größeren Messbereich ein. Reicht beim Strom auch 200 mA nicht, nimm die 10-A-Buchse. Bei Widerständen kann OL auch heißen: Die Leitung ist unterbrochen.',
   'ohm-under-voltage':
     'Das Ohmmeter misst gerade unter Spannung ({voltage}) – darum zeigt es **Err**. ' +
     'Das Ohmmeter braucht eine spannungsfreie Schaltung. Schalte die Quelle aus oder klemm die Batterie ab und miss noch einmal.',

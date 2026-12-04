@@ -25,6 +25,8 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ### Behoben
 
+- Segment-Schalter: Die Auswahlmarke blendet per CSS-Übergang ein statt mit einer Layout-Animation. Ein Klick erzwingt kein Layout der ganzen Seite mehr (Breadboard „Reihe/Parallel“ bei 15 Klicks/s: Frames über 20 ms von 47 % auf 16 %, p95 50 → 33 ms bei 4× Drosselung).
+- Lerntexte: schmales geschütztes Leerzeichen (U+202F) vor Einheiten und Prozent in allen Modulen.
 - Schaltplan: erzwingt beim Einblenden kein Layout mehr.
 - Lückenfelder: Antippen der Einheit (z. B. „mA“) setzt den Cursor ins Feld.
 - Schaltplan: Der Name antippbarer Bauteile beginnt mit der sichtbaren Beschriftung (Sprachsteuerung), ein seitlich verschiebbarer Schaltplan ist per Tastatur erreichbar.

@@ -39,7 +39,7 @@ describe('Zahlenbeispiele der Erklärtexte (eigene Rechnung)', () => {
     expect(2000 / 230).toBeCloseTo(8.7, 1);
     const t = allText();
     expect(t).toContain('19{,}1\\,\\mathrm{mA}');
-    expect(t).toContain('9,6 mA');
+    expect(t).toMatch(/9,6\smA/);
     expect(t).toContain('8{,}7\\,\\mathrm{A}');
   });
   it('Reihe: 9 V an 1 kΩ + 2 kΩ → 3 V und 6 V', () => {
