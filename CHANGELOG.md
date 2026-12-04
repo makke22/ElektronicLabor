@@ -25,7 +25,7 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ### Behoben
 
-- Segment-Schalter messen ihre Auswahlmarke nur noch bei einem Wechsel (weniger erzwungenes Layout); der Schaltplan erzwingt beim Einblenden kein Layout mehr.
+- Schaltplan: erzwingt beim Einblenden kein Layout mehr.
 - Lückenfelder: Antippen der Einheit (z. B. „mA“) setzt den Cursor ins Feld.
 - Schaltplan: Der Name antippbarer Bauteile beginnt mit der sichtbaren Beschriftung (Sprachsteuerung), ein seitlich verschiebbarer Schaltplan ist per Tastatur erreichbar.
 - Üben: Schaltpläne mit vielen Widerständen brechen in zwei Reihen um.
