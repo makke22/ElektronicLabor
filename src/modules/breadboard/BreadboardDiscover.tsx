@@ -33,9 +33,12 @@ import styles from './BreadboardDiscover.module.css';
 /** Batterie 9 V wie im Werkstattkoffer */
 const U = 9;
 const idx = (r: number) => Math.max(0, R_VALUES.indexOf(r));
+/** kleinster Widerstand: Auch überbrückt bleibt jeder Widerstand bei 9 V unter 0,25 W (81 V² / 330 Ω ≈ 0,245 W) */
+const R_MIN = idx(330);
 
-const fmt = (v: number, unit: string) => formatQuantity(v, unit);
-const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
+const fmt = (v: number, unit: string, digits?: number) => formatQuantity(v, unit, digits ? { digits } : {});
+const spoken = (v: number, unit: string, digits?: number) =>
+  formatQuantity(v, unit, digits ? { spoken: true, digits } : { spoken: true });
 const partName = (id: string) => `${id[0]}${subscriptDigits(id.slice(1))}`;
 const isResistor = (id: string) => /^R\d+$/.test(id);
 
@@ -139,7 +142,7 @@ export function BreadboardDiscover() {
     resetCheck();
     const b = boardLayout(kind, R, U, SETUP_FAULT[s]);
     const I = clean(solveDC(boardCircuit(b)).branchCurrents.get('J1') ?? 0);
-    setAnnounce(`Aufbau ${s}. Gemessener Strom ${spoken(I, 'A')}.`);
+    setAnnounce(`Aufbau ${s}. Strom im Aufbau ${spoken(I, 'A', 4)}.`);
   };
 
   const check = () => {
@@ -190,7 +193,8 @@ export function BreadboardDiscover() {
   );
 
   const tasks = useMemo(() => <DiscoverTasks tasks={breadboard.discover} />, []);
-  const diff = Isoll > 0 ? Math.abs(Iist - Isoll) / Isoll > 0.005 : Iist > 0;
+  // feine Schwelle: auch ein überbrückter großer Parallelwiderstand (R₂ ≫ R₁) fällt auf
+  const diff = Isoll > 0 ? Math.abs(Iist - Isoll) / Isoll > 1e-6 : Iist > 0;
 
   return (
     <ModuleLayout
@@ -214,7 +218,7 @@ export function BreadboardDiscover() {
                     I<sub>Soll</sub>
                   </>
                 }
-                value={fmt(Isoll, 'A')}
+                value={fmt(Isoll, 'A', 4)}
                 unit=""
               />
             </li>
@@ -226,7 +230,7 @@ export function BreadboardDiscover() {
                     I<sub>Ist</sub>
                   </>
                 }
-                value={fmt(Iist, 'A')}
+                value={fmt(diff ? Iist : Isoll, 'A', 4)}
                 unit=""
               />
             </li>
@@ -346,7 +350,7 @@ export function BreadboardDiscover() {
               key={i}
               label={`R${subscriptDigits(String(i + 1))}`}
               value={rIdx[i]}
-              min={0}
+              min={R_MIN}
               max={R_VALUES.length - 1}
               onChange={(v) => {
                 setRIdx((prev) => (i === 0 ? [v, prev[1]] : [prev[0], v]));

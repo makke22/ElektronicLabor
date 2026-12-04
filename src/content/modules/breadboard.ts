@@ -54,7 +54,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'note',
         variant: 'warning',
-        text: 'Häufiger Fehler: Beide Beine eines Bauteils in **derselben** Kontaktreihe. Dann ist das Bauteil kurzgeschlossen – es fließt kein Strom hindurch.',
+        text: 'Häufiger Fehler: Beide Beine eines Bauteils in **derselben** Kontaktreihe. Dann ist das Bauteil überbrückt – durch das Bauteil fließt kein Strom, der Strom nimmt den Weg über den Metallstreifen.',
       },
     ],
   },
@@ -71,14 +71,14 @@ export const explain: ExplainSection[] = [
         items: [
           'schwarz 0 · braun 1 · rot 2 · orange 3 · gelb 4',
           'grün 5 · blau 6 · violett 7 · grau 8 · weiß 9',
-          'Multiplikator gold: · 0,1 · silber: · 0,01',
+          'Multiplikator: Ringfarbe = Zahl der Nullen; gold bedeutet · 0,1 (M = −1), silber · 0,01 (M = −2)',
           'Toleranz gold: ±5 % · silber: ±10 % · braun: ±1 %',
         ],
       },
       {
         type: 'formula',
-        tex: 'R = (10 \\cdot Z_1 + Z_2) \\cdot 10^{M}',
-        spoken: 'R gleich 10 mal Ziffer 1 plus Ziffer 2, mal 10 hoch Multiplikator',
+        tex: 'R = (10 \\cdot Z_1 + Z_2) \\cdot 10^{M}\\,\\Omega',
+        spoken: 'R gleich 10 mal Ziffer 1 plus Ziffer 2, mal 10 hoch Multiplikator, in Ohm',
       },
       {
         type: 'example',
@@ -88,7 +88,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'note',
         variant: 'hint',
-        text: 'Der Toleranzring (meist gold) steht etwas abseits. Lies von der anderen Seite aus.',
+        text: 'Der Toleranzring (meist gold) steht etwas abseits. Fang auf der anderen Seite an zu lesen.',
       },
     ],
   },
@@ -107,7 +107,7 @@ export const explain: ExplainSection[] = [
       },
       {
         type: 'p',
-        text: 'Jeder Wert gibt es in jeder Dekade: 47 Ω, 470 Ω, 4,7 kΩ, 47 kΩ … Die Toleranz von ±10 % passt zur E12-Reihe: Die Bereiche benachbarter Werte überlappen sich fast.',
+        text: 'Jeden Wert gibt es in jeder Dekade: 47 Ω, 470 Ω, 4,7 kΩ, 47 kΩ … Die Toleranz von ±10 % passt zur E12-Reihe: Die Bereiche benachbarter Werte schließen fast lückenlos aneinander an.',
       },
     ],
   },
@@ -129,7 +129,7 @@ export const discover: DiscoverTask[] = [
     id: 'fehler-finden',
     task: 'Schau dir die Aufbauten 1 bis 3 an. Vergleiche den Strom im Aufbau mit dem Schaltplan und finde den Steckfehler.',
     observation:
-      'Weicht der Strom ab, steckt etwas falsch. Stecken beide Beine eines Widerstands in einer Reihe, ist er überbrückt – durch ihn fließt kein Strom. Fließt gar kein Strom, ist der Kreis offen: Oft steckt ein Draht auf der falschen Seite des Mittelstegs.',
+      'Weicht der Strom ab, steckt etwas falsch. Stecken beide Beine eines Widerstands in einer Reihe, ist er überbrückt – durch ihn fließt kein Strom. In Reihe fließt dann mehr Strom, parallel weniger. Fließt gar kein Strom, ist der Kreis offen: Oft steckt ein Draht auf der falschen Seite des Mittelstegs.',
   },
 ];
 
@@ -189,7 +189,7 @@ const toleranceRange: ExerciseTemplate = {
       id: `breadboard-toleranz-${seed}`,
       seed,
       prompt: `Ein Widerstand hat die Farbringe **${bandsText(R)}**. Der goldene Ring bedeutet ±5 %. In welchem Bereich darf der echte Wert liegen?`,
-      given: [given('R', R, 'Ω')],
+      given: [],
       gaps: [gap('Rmin', 'R_\\text{min}', 'Ω', R * 0.95), gap('Rmax', 'R_\\text{max}', 'Ω', R * 1.05)],
       hints: [
         'Lies zuerst den Nennwert ab.',
@@ -197,8 +197,8 @@ const toleranceRange: ExerciseTemplate = {
       ],
       solution: [
         `Nennwert: $R = ${tex(R, 'Ω')}$`,
-        `$R_\\text{min} = 0{,}95 \\cdot R = ${tex(R * 0.95, 'Ω')}$`,
-        `$R_\\text{max} = 1{,}05 \\cdot R = ${tex(R * 1.05, 'Ω')}$`,
+        `$R_\\text{min} = 0{,}95 \\cdot R = ${tex(R * 0.95, 'Ω', 4)}$`,
+        `$R_\\text{max} = 1{,}05 \\cdot R = ${tex(R * 1.05, 'Ω', 4)}$`,
       ],
     };
   },
@@ -250,9 +250,9 @@ export const errors: ErrorTexts = {
 export const faultTexts = {
   none: 'Richtig aufgebaut: Jedes Bein steckt in der Kontaktreihe, die zu seinem Knoten im Schaltplan gehört.',
   'same-strip':
-    'Beide Beine von R₂ stecken in **derselben Kontaktreihe**. Die Reihe verbindet sie direkt – R₂ ist kurzgeschlossen, durch ihn fließt kein Strom.',
+    'Beide Beine von R₂ stecken in **derselben Kontaktreihe**. Der Metallstreifen verbindet sie direkt – R₂ ist überbrückt, durch ihn fließt kein Strom. In der Reihenschaltung fließt deshalb mehr Strom als geplant, in der Parallelschaltung weniger.',
   'across-gap':
-    'Die schwarze Drahtbrücke steckt **unter dem Mittelsteg** (Reihe f–j). Die Hälften a–e und f–j sind nicht verbunden – der Stromkreis ist offen.',
+    'Die schwarze Drahtbrücke steckt **auf der anderen Seite des Mittelstegs** (Reihe f–j). Die Hälften a–e und f–j sind nicht verbunden: Die Kontaktreihe, in der das Ende des letzten Widerstands steckt, hat keine Verbindung zur Minusschiene – der Stromkreis ist offen.',
 } as const;
 
 export const breadboard: ModuleContent = {

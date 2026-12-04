@@ -37,7 +37,7 @@ test('Bauteil antippen: Auswahl auf Steckbrett und im Schaltplan, Farbcode folgt
 
 test('Fehlersuche: Aufbau 2 ist offen, Aufbau 3 hat R₂ überbrückt', async ({ page }) => {
   await page.goto('./#/breadboard');
-  await expect(compare(page).getByText(/2,81\smA/)).toHaveCount(2);
+  await expect(compare(page).getByText(/2,812\smA/)).toHaveCount(2);
   await pick(page, 'Aufbau wählen', 'Aufbau 2');
   await expect(page.getByText('Im Aufbau fließt kein Strom.')).toBeVisible();
   await pick(page, 'Deine Diagnose', 'Der Stromkreis ist offen');

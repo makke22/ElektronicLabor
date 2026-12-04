@@ -61,7 +61,7 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     return [U / 2, (U * Rp) / (R + Rp)];
   },
   'breadboard-farbcode': (ex) => [givenOrBands(ex)],
-  'breadboard-toleranz': (ex) => [givenValue(ex, 'R') * 0.95, givenValue(ex, 'R') * 1.05],
+  'breadboard-toleranz': (ex) => [givenOrBands(ex) * 0.95, givenOrBands(ex) * 1.05],
   'breadboard-strom': ({ circuit: c }) => [c!.U / sum(c!.R)],
   'parallel-leistung': ({ circuit: c }) => [
     ...c!.R.map((r) => c!.U ** 2 / r),

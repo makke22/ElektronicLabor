@@ -13,7 +13,7 @@ const badges = () => screen.getByRole('list', { name: 'Strom im Vergleich' });
 describe('Breadboard – Entdecken', () => {
   it('startet mit richtigem Aufbau: Ist gleich Soll, R₁ gewählt', () => {
     render(<BreadboardDiscover />);
-    expect(within(badges()).getAllByText(/2,81\smA/)).toHaveLength(2);
+    expect(within(badges()).getAllByText(/2,812\smA/)).toHaveLength(2);
     expect(screen.getByText('Der Strom im Aufbau stimmt mit dem Schaltplan überein.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Farbcode von R₁: 1\skΩ$/ })).toBeInTheDocument();
     expect(screen.getByText('1. Ring: braun')).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('Breadboard – Entdecken', () => {
   it('Aufbau 2: kein Strom; Diagnose „Kreis offen“ ist richtig', () => {
     render(<BreadboardDiscover />);
     choose('Aufbau wählen', 'Aufbau 2');
-    expect(status()).toHaveTextContent('Aufbau 2. Gemessener Strom 0 Ampere.');
+    expect(status()).toHaveTextContent('Aufbau 2. Strom im Aufbau 0 Ampere.');
     expect(screen.getByText('Im Aufbau fließt kein Strom.')).toBeInTheDocument();
     choose('Deine Diagnose', 'Ein Bauteil ist überbrückt');
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
@@ -49,17 +49,29 @@ describe('Breadboard – Entdecken', () => {
     choose('Deine Diagnose', 'Der Stromkreis ist offen');
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
     expect(screen.getByText('Richtig erkannt')).toBeInTheDocument();
-    expect(screen.getByRole('note')).toHaveTextContent(/unter dem Mittelsteg/);
+    expect(screen.getByRole('note')).toHaveTextContent(/anderen Seite des Mittelstegs/);
   });
 
   it('Aufbau 3 in Reihe: mehr Strom, R₂ überbrückt', () => {
     render(<BreadboardDiscover />);
     choose('Aufbau wählen', 'Aufbau 3');
     expect(screen.getByText('Im Aufbau fließt mehr Strom als im Schaltplan.')).toBeInTheDocument();
-    expect(within(badges()).getByText(/^I.*9,00\smA|9\smA/)).toBeInTheDocument();
+    expect(within(badges()).getByText(/^9(,000)?\smA$/)).toBeInTheDocument();
     choose('Deine Diagnose', 'Ein Bauteil ist überbrückt');
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
     expect(screen.getByText('Richtig erkannt')).toBeInTheDocument();
+  });
+
+  it('Parallel 330 Ω ∥ 10 kΩ, R₂ überbrückt: kleine Abweichung wird trotzdem erkannt', () => {
+    render(<BreadboardDiscover />);
+    choose('Schaltung', 'Parallelschaltung');
+    const r1Down = screen.getByRole('button', { name: 'R₁ verringern' });
+    for (let k = 0; k < 20; k++) fireEvent.click(r1Down);
+    const r2Up = screen.getByRole('button', { name: 'R₂ erhöhen' });
+    for (let k = 0; k < 20; k++) fireEvent.click(r2Up);
+    expect(screen.getByRole('heading', { name: /^Farbcode von R₂: 10\skΩ$/ })).toBeInTheDocument();
+    choose('Aufbau wählen', 'Aufbau 3');
+    expect(screen.getByText('Im Aufbau fließt weniger Strom als im Schaltplan.')).toBeInTheDocument();
   });
 
   it('Prüfen ohne Diagnose fordert zur Wahl auf', () => {
@@ -71,7 +83,7 @@ describe('Breadboard – Entdecken', () => {
   it('Parallelschaltung: Soll 13,1 mA, Aufbau 3 weniger Strom', () => {
     render(<BreadboardDiscover />);
     choose('Schaltung', 'Parallelschaltung');
-    expect(within(badges()).getAllByText(/13,1\smA/)).toHaveLength(2);
+    expect(within(badges()).getAllByText(/13,09\smA/)).toHaveLength(2);
     choose('Aufbau wählen', 'Aufbau 3');
     expect(screen.getByText('Im Aufbau fließt weniger Strom als im Schaltplan.')).toBeInTheDocument();
   });
