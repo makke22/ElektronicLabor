@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { PROBE_PARK, PROBE_POINTS, type ProbePointId } from '../../circuit-view';
 import { LEAD_END, snapTo, type Probe, type Pt } from './probes';
 import styles from './ProbeOverlay.module.css';
@@ -10,15 +10,22 @@ function tipOf(probe: Probe, at: ProbePointId | null, other: ProbePointId | null
   return at === other && probe === 'black' ? { x: p.x + 14, y: p.y + 14 } : p;
 }
 
-function toSvg(e: ReactPointerEvent<SVGGElement>): Pt | null {
-  const svg = e.currentTarget.ownerSVGElement;
-  const ctm = svg?.getScreenCTM();
-  if (!svg || !ctm) return null;
-  const pt = svg.createSVGPoint();
-  pt.x = e.clientX;
-  pt.y = e.clientY;
-  const r = pt.matrixTransform(ctm.inverse());
-  return { x: r.x, y: r.y };
+/**
+ * Bildschirm- in Schaltplan-Koordinaten über viewBox und Bildschirmrechteck des SVG
+ * (`preserveAspectRatio` Standard: xMidYMid meet). Ohne `getScreenCTM`, das WebKit in
+ * eingebetteten, skalierten SVGs nicht zuverlässig liefert.
+ */
+function toSvg(svg: SVGSVGElement, clientX: number, clientY: number): Pt | null {
+  const vb = svg.viewBox.baseVal;
+  const rect = svg.getBoundingClientRect();
+  if (!vb || vb.width === 0 || rect.width === 0 || rect.height === 0) return null;
+  const scale = Math.min(rect.width / vb.width, rect.height / vb.height);
+  const offX = (rect.width - vb.width * scale) / 2;
+  const offY = (rect.height - vb.height * scale) / 2;
+  return {
+    x: vb.x + (clientX - rect.left - offX) / scale,
+    y: vb.y + (clientY - rect.top - offY) / scale,
+  };
 }
 
 export interface ProbeOverlayProps {
@@ -33,7 +40,23 @@ export interface ProbeOverlayProps {
  */
 export const ProbeOverlay = memo(function ProbeOverlay({ red, black, onDrop }: ProbeOverlayProps) {
   const [drag, setDrag] = useState<{ probe: Probe; at: Pt } | null>(null);
-  const moved = useRef(false);
+  const onDropRef = useRef(onDrop);
+  useEffect(() => {
+    onDropRef.current = onDrop;
+  });
+  const rootRef = useRef<SVGGElement>(null);
+
+  // Touch: `touch-action` auf SVG-Gruppen reicht nicht – startet der Finger auf einer Messspitze,
+  // übernimmt sonst der Browser den Wisch zum Scrollen (pointercancel) und die Spitze bleibt liegen.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const block = (ev: TouchEvent) => {
+      if (ev.target instanceof Element && ev.target.closest('[data-probe]')) ev.preventDefault();
+    };
+    root.addEventListener('touchstart', block, { passive: false });
+    return () => root.removeEventListener('touchstart', block);
+  }, []);
 
   const tips: Record<Probe, Pt> = {
     red: drag?.probe === 'red' ? drag.at : tipOf('red', red, black),
@@ -41,32 +64,38 @@ export const ProbeOverlay = memo(function ProbeOverlay({ red, black, onDrop }: P
   };
   const hover = drag ? snapTo(drag.at) : null;
 
-  const handlers = (probe: Probe) => ({
-    onPointerDown: (e: ReactPointerEvent<SVGGElement>) => {
-      const p = toSvg(e);
+  // Bewegen und Loslassen hängen am Fenster: Pointer Capture auf SVG-Elementen ist in Safari unzuverlässig
+  const start = (probe: Probe) => (e: ReactPointerEvent<SVGGElement>) => {
+    const svg = e.currentTarget.ownerSVGElement;
+    if (!svg || !e.isPrimary) return;
+    const p0 = toSvg(svg, e.clientX, e.clientY);
+    if (!p0) return;
+    e.preventDefault();
+    let last = p0;
+    setDrag({ probe, at: p0 });
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const p = toSvg(svg, ev.clientX, ev.clientY);
       if (!p) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      moved.current = false;
+      last = p;
       setDrag({ probe, at: p });
-    },
-    onPointerMove: (e: ReactPointerEvent<SVGGElement>) => {
-      if (drag?.probe !== probe) return;
-      const p = toSvg(e);
-      if (!p) return;
-      moved.current = true;
-      setDrag({ probe, at: p });
-    },
-    onPointerUp: (e: ReactPointerEvent<SVGGElement>) => {
-      if (drag?.probe !== probe) return;
-      const p = toSvg(e) ?? drag.at;
+    };
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      const p = ev.type === 'pointerup' ? (toSvg(svg, ev.clientX, ev.clientY) ?? last) : null;
       setDrag(null);
-      onDrop(probe, snapTo(p));
-    },
-    onPointerCancel: () => setDrag(null),
-  });
+      if (p) onDropRef.current(probe, snapTo(p));
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  };
 
   return (
-    <g aria-hidden="true" className={styles.overlay}>
+    <g ref={rootRef} aria-hidden="true" className={styles.overlay}>
       {PROBE_POINTS.map((tp) => (
         <g key={tp.id} className={tp.id === hover ? styles.pointHot : styles.point}>
           <circle cx={tp.at.x} cy={tp.at.y} r={8} className={styles.ring} />
@@ -87,7 +116,7 @@ export const ProbeOverlay = memo(function ProbeOverlay({ red, black, onDrop }: P
                 className={styles.probe}
                 transform={`translate(${tip.x} ${tip.y})`}
                 data-probe={probe}
-                {...handlers(probe)}
+                onPointerDown={start(probe)}
               >
                 {/* großes, unsichtbares Griffziel (Touch ≥ 44 px) */}
                 <circle cx={22} cy={22} r={48} className={styles.hit} />
