@@ -271,3 +271,18 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
     expect(worst.err, worst.id).toBeLessThan(0.02);
   });
 });
+
+describe('Review Phase 5 (Kondensator): Schülerweg mit den Tabellenwerten aus dem Hinweis', () => {
+  // Hinweis der Übung „Entladen“: nach 1 τ 36,8 %, nach 2 τ 13,5 %, nach 3 τ 5,0 %
+  const REST = { 1: 0.368, 2: 0.135, 3: 0.05 } as Record<number, number>;
+  it('capacitor-entladen: 2000 Seeds liegen innerhalb ±2 %', () => {
+    const tpl = findTemplate('capacitor-entladen')!;
+    for (let seed = 1; seed <= 2000; seed++) {
+      const ex = tpl.generate(seed);
+      const n = Math.round(g(ex, 't') / (g(ex, 'R') * g(ex, 'C')));
+      const uc = g(ex, 'U_0') * REST[n]!;
+      expect(rel(uc, gapVal(ex, 'uc')), `Seed ${seed}`).toBeLessThan(0.02);
+      expect(rel(uc / g(ex, 'R'), gapVal(ex, 'i')), `Seed ${seed}`).toBeLessThan(0.02);
+    }
+  });
+});

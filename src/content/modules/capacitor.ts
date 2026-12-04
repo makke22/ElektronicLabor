@@ -6,7 +6,7 @@ import type { DiscoverTask, ExerciseTemplate, ExplainSection, ModuleContent } fr
 
 const MODULE_ID = 'capacitor';
 
-/** Kondensator-Normwerte (E6) von 1 µF bis 1000 µF */
+/** Kondensator-Normwerte (E3-Reihe, CEI EN 60063) von 1 µF bis 1000 µF */
 export const C_VALUES: readonly number[] = [1, 10, 100]
   .flatMap((d) => [1, 2.2, 4.7].map((v) => Number((v * d * 1e-6).toPrecision(2))))
   .concat([1000e-6]);
@@ -39,7 +39,8 @@ export const explain: ExplainSection[] = [
         items: [
           'Einheit der Kapazität: **Farad** (F). 1 F ist sehr viel – üblich sind µF, nF und pF.',
           'Im Schaltzeichen stehen die zwei Beläge als parallele Striche.',
-          '**Elektrolytkondensatoren** (Elkos) sind gepolt: Achte auf Plus und Minus. Falsch herum eingebaut kann ein Elko heiß werden und platzen.',
+          '**Elektrolytkondensatoren** (Elkos) sind gepolt: Achte auf Plus und Minus. Falsch herum eingebaut kann ein Elko heiß werden und platzen. Das längere Bein ist Plus, der Streifen auf dem Gehäuse zeigt Minus.',
+          'Große Werte schreibt man meist in µF: 1000 µF sind 1 mF (Millifarad).',
         ],
       },
       {
@@ -63,12 +64,12 @@ export const explain: ExplainSection[] = [
       },
       {
         type: 'formula',
-        tex: 'u_\\text{C}(t) = U \\cdot \\left(1 - e^{-t/\\tau}\\right)',
+        tex: 'u_\\text{C}(t) = U \\cdot \\left(1 - \\mathrm{e}^{-t/\\tau}\\right)',
         spoken: 'u C von t gleich U mal, 1 minus e hoch minus t durch tau',
       },
       {
         type: 'p',
-        text: 'Der Strom nimmt im selben Takt ab: $i(t) = \\frac{U}{R} \\cdot e^{-t/\\tau}$.',
+        text: 'Der Strom nimmt im selben Takt ab: $i(t) = \\frac{U}{R} \\cdot \\mathrm{e}^{-t/\\tau}$.',
       },
       {
         type: 'note',
@@ -118,12 +119,12 @@ export const explain: ExplainSection[] = [
       },
       {
         type: 'formula',
-        tex: 'u_\\text{C}(t) = U_0 \\cdot e^{-t/\\tau}',
+        tex: 'u_\\text{C}(t) = U_0 \\cdot \\mathrm{e}^{-t/\\tau}',
         spoken: 'u C von t gleich U null mal e hoch minus t durch tau',
       },
       {
         type: 'p',
-        text: 'Nach $1\\,\\tau$ sind noch 37 % der Spannung übrig, nach $5\\,\\tau$ unter 1 %. Die Zeitkonstante ist dieselbe wie beim Laden.',
+        text: 'Nach $1\\,\\tau$ sind noch 37 % der Spannung übrig, nach $5\\,\\tau$ unter 1 %. Die Zeitkonstante ist dieselbe wie beim Laden. Für den Strom gilt $i(t) = -\\frac{U_0}{R} \\cdot \\mathrm{e}^{-t/\\tau}$. Das Minus heißt: Der Strom fließt aus dem Kondensator heraus.',
       },
       {
         type: 'note',
@@ -153,7 +154,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'note',
         variant: 'hint',
-        text: 'Genau umgekehrt wie bei Widerständen! In Reihe teilt sich die Spannung: Am kleineren Kondensator liegt die größere Spannung.',
+        text: 'Genau umgekehrt wie bei Widerständen! In Reihe teilt sich die Spannung: Am kleineren Kondensator liegt die größere Spannung – wenn beide vorher leer waren.',
       },
     ],
   },
@@ -168,7 +169,7 @@ export const discover: DiscoverTask[] = [
   },
   {
     id: 'tau',
-    task: 'Stell die Zeit auf $1\\,\\tau$. Wie viel Prozent von $U$ hat der Kondensator?',
+    task: 'Leere den Kondensator, lade ihn und stell die Zeit auf $1\\,\\tau$. Wie viel Prozent von $U$ hat der Kondensator?',
     observation: 'Etwa 63 %. Nach $5\\,\\tau$ sind es über 99 %.',
   },
   {
@@ -191,12 +192,12 @@ export const discover: DiscoverTask[] = [
   },
 ];
 
-/** τ in einem gut ablesbaren Bereich (1 ms … 100 s) */
+/** τ in einem gut ablesbaren Bereich (1 ms … 10 s); darüber spielt beim Elko der Leckstrom mit */
 function drawRC(seed: number, offset = 0) {
   return drawUntil(
     createRng(seed + offset),
     (r) => ({ R: pickE12(r, 1000, 100e3), C: r.pick(C_VALUES) }),
-    ({ R, C }) => R * C >= 1e-3 && R * C <= 100,
+    ({ R, C }) => R * C >= 1e-3 && R * C <= 10,
   );
 }
 
@@ -244,11 +245,11 @@ const current: ExerciseTemplate = {
       gaps: [gap('i0', 'i(0)', 'A', i0), gap('i1', 'i(\\tau)', 'A', i0 * Math.exp(-1))],
       hints: [
         'Am Anfang ist $u_\\text{C} = 0$: Die ganze Spannung liegt am Widerstand, also $i(0) = \\dfrac{U}{R}$.',
-        'Nach $1\\,\\tau$ fließen noch 37 % des Anfangsstroms ($e^{-1} \\approx 0{,}37$).',
+        'Nach $1\\,\\tau$ fließen noch 37 % des Anfangsstroms ($\\mathrm{e}^{-1} \\approx 0{,}37$).',
       ],
       solution: [
         `$i(0) = \\dfrac{U}{R} = \\dfrac{${tex(U, 'V')}}{${tex(R, 'Ω')}} = ${tex(i0, 'A')}$`,
-        `$i(\\tau) = i(0) \\cdot e^{-1} \\approx 0{,}37 \\cdot ${tex(i0, 'A')} = ${tex(i0 * Math.exp(-1), 'A')}$`,
+        `$i(\\tau) = i(0) \\cdot \\mathrm{e}^{-1} \\approx 0{,}37 \\cdot ${tex(i0, 'A')} = ${tex(i0 * Math.exp(-1), 'A')}$`,
         'Die Kapazität brauchst du hier nicht – sie bestimmt nur, wie lange es dauert.',
       ],
     };
@@ -270,18 +271,18 @@ const voltage: ExerciseTemplate = {
     return {
       id: `capacitor-spannung-${seed}`,
       seed,
-      prompt: `Ein leerer Kondensator (${fmt(C, 'F')}) wird über ${fmt(R, 'Ω')} an ${fmt(U, 'V')} geladen. Wie groß ist die Zeitkonstante, und welche Spannung hat der Kondensator nach ${fmt(t, 's')}?`,
+      prompt: `Ein leerer Kondensator (${fmt(C, 'F')}) wird über ${fmt(R, 'Ω')} an ${fmt(U, 'V')} geladen. Wie groß ist die Zeitkonstante, und welche Spannung hat der Kondensator nach ${fmt(t, 's', 4)}?`,
       given: [given('U', U, 'V'), given('R', R, 'Ω'), given('C', C, 'F'), given('t', t, 's')],
       gaps: [gap('tau', '\\tau', 's', R * C), gap('uc', 'u_\\text{C}', 'V', uc, 'V')],
       hints: [
         'Berechne $\\tau = R \\cdot C$ und dann, wie viele Zeitkonstanten $t$ ist.',
         'Tabelle: $1\\,\\tau$ → 63 %, $2\\,\\tau$ → 86 %, $3\\,\\tau$ → 95 %, $4\\,\\tau$ → 98 %.',
-        'Genau: $u_\\text{C} = U \\cdot (1 - e^{-t/\\tau})$.',
+        'Genau: $u_\\text{C} = U \\cdot (1 - \\mathrm{e}^{-t/\\tau})$.',
       ],
       solution: [
         `$\\tau = ${tex(R, 'Ω')} \\cdot ${tex(C, 'F')} = ${tex(R * C, 's')}$`,
         `$\\dfrac{t}{\\tau} = ${n}$`,
-        `$u_\\text{C} = ${tex(U, 'V')} \\cdot (1 - e^{-${n}}) = ${tex(uc, 'V')}$ (etwa ${CHARGE_TABLE[n - 1]!.percent} %)`,
+        `$u_\\text{C} = ${tex(U, 'V')} \\cdot (1 - \\mathrm{e}^{-${n}}) = ${tex(uc, 'V')}$ (etwa ${CHARGE_TABLE[n - 1]!.percent} %)`,
       ],
     };
   },
@@ -302,18 +303,18 @@ const discharge: ExerciseTemplate = {
     return {
       id: `capacitor-entladen-${seed}`,
       seed,
-      prompt: `Ein auf ${fmt(U0, 'V')} geladener Kondensator (${fmt(C, 'F')}) entlädt sich über ${fmt(R, 'Ω')}. Welche Spannung hat er nach ${fmt(t, 's')}? Wie groß ist dann der Entladestrom?`,
+      prompt: `Ein auf ${fmt(U0, 'V')} geladener Kondensator (${fmt(C, 'F')}) entlädt sich über ${fmt(R, 'Ω')}. Welche Spannung hat er nach ${fmt(t, 's', 4)}? Wie groß ist dann der Betrag des Entladestroms?`,
       given: [given('U_0', U0, 'V'), given('R', R, 'Ω'), given('C', C, 'F'), given('t', t, 's')],
-      gaps: [gap('uc', 'u_\\text{C}', 'V', uc, 'V'), gap('i', 'i', 'A', uc / R)],
+      gaps: [gap('uc', 'u_\\text{C}', 'V', uc, 'V'), gap('i', '|i|', 'A', uc / R)],
       hints: [
         'Berechne $\\tau = R \\cdot C$. Wie viele Zeitkonstanten ist $t$?',
-        'Beim Entladen gilt $u_\\text{C} = U_0 \\cdot e^{-t/\\tau}$: nach $1\\,\\tau$ 37 %, nach $2\\,\\tau$ 14 %, nach $3\\,\\tau$ 5 %.',
-        'Die Spannung des Kondensators liegt am Widerstand: $i = \\dfrac{u_\\text{C}}{R}$.',
+        'Beim Entladen gilt $u_\\text{C} = U_0 \\cdot \\mathrm{e}^{-t/\\tau}$: nach $1\\,\\tau$ 36,8 %, nach $2\\,\\tau$ 13,5 %, nach $3\\,\\tau$ 5,0 %.',
+        'Die Spannung des Kondensators liegt am Widerstand: $|i| = \\dfrac{u_\\text{C}}{R}$.',
       ],
       solution: [
         `$\\tau = ${tex(R * C, 's')}$, $\\dfrac{t}{\\tau} = ${n}$`,
-        `$u_\\text{C} = ${tex(U0, 'V')} \\cdot e^{-${n}} = ${tex(uc, 'V')}$`,
-        `$i = \\dfrac{u_\\text{C}}{R} = \\dfrac{${tex(uc, 'V')}}{${tex(R, 'Ω')}} = ${tex(uc / R, 'A')}$`,
+        `$u_\\text{C} = ${tex(U0, 'V')} \\cdot \\mathrm{e}^{-${n}} = ${tex(uc, 'V')}$`,
+        `$|i| = \\dfrac{u_\\text{C}}{R} = \\dfrac{${tex(uc, 'V')}}{${tex(R, 'Ω')}} = ${tex(uc / R, 'A')}$`,
       ],
     };
   },
@@ -368,16 +369,16 @@ const series: ExerciseTemplate = {
     return {
       id: `capacitor-reihe-${seed}`,
       seed,
-      prompt: `Zwei Kondensatoren mit ${fmt(C1, 'F')} und ${fmt(C2, 'F')} sind in Reihe an ${fmt(U, 'V')} geladen. Wie groß ist die Gesamtkapazität? Welche Spannung liegt an $C_1$?`,
+      prompt: `Zwei leere Kondensatoren mit ${fmt(C1, 'F')} und ${fmt(C2, 'F')} werden in Reihe an ${fmt(U, 'V')} geladen. Wie groß ist die Gesamtkapazität? Welche Spannung liegt am Ende an $C_1$?`,
       given: [given('C_1', C1, 'F'), given('C_2', C2, 'F'), given('U', U, 'V')],
-      gaps: [gap('Cg', 'C_\\text{ges}', 'F', Cg), gap('U1', 'U_1', 'V', U1, 'V')],
+      gaps: [gap('Cg', 'C_\\text{ges}', 'F', Cg), gap('U1', 'U_\\text{C1}', 'V', U1, 'V')],
       hints: [
         'In Reihe: $C_\\text{ges} = \\dfrac{C_1 \\cdot C_2}{C_1 + C_2}$.',
-        'Beide tragen dieselbe Ladung $Q = C_\\text{ges} \\cdot U$. Dann gilt $U_1 = \\dfrac{Q}{C_1}$.',
+        'Beide tragen dieselbe Ladung $Q = C_\\text{ges} \\cdot U$. Dann gilt $U_\\text{C1} = \\dfrac{Q}{C_1}$.',
       ],
       solution: [
         `$C_\\text{ges} = \\dfrac{${tex(C1, 'F')} \\cdot ${tex(C2, 'F')}}{${tex(C1, 'F')} + ${tex(C2, 'F')}} = ${tex(Cg, 'F')}$`,
-        `$U_1 = \\dfrac{C_\\text{ges} \\cdot U}{C_1} = ${tex(U1, 'V')}$`,
+        `$U_\\text{C1} = \\dfrac{C_\\text{ges} \\cdot U}{C_1} = ${tex(U1, 'V')}$`,
         'Am kleineren Kondensator liegt die größere Spannung.',
       ],
     };

@@ -429,6 +429,7 @@ export interface RcSceneParams {
  * Ladewiderstand R1 und ein oder zwei Kondensatoren (parallel nebeneinander oder in Reihe übereinander).
  * Die beiden Schalter bilden zusammen einen Umschalter: Nie sind beide geschlossen.
  */
+/* Augenblickswerte klein (CEI EN 60027-1): u_R, u_C, i; die Quellenspannung U ist konstant */
 export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams): Scene {
   const two = arrangement !== 'single';
   if (C.length !== (two ? 2 : 1)) {
@@ -472,7 +473,7 @@ export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams):
     at: { x: (xK + xC) / 2, y: TOP },
     rotation: 0,
     labelSide: 'above',
-    voltageSymbol: 'U_R',
+    voltageSymbol: 'u_R',
   });
   const g0 = L.point('0', { x: xK, y: bottom });
 
@@ -480,7 +481,7 @@ export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams):
   L.wire({ from: s1b, to: k, carries: [term('S1')] });
   L.wire({ from: k, to: s2a, carries: [term('S2')] });
   L.wire({ from: s2b, to: g0, carries: [term('S2')] });
-  L.wire({ from: k, to: ra, carries: [term('R1')], currentSymbol: 'I' });
+  L.wire({ from: k, to: ra, carries: [term('R1')], currentSymbol: 'i' });
   L.wire({ from: g0, to: sn, via: [{ x: SRC_X, y: bottom }], carries: [term('S1')] });
 
   const capTerms = caps.map((c) => term(c.id));
@@ -489,13 +490,13 @@ export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams):
       at: { x: xC, y: TOP + 8 * GRID },
       rotation: 90,
       labelSide: 'right',
-      voltageSymbol: 'U_C1',
+      voltageSymbol: 'u_C1',
     });
     const [c2a, c2b] = L.place(caps[1]!, {
       at: { x: xC, y: TOP + 18 * GRID },
       rotation: 90,
       labelSide: 'right',
-      voltageSymbol: 'U_C2',
+      voltageSymbol: 'u_C2',
     });
     L.wire({ from: rb, to: c1a, via: [{ x: xC, y: TOP }], carries: [term('C1')] });
     L.wire({ from: c1b, to: c2a, carries: [term('C1')] });
@@ -506,7 +507,7 @@ export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams):
       at: { x: xC, y: yMid },
       rotation: 90,
       labelSide: 'right',
-      voltageSymbol: two ? undefined : 'U_C',
+      voltageSymbol: two ? undefined : 'u_C',
     });
     const top = L.point('c', { x: xC, y: TOP });
     const bot = L.point('0#c', { x: xC, y: bottom });
@@ -519,7 +520,7 @@ export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams):
         at: { x: xC2, y: yMid },
         rotation: 90,
         labelSide: 'right',
-        voltageSymbol: 'U_C',
+        voltageSymbol: 'u_C',
       });
       L.wire({ from: top, to: c2a, via: [{ x: xC2, y: TOP }], carries: [term('C2')] });
       L.wire({ from: c2b, to: bot, via: [{ x: xC2, y: bottom }], carries: [term('C2')] });

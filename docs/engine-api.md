@@ -77,7 +77,9 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 - `solveTransient(circuit, { tEnd, steps = 2000 })` → `{ t, nodeVoltages, branchCurrents, events, ok }` mit `Float64Array` je Knoten bzw. Bauteil (Länge steps + 1).
   - t = 0: Der Kondensator hält u0 (Begleitmodell mit sehr großem Leitwert); der Strom springt, z. B. i(0) = U/R beim Laden.
   - Zwei Schritte Euler rückwärts (g = C/h, U = uₙ), danach Trapezregel (g = 2C/h, U = uₙ + iₙ/g).
-  - Genauigkeit: bei h = τ/400 an jeder Stützstelle < 0,1 % gegenüber `analytic/rc.ts`.
+  - Genauigkeit (größter Fehler bezogen auf U bzw. U/R, gegen `analytic/rc.ts`): h = τ/400 → 6 · 10⁻⁶, h = τ/80 (Entdecken-Ansicht: 400 Schritte über 5 τ) → 1,5 · 10⁻⁴, ab h ≥ τ/20 über 0,1 %. Empfehlung: mindestens 80 Schritte je τ. Relativ zum Augenblickswert ist der erste Schritt bei u_C ≈ 0 ungenauer (τ/80: 0,6 %).
+  - Haltefehler bei t = 0: u_C(0) weicht um i · h / (10⁶ · C) ab (z. B. 0,1 µV); die UI zeigt Werte unter 1 µV als 0.
+  - Sonderfall: Parallele Kondensatoren mit verschiedenem u0 gleichen sich bei t = 0 sofort aus. Danach stimmt die Rechnung, i(0) ist dann aber bedeutungslos (riesiger Wert durch den Halteleitwert). Die Module erzeugen diesen Fall nicht.
   - Ereignisse werden über alle Schritte gesammelt, jede Art einmal je Bauteil. Sicherungen und LEDs gelten je Schritt (kein Gedächtnis).
 
 ## Normbezüge und Darstellung

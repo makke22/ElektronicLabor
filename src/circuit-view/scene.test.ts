@@ -382,3 +382,27 @@ describe('rcScene', () => {
     );
   });
 });
+
+describe('rcScene: Entladen (Review 1.2)', () => {
+  it('Entladestrom negativ (aus dem Kondensator), i(0) = −U₀/R, keine Quelle beteiligt', () => {
+    const U0 = 8.93936;
+    const s = rcScene({ U: 9, R: 10e3, C: [100e-6], arrangement: 'single', mode: 'discharge', u0: [U0] });
+    const r = solveTransient(s.circuit, { tEnd: 5, steps: 400 });
+    const i = r.branchCurrents.get('R1')!;
+    expect(i[0]).toBeCloseTo(-U0 / 10e3, 9);
+    expect(r.branchCurrents.get('U1')![0]).toBeCloseTo(0, 12);
+    for (let k = 0; k < r.t.length; k++) {
+      const ref = (-U0 / 10e3) * Math.exp(-r.t[k]!);
+      expect(Math.abs(i[k]! - ref) / (U0 / 10e3)).toBeLessThan(1e-3);
+    }
+  });
+
+  it('Reihe 22 µF + 47 µF: nach dem Laden u_C1 : u_C2 = 47 : 22', () => {
+    const s = rcScene({ U: 9, R: 10e3, C: [22e-6, 47e-6], arrangement: 'series', mode: 'charge' });
+    const r = solveTransient(s.circuit, { tEnd: 5 * 10e3 * ((22e-6 * 47e-6) / 69e-6), steps: 400 });
+    const n = r.t.length - 1;
+    const c = r.nodeVoltages.get('c')![n]!;
+    const m = r.nodeVoltages.get('m')![n]!;
+    expect((c - m) / m).toBeCloseTo(47 / 22, 4);
+  });
+});

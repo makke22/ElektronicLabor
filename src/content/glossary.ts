@@ -294,13 +294,13 @@ export const glossary: readonly GlossaryEntry[] = [
     id: 'elko',
     de: 'Elektrolytkondensator (Elko)',
     it: 'condensatore elettrolitico',
-    note: 'Kondensator mit großer Kapazität. Er ist gepolt: Minus ist am Gehäuse markiert. Falsch herum kann er platzen.',
+    note: 'Kondensator mit großer Kapazität. Er ist gepolt: Das längere Bein ist Plus, der Streifen am Gehäuse zeigt Minus. Falsch herum kann er platzen.',
   },
   {
     id: 'rc-glied',
     de: 'RC-Glied',
     it: 'circuito RC',
-    note: 'Widerstand und Kondensator zusammen. Der Widerstand bremst das Laden und Entladen.',
+    note: 'Widerstand und Kondensator zusammen. Der Widerstand begrenzt den Lade- und Entladestrom und bestimmt mit C die Zeitkonstante τ = R · C.',
   },
   {
     id: 'laden-entladen',
