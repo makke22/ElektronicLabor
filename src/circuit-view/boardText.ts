@@ -12,20 +12,26 @@ export function stripName(strip: NodeId): string {
   if (strip === 'bm') return 'Minusschiene unten';
   const m = /^([ou])(\d+)$/.exec(strip);
   if (!m) return strip;
-  return `Kontaktreihe ${m[2]} ${m[1] === 'o' ? 'oben (a–e)' : 'unten (f–j)'}`;
+  return `Kontaktreihe ${m[2]} ${m[1] === 'o' ? 'oben' : 'unten'}`;
 }
 
 export const partName = (id: string) => `${id[0]}${subscriptDigits(id.slice(1))}`;
 const JUMPER_COLOR = { red: 'rot', black: 'schwarz', blue: 'blau' } as const;
 
-/** Beschreibung eines Bauteils auf dem Brett (sichtbarer Name zuerst: Label in Name) */
+/** Kurzer Name eines Bauteils (beginnt mit der sichtbaren Beschriftung, Einheit ausgeschrieben) */
 export function boardPartLabel(p: BoardPart): string {
-  const where = `steckt in ${p.pins.map((h) => `${h} (${stripName(stripOf(h))})`).join(' und ')}`;
   if (p.kind === 'resistor') {
-    const bands = colorBands(p.R)
-      .map((b) => b.name)
-      .join(', ');
-    return `${partName(p.id)} ${formatQuantity(p.R, 'Ω')}: Widerstand, Farbringe ${bands}, ${where}`;
+    return `${partName(p.id)} ${formatQuantity(p.R, 'Ω', { spoken: true })}, Widerstand`;
   }
-  return `${partName(p.id)}: Drahtbrücke ${JUMPER_COLOR[p.color]}, ${where}`;
+  return `${partName(p.id)}, Drahtbrücke ${JUMPER_COLOR[p.color]}`;
+}
+
+/** Beschreibung: Lage auf dem Brett und Farbringe */
+export function boardPartDescription(p: BoardPart): string {
+  const where = `Steckt in ${p.pins.map((h) => `${h}, ${stripName(stripOf(h))}`).join(', und in ')}.`;
+  if (p.kind !== 'resistor') return where;
+  const bands = colorBands(p.R)
+    .map((b) => b.name)
+    .join(', ');
+  return `Farbringe ${bands}. ${where}`;
 }

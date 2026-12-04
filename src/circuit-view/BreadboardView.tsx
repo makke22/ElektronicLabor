@@ -1,4 +1,14 @@
-import { memo, useId, useMemo, useState, type KeyboardEvent } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { formatQuantity, type NodeId } from '../engine';
 import {
   ALL_HOLES,
@@ -12,7 +22,7 @@ import {
   type HoleId,
 } from './breadboard';
 import { BAND_CSS, colorBands } from './colorCode';
-import { boardPartLabel, partName } from './boardText';
+import { boardPartDescription, boardPartLabel, partName } from './boardText';
 import styles from './BreadboardView.module.css';
 
 export interface BreadboardViewProps {
@@ -27,6 +37,94 @@ export interface BreadboardViewProps {
 }
 
 const BAT = { x: -88, y: 48, w: 56, h: 96 };
+const VIEW = { x: BAT.x - 16, y: BB_SIZE.y, w: BB_SIZE.width - BAT.x + 16, h: BB_SIZE.height };
+/** kleinste Breite: darunter scrollt das Brett seitlich (Bauteile bleiben gut antippbar) */
+const MIN_WIDTH = 480;
+
+const RED_LEAD = `M ${BAT.x + BAT.w / 2} ${BAT.y} C ${BAT.x + BAT.w / 2} ${BAT.y - 40}, 0 ${holeAt('tp1').y}, ${holeAt('tp1').x} ${holeAt('tp1').y}`;
+const BLACK_LEAD = `M ${BAT.x + BAT.w / 2 + 12} ${BAT.y} C ${BAT.x + BAT.w / 2 + 12} ${BAT.y - 16}, 8 ${holeAt('tm1').y}, ${holeAt('tm1').x} ${holeAt('tm1').y}`;
+
+const HOLES_PATH = ALL_HOLES.map((h) => {
+  const p = holeAt(h);
+  return `M${p.x - 4} ${p.y - 4}h8v8h-8z`;
+}).join('');
+
+/** Loch unter einem Punkt (Toleranz eine halbe Rasterweite) */
+function nearestHole(x: number, y: number): HoleId | null {
+  let best: HoleId | null = null;
+  let dist = 12;
+  for (const h of ALL_HOLES) {
+    const p = holeAt(h);
+    const d = Math.max(Math.abs(p.x - x), Math.abs(p.y - y));
+    if (d < dist) {
+      dist = d;
+      best = h;
+    }
+  }
+  return best;
+}
+
+/**
+ * Unveränderliche Brett-Ebene: Brett, Schienen, Beschriftung, 224 Löcher, Batterieleitungen.
+ * Eigene memo-Komponente – beim Ändern eines Werts wird sie nicht neu abgeglichen (Frame-Budget).
+ */
+const BoardBase = memo(function BoardBase({ onTapHole }: { onTapHole: (strip: NodeId) => void }) {
+  const onPointerDown = (e: PointerEvent<SVGPathElement>) => {
+    const svg = e.currentTarget.ownerSVGElement;
+    const m = svg?.getScreenCTM();
+    if (!svg || !m) return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const hole = nearestHole(p.x, p.y);
+    if (hole) onTapHole(stripOf(hole));
+  };
+  return (
+    <g aria-hidden="true">
+      <rect className={styles.board} x={0} y={0} width={BB_SIZE.width} height={BB_SIZE.height} rx={12} />
+      {/* Mittelsteg */}
+      <rect className={styles.gap} x={8} y={210} width={BB_SIZE.width - 16} height={12} rx={4} />
+      {(
+        [
+          ['tp', 12, 'plus'],
+          ['tm', 60, 'minus'],
+          ['bp', 372, 'plus'],
+          ['bm', 420, 'minus'],
+        ] as const
+      ).map(([id, y, pol]) => (
+        <g key={id}>
+          <line
+            className={pol === 'plus' ? styles.railPlus : styles.railMinus}
+            x1={24}
+            x2={BB_SIZE.width - 24}
+            y1={y}
+            y2={y}
+          />
+          <text className={styles.railText} x={10} y={holeAt(`${id}1` as HoleId).y + 5}>
+            {pol === 'plus' ? '+' : '−'}
+          </text>
+        </g>
+      ))}
+      {Array.from({ length: BB_COLS }, (_, k) => k + 1)
+        .filter((c) => c === 1 || c % 5 === 0)
+        .map((c) => (
+          <text key={c} className={styles.axis} x={holeAt(`a${c}` as HoleId).x} y={80} textAnchor="middle">
+            {c}
+          </text>
+        ))}
+      {(['a', 'e', 'f', 'j'] as const).map((r) => (
+        <text key={r} className={styles.axis} x={20} y={holeAt(`${r}1` as HoleId).y + 4} textAnchor="middle">
+          {r}
+        </text>
+      ))}
+      {/* alle 224 Löcher als ein einziger Pfad: wenig DOM, billiges Layout (Frame-Budget) */}
+      <path className={styles.hole} d={HOLES_PATH} onPointerDown={onPointerDown} />
+      {/* Batterieleitungen mit hellem Saum (sichtbar auch auf dunklem Hintergrund) */}
+      <path className={styles.leadHalo} d={RED_LEAD} />
+      <path className={styles.leadHalo} d={BLACK_LEAD} />
+      <path className={styles.leadRed} d={RED_LEAD} />
+      <path className={styles.leadBlack} d={BLACK_LEAD} />
+    </g>
+  );
+});
 
 /**
  * Steckbrett-Ansicht: Löcher, Schienen, Bauteile mit Farbringen und Drahtbrücken.
@@ -42,15 +140,24 @@ export const BreadboardView = memo(function BreadboardView({
   className,
 }: BreadboardViewProps) {
   const titleId = useId();
+  const descId = useId();
   const [tapped, setTapped] = useState<NodeId | null>(null);
+  const onTapHole = useCallback((s: NodeId) => setTapped((t) => (t === s ? null : s)), []);
+  // neuer Aufbau: angetippte Kontaktreihe ausblenden (Zustand beim Rendern zurücksetzen, React-Muster)
+  const [tappedOn, setTappedOn] = useState(board);
+  if (tappedOn !== board) {
+    setTappedOn(board);
+    setTapped(null);
+  }
+  const tappedStrip = tapped;
 
   const selected = board.parts.find((p) => p.id === selectedId);
   const lit = useMemo(() => {
     const s = new Set<NodeId>(highlight);
     if (selected) for (const h of selected.pins) s.add(stripOf(h));
-    if (tapped) s.add(tapped);
+    if (tappedStrip) s.add(tappedStrip);
     return s;
-  }, [highlight, selected, tapped]);
+  }, [highlight, selected, tappedStrip]);
 
   const key = (id: string) => (e: KeyboardEvent<SVGGElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -59,64 +166,41 @@ export const BreadboardView = memo(function BreadboardView({
     }
   };
 
-  const vb = `${BAT.x - 16} ${BB_SIZE.y} ${BB_SIZE.width - BAT.x + 16} ${BB_SIZE.height}`;
+  // Ist das Brett breiter als sein Platz, scrollt es seitlich – dann per Tastatur erreichbar und angesagt
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const update = () => setScrollable(el.scrollWidth > el.clientWidth + 1);
+    if (typeof ResizeObserver !== 'function') {
+      update();
+      return;
+    }
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
-    <div className={className ? `${styles.root} ${className}` : styles.root}>
-      <svg className={styles.svg} viewBox={vb} role="group" aria-labelledby={titleId}>
+    <div
+      ref={rootRef}
+      className={className ? `${styles.root} ${className}` : styles.root}
+      tabIndex={scrollable ? 0 : undefined}
+      role={scrollable ? 'region' : undefined}
+      aria-label={scrollable ? `${label} – seitlich verschiebbar` : undefined}
+    >
+      <svg
+        className={styles.svg}
+        viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
+        style={{ minWidth: `calc(${MIN_WIDTH}px * var(--font-scale))` }}
+        role="group"
+        aria-labelledby={titleId}
+      >
         <title id={titleId}>{label}</title>
+        <BoardBase onTapHole={onTapHole} />
+        {/* hervorgehobene Kontaktreihen über den Löchern (lassen Tipps durch) */}
         <g aria-hidden="true">
-          <rect className={styles.board} x={0} y={0} width={BB_SIZE.width} height={BB_SIZE.height} rx={12} />
-          {/* Mittelsteg */}
-          <rect className={styles.gap} x={8} y={210} width={BB_SIZE.width - 16} height={12} rx={4} />
-          {/* Schienen-Markierungen */}
-          {(
-            [
-              ['tp', 12, 'plus'],
-              ['tm', 60, 'minus'],
-              ['bp', 372, 'plus'],
-              ['bm', 420, 'minus'],
-            ] as const
-          ).map(([id, y, pol]) => (
-            <g key={id}>
-              <line
-                className={pol === 'plus' ? styles.railPlus : styles.railMinus}
-                x1={24}
-                x2={BB_SIZE.width - 24}
-                y1={y}
-                y2={y}
-              />
-              <text className={styles.railText} x={10} y={holeAt(`${id}1` as HoleId).y + 5}>
-                {pol === 'plus' ? '+' : '−'}
-              </text>
-            </g>
-          ))}
-          {/* Spalten- und Reihenbeschriftung */}
-          {Array.from({ length: BB_COLS }, (_, k) => k + 1)
-            .filter((c) => c === 1 || c % 5 === 0)
-            .map((c) => (
-              <text
-                key={c}
-                className={styles.axis}
-                x={holeAt(`a${c}` as HoleId).x}
-                y={80}
-                textAnchor="middle"
-              >
-                {c}
-              </text>
-            ))}
-          {(['a', 'e', 'f', 'j'] as const).map((r) => (
-            <text
-              key={r}
-              className={styles.axis}
-              x={20}
-              y={holeAt(`${r}1` as HoleId).y + 4}
-              textAnchor="middle"
-            >
-              {r}
-            </text>
-          ))}
-          {/* hervorgehobene Kontaktreihen */}
           {[...lit].map((strip) => {
             const hs = holesOfStrip(strip).map(holeAt);
             if (!hs.length) return null;
@@ -134,35 +218,6 @@ export const BreadboardView = memo(function BreadboardView({
               />
             );
           })}
-          {/* Löcher */}
-          {ALL_HOLES.map((h) => {
-            const p = holeAt(h);
-            return (
-              <rect
-                key={h}
-                className={styles.hole}
-                x={p.x - 4}
-                y={p.y - 4}
-                width={8}
-                height={8}
-                rx={1.5}
-                onPointerDown={() => setTapped((t) => (t === stripOf(h) ? null : stripOf(h)))}
-              />
-            );
-          })}
-          {/* Batterie mit Anschlussleitungen an die oberen Schienen */}
-          <path
-            className={styles.leadHalo}
-            d={`M ${BAT.x + BAT.w / 2 + 12} ${BAT.y} C ${BAT.x + BAT.w / 2 + 12} ${BAT.y - 16}, 8 ${holeAt('tm1').y}, ${holeAt('tm1').x} ${holeAt('tm1').y}`}
-          />
-          <path
-            className={styles.leadRed}
-            d={`M ${BAT.x + BAT.w / 2} ${BAT.y} C ${BAT.x + BAT.w / 2} ${BAT.y - 40}, 0 ${holeAt('tp1').y}, ${holeAt('tp1').x} ${holeAt('tp1').y}`}
-          />
-          <path
-            className={styles.leadBlack}
-            d={`M ${BAT.x + BAT.w / 2 + 12} ${BAT.y} C ${BAT.x + BAT.w / 2 + 12} ${BAT.y - 16}, 8 ${holeAt('tm1').y}, ${holeAt('tm1').x} ${holeAt('tm1').y}`}
-          />
         </g>
         <g
           role="img"
@@ -185,7 +240,6 @@ export const BreadboardView = memo(function BreadboardView({
           </text>
         </g>
 
-        {/* Bauteile */}
         {board.parts.map((p) => {
           const isSel = p.id === selectedId;
           return (
@@ -198,9 +252,11 @@ export const BreadboardView = memo(function BreadboardView({
               tabIndex={onSelect ? 0 : undefined}
               aria-pressed={onSelect ? isSel : undefined}
               aria-label={boardPartLabel(p)}
+              aria-describedby={`${descId}-${p.id}`}
               onClick={onSelect ? () => onSelect(p.id) : undefined}
               onKeyDown={onSelect ? key(p.id) : undefined}
             >
+              <desc id={`${descId}-${p.id}`}>{boardPartDescription(p)}</desc>
               {p.kind === 'resistor' ? <ResistorArt part={p} /> : <JumperArt part={p} />}
             </g>
           );
@@ -220,9 +276,13 @@ function ResistorArt({ part }: { part: Extract<BoardPart, { kind: 'resistor' }> 
   const T = 16;
   const bands = colorBands(part.R);
   const pos = [0.22, 0.36, 0.5, 0.8];
+  // Name über dem Körper; bei senkrechtem Bauteil rechts daneben (nicht auf einem Loch)
+  const vertical = Math.abs(Math.abs(angle) - 90) < 1;
   return (
     <g transform={`translate(${a.x} ${a.y}) rotate(${angle})`}>
-      <rect className={styles.hit} x={-8} y={-22} width={d + 16} height={44} rx={8} />
+      {/* Trefferfläche ≥ 44 px auch beim kleinsten Maßstab (≈ 0,86) */}
+      <rect className={styles.hit} x={-10} y={-26} width={d + 20} height={52} rx={8} />
+      <rect className={styles.focus} x={-12} y={-T - 6} width={d + 24} height={T * 2 + 12} rx={10} />
       <rect className={styles.mark} x={-6} y={-T} width={d + 12} height={T * 2} rx={6} />
       <line className={styles.leg} x1={0} y1={0} x2={d} y2={0} />
       <circle className={styles.pin} r={3} />
@@ -239,15 +299,24 @@ function ResistorArt({ part }: { part: Extract<BoardPart, { kind: 'resistor' }> 
           className={styles.band}
         />
       ))}
-      <text
-        className={styles.partLabel}
-        x={d / 2}
-        y={-T / 2 - 10}
-        textAnchor="middle"
-        transform={angle === 0 ? undefined : `rotate(${-angle} ${d / 2} ${-T / 2 - 10})`}
-      >
-        {partName(part.id)}
-      </text>
+      {vertical ? (
+        <text
+          className={styles.partLabel}
+          transform={`translate(${d / 2} 0) rotate(${-angle}) translate(${T / 2 + 8} 5)`}
+        >
+          {partName(part.id)}
+        </text>
+      ) : (
+        <text
+          className={styles.partLabel}
+          x={d / 2}
+          y={-T / 2 - 10}
+          textAnchor="middle"
+          transform={angle === 0 ? undefined : `rotate(${-angle} ${d / 2} ${-T / 2 - 10})`}
+        >
+          {partName(part.id)}
+        </text>
+      )}
     </g>
   );
 }
@@ -262,7 +331,16 @@ function JumperArt({ part }: { part: Extract<BoardPart, { kind: 'jumper' }> }) {
   const cls = part.color === 'red' ? styles.jRed : part.color === 'blue' ? styles.jBlue : styles.jBlack;
   return (
     <g className={cls}>
-      <path className={styles.hitPath} d={path} />
+      {/* Trefferfläche: Rechteck um die Brücke, mindestens 52 Einheiten breit (≥ 44 px bei Maßstab 0,86) */}
+      <rect
+        className={styles.hit}
+        x={Math.min(a.x, b.x, mx + bend) - 26}
+        y={Math.min(a.y, b.y) - 10}
+        width={Math.abs(a.x - b.x) + Math.abs(bend) + 52}
+        height={Math.max(Math.abs(a.y - b.y) + 20, 52)}
+        rx={8}
+      />
+      <path className={styles.focusPath} d={path} />
       <path className={styles.markPath} d={path} />
       <path className={styles.jumper} d={path} />
       <circle className={styles.pin} cx={a.x} cy={a.y} r={3.5} />

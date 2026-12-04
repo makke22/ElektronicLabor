@@ -20,9 +20,12 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Multimeter-Anzeige (LCD) mit Bereich und Screenreader-Text.
 - Modul **Parallelschaltung**: Entdecken mit 2–6 Zweigen, Amperemeter (automatische Bereichswahl) in der Hauptleitung und in jedem Zweig, Messwerte eintragen und prüfen, Knotenregel mit Erklärung der kleinen Abweichung durch das Messgerät, Warnung bei durchgebrannter Sicherung, Balken I₁ + I₂ + … = I; Erklären und Üben.
 - Modul **Messtechnik / Multimeter**: Messplatz mit Quelle, Schalter, R₁, Drahtbrücke und R₂. Messspitzen lassen sich auf die Messpunkte A–D ziehen oder per Auswahl setzen. Dazu kommen Drehschalter (Aus, V, mA, 10 A, Ω) mit Messbereich, eine Gerätesicherung, die durchgebrannt bleibt, bis man sie ersetzt, und Hinweise zu typischen Fehlern (OL, Err unter Spannung, Amperemeter parallel, Voltmeter in Reihe, vertauschte Leitungen, zu großer Bereich). Vier Messaufträge (U₁, U, I, R₂); Erklären; Üben mit drei Vorlagen (Messbereich wählen, Auflösung, Belastungsfehler des Voltmeters).
+- Modul **Breadboard**: Steckbrett mit 9-V-Batterie, R₁ und R₂ in Reihe oder parallel, synchron mit dem Schaltplan (Soll). Ein Bauteil antippen hebt es in beiden Ansichten hervor und zeigt seine Kontaktreihen; Farbcode-Karte zum gewählten Widerstand (CEI EN 60062, E12 nach CEI EN 60063). Fehlersuche mit drei Aufbauten (richtig, Draht auf der anderen Seite des Mittelstegs, Widerstand überbrückt): Ist- und Soll-Strom vergleichen und den Fehler benennen. Erklären (Steckbrett, vom Schaltplan zum Aufbau, Farbcode, E-Reihen); Üben mit drei Vorlagen (Farbringe ablesen, Toleranzbereich, Strom im Aufbau).
+- `BreadboardView` mit Netzliste aus den Kontaktreihen (`boardCircuit`, `boardLayout`).
 
 ### Behoben
 
+- Segment-Schalter messen ihre Auswahlmarke nur noch bei einem Wechsel (weniger erzwungenes Layout); der Schaltplan erzwingt beim Einblenden kein Layout mehr.
 - Lückenfelder: Antippen der Einheit (z. B. „mA“) setzt den Cursor ins Feld.
 - Schaltplan: Der Name antippbarer Bauteile beginnt mit der sichtbaren Beschriftung (Sprachsteuerung), ein seitlich verschiebbarer Schaltplan ist per Tastatur erreichbar.
 - Üben: Schaltpläne mit vielen Widerständen brechen in zwei Reihen um.

@@ -95,6 +95,17 @@ div.schematic {
   outline: none;
 }
 
+.result:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 2px;
+  border-radius: var(--radius-m);
+}
+
+/* Diagnose: lange Beschriftungen brechen in 2 × 2 um statt abgeschnitten zu werden */
+div.diagnosis {
+  grid-template-columns: repeat(auto-fit, minmax(calc(120px * var(--font-scale)), 1fr));
+}
+
 .bands {
   display: flex;
   flex-direction: column;
@@ -117,7 +128,7 @@ div.schematic {
   width: var(--space-24);
   height: var(--space-24);
   border-radius: var(--radius-s);
-  border: 1px solid var(--color-separator-opaque);
+  border: 1px solid var(--color-label-secondary);
 }
 
 .bandName {

@@ -21,19 +21,17 @@ describe('Breadboard – Entdecken', () => {
 
   it('Bauteil wählen: Ansage nennt die Kontaktreihen, Farbcode folgt', () => {
     render(<BreadboardDiscover />);
-    const r2 = within(board()).getByRole('button', { name: /^R₂ 2,2\skΩ: Widerstand/ });
+    const r2 = within(board()).getByRole('button', { name: /^R₂ 2,2 Kiloohm, Widerstand$/ });
     fireEvent.click(r2);
     expect(r2).toHaveAttribute('aria-pressed', 'true');
-    expect(status()).toHaveTextContent(
-      'R₂ gewählt. Steckt in Kontaktreihe 8 oben (a–e) und Kontaktreihe 13 oben (a–e).',
-    );
+    expect(status()).toHaveTextContent('R₂ gewählt. Steckt in Kontaktreihe 8 oben und Kontaktreihe 13 oben.');
     expect(screen.getByRole('heading', { name: /^Farbcode von R₂: 2,2\skΩ$/ })).toBeInTheDocument();
     expect(screen.getByText('3. Ring: rot')).toBeInTheDocument();
   });
 
   it('Tastatur: Enter wählt ein Bauteil auf dem Steckbrett', () => {
     render(<BreadboardDiscover />);
-    const j2 = within(board()).getByRole('button', { name: /^J₂: Drahtbrücke schwarz/ });
+    const j2 = within(board()).getByRole('button', { name: /^J₂, Drahtbrücke schwarz$/ });
     fireEvent.keyDown(j2, { key: 'Enter' });
     expect(j2).toHaveAttribute('aria-pressed', 'true');
   });
@@ -43,10 +41,10 @@ describe('Breadboard – Entdecken', () => {
     choose('Aufbau wählen', 'Aufbau 2');
     expect(status()).toHaveTextContent('Aufbau 2. Strom im Aufbau 0 Ampere.');
     expect(screen.getByText('Im Aufbau fließt kein Strom.')).toBeInTheDocument();
-    choose('Deine Diagnose', 'Ein Bauteil ist überbrückt');
+    choose('Deine Diagnose', 'Überbrückt: Ein Bauteil ist überbrückt');
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
     expect(screen.getByText('Schau noch einmal hin')).toBeInTheDocument();
-    choose('Deine Diagnose', 'Der Stromkreis ist offen');
+    choose('Deine Diagnose', 'Kreis offen: Der Stromkreis ist offen');
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
     expect(screen.getByText('Richtig erkannt')).toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent(/anderen Seite des Mittelstegs/);
@@ -57,7 +55,7 @@ describe('Breadboard – Entdecken', () => {
     choose('Aufbau wählen', 'Aufbau 3');
     expect(screen.getByText('Im Aufbau fließt mehr Strom als im Schaltplan.')).toBeInTheDocument();
     expect(within(badges()).getByText(/^9(,000)?\smA$/)).toBeInTheDocument();
-    choose('Deine Diagnose', 'Ein Bauteil ist überbrückt');
+    choose('Deine Diagnose', 'Überbrückt: Ein Bauteil ist überbrückt');
     fireEvent.click(screen.getByRole('button', { name: 'Prüfen' }));
     expect(screen.getByText('Richtig erkannt')).toBeInTheDocument();
   });

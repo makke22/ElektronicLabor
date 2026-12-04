@@ -44,7 +44,7 @@ export { FlowLayer } from './flow/FlowLayer';
 export type { FlowSegment } from './flow/FlowLayer';
 export { flowSpeeds, maxSpeed } from './flow/speed';
 export { BreadboardView } from './BreadboardView';
-export { boardPartLabel, stripName } from './boardText';
+export { boardPartDescription, boardPartLabel, stripName } from './boardText';
 export type { BreadboardViewProps } from './BreadboardView';
 export {
   BB_COLS,

@@ -304,8 +304,11 @@ export function SchematicView({
     const el = rootRef.current;
     if (!el) return;
     const update = () => setScrollable(el.scrollWidth > el.clientWidth + 1);
-    update();
-    if (typeof ResizeObserver !== 'function') return;
+    // ResizeObserver meldet sich beim Beobachten ohnehin einmal – kein erzwungenes Layout im Effekt
+    if (typeof ResizeObserver !== 'function') {
+      update();
+      return;
+    }
     const ro = new ResizeObserver(update);
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);

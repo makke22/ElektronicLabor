@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import {
   BAND_CSS,
   BreadboardView,
@@ -51,8 +51,8 @@ type Diagnosis = BoardFault | 'open';
 const DIAGNOSES: { value: Diagnosis; label: string; ariaLabel?: string }[] = [
   { value: 'open', label: 'Noch offen' },
   { value: 'none', label: 'Alles richtig' },
-  { value: 'same-strip', label: 'Überbrückt', ariaLabel: 'Ein Bauteil ist überbrückt' },
-  { value: 'across-gap', label: 'Kreis offen', ariaLabel: 'Der Stromkreis ist offen' },
+  { value: 'same-strip', label: 'Überbrückt', ariaLabel: 'Überbrückt: Ein Bauteil ist überbrückt' },
+  { value: 'across-gap', label: 'Kreis offen', ariaLabel: 'Kreis offen: Der Stromkreis ist offen' },
 ];
 
 const KIND_OPTIONS = [
@@ -108,11 +108,16 @@ export function BreadboardDiscover() {
   const R = useMemo(() => [R_VALUES[rIdx[0]] ?? 1000, R_VALUES[rIdx[1]] ?? 2200] as const, [rIdx]);
   const fault = SETUP_FAULT[setup];
 
-  const board = useMemo(() => boardLayout(kind, R, U, fault), [kind, R, fault]);
+  // Frame-Budget: Stepper und Auswahlknöpfe reagieren sofort, Steckbrett und Schaltplan folgen mit
+  // niedriger Priorität (bei schnellen Klicks überspringt React Zwischenstände)
+  const input = useMemo(() => ({ kind, R, fault, setup }), [kind, R, fault, setup]);
+  const shown = useDeferredValue(input);
+  const board = useMemo(() => boardLayout(shown.kind, shown.R, U, shown.fault), [shown]);
   const boardSolution = useMemo(() => solveDC(boardCircuit(board)), [board]);
   const scene = useMemo(
-    () => (kind === 'series' ? seriesScene({ U, R: [...R] }) : parallelScene({ U, R: [...R] })),
-    [kind, R],
+    () =>
+      shown.kind === 'series' ? seriesScene({ U, R: [...shown.R] }) : parallelScene({ U, R: [...shown.R] }),
+    [shown],
   );
   const solution = useMemo(() => solveDC(scene.circuit), [scene]);
 
@@ -151,11 +156,9 @@ export function BreadboardDiscover() {
       setAnnounce('Wähl zuerst deine Diagnose.');
       return;
     }
+    // Fokus auf das Ergebnis: Der Screenreader liest es dabei vor – keine zusätzliche Ansage
     setChecked(diagnosis);
-    setAnnounce(
-      diagnosis === fault ? 'Richtig erkannt.' : 'Noch nicht richtig. Die Erklärung steht unter dem Knopf.',
-    );
-    resultRef.current?.focus();
+    requestAnimationFrame(() => resultRef.current?.focus());
   };
 
   const colorR = isResistor(selected ?? '') ? selected! : 'R1';
@@ -168,11 +171,11 @@ export function BreadboardDiscover() {
         board={board}
         selectedId={selected}
         onSelect={select}
-        label={`Steckbrett, Aufbau ${setup}: Batterie ${spoken(U, 'V')}, R 1 ${spoken(R[0], 'Ω')}, R 2 ${spoken(R[1], 'Ω')}`}
+        label={`Steckbrett, Aufbau ${shown.setup}: Batterie ${spoken(U, 'V')}, R 1 ${spoken(shown.R[0], 'Ω')}, R 2 ${spoken(shown.R[1], 'Ω')}`}
         className={styles.board}
       />
     ),
-    [board, selected, select, setup, R],
+    [board, selected, select, shown],
   );
 
   const annotate = useMemo(() => ({ currents: true }), []);
@@ -185,11 +188,11 @@ export function BreadboardDiscover() {
         selectedId={selected && isResistor(selected) ? selected : null}
         onSelect={select}
         selectable={isResistor}
-        label={`Schaltplan (Soll): ${kind === 'series' ? 'Reihenschaltung' : 'Parallelschaltung'} mit ${spoken(U, 'V')}, R 1 ${spoken(R[0], 'Ω')} und R 2 ${spoken(R[1], 'Ω')}`}
+        label={`Schaltplan (Soll): ${shown.kind === 'series' ? 'Reihenschaltung' : 'Parallelschaltung'} mit ${spoken(U, 'V')}, R 1 ${spoken(shown.R[0], 'Ω')} und R 2 ${spoken(shown.R[1], 'Ω')}`}
         className={styles.schematic}
       />
     ),
-    [scene, solution, annotate, selected, select, kind, R],
+    [scene, solution, annotate, selected, select, shown],
   );
 
   const tasks = useMemo(() => <DiscoverTasks tasks={breadboard.discover} />, []);
@@ -275,6 +278,7 @@ export function BreadboardDiscover() {
               size="small"
               wrap
               activation="manual"
+              className={styles.diagnosis}
             />
             <div className={styles.actions}>
               <Button onClick={check}>Prüfen</Button>
@@ -343,6 +347,11 @@ export function BreadboardDiscover() {
             onChange={(k) => {
               setKind(k);
               resetCheck();
+              const b = boardLayout(k, R, U, fault);
+              const I = clean(solveDC(boardCircuit(b)).branchCurrents.get('J1') ?? 0);
+              setAnnounce(
+                `${k === 'series' ? 'Reihenschaltung' : 'Parallelschaltung'}, Aufbau ${setup}. Strom im Aufbau ${spoken(I, 'A', 4)}.`,
+              );
             }}
           />
           {([0, 1] as const).map((i) => (

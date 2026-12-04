@@ -40,15 +40,39 @@ test('Fehlersuche: Aufbau 2 ist offen, Aufbau 3 hat R₂ überbrückt', async ({
   await expect(compare(page).getByText(/2,812\smA/)).toHaveCount(2);
   await pick(page, 'Aufbau wählen', 'Aufbau 2');
   await expect(page.getByText('Im Aufbau fließt kein Strom.')).toBeVisible();
-  await pick(page, 'Deine Diagnose', 'Der Stromkreis ist offen');
+  await pick(page, 'Deine Diagnose', 'Kreis offen: Der Stromkreis ist offen');
   await page.getByRole('button', { name: 'Prüfen' }).click();
   await expect(page.getByRole('note')).toContainText('Richtig erkannt');
   await pick(page, 'Aufbau wählen', 'Aufbau 3');
   await expect(page.getByRole('note')).toHaveCount(0);
   await expect(page.getByText('Im Aufbau fließt mehr Strom als im Schaltplan.')).toBeVisible();
-  await pick(page, 'Deine Diagnose', 'Ein Bauteil ist überbrückt');
+  await pick(page, 'Deine Diagnose', 'Überbrückt: Ein Bauteil ist überbrückt');
   await page.getByRole('button', { name: 'Prüfen' }).click();
   await expect(page.getByRole('note')).toContainText('derselben Kontaktreihe');
+});
+
+test('Tastatur: Leertaste wählt, Fokus landet nach „Prüfen“ auf dem Ergebnis', async ({ page }) => {
+  await page.goto('./#/breadboard');
+  const r2 = board(page).getByRole('button', { name: /^R₂ / });
+  await r2.focus();
+  await page.keyboard.press('Space');
+  await expect(r2).toHaveAttribute('aria-pressed', 'true');
+  await pick(page, 'Aufbau wählen', 'Aufbau 2');
+  await pick(page, 'Deine Diagnose', 'Kreis offen: Der Stromkreis ist offen');
+  await page.getByRole('button', { name: 'Prüfen' }).press('Enter');
+  await expect(page.locator(':focus')).toContainText('Richtig erkannt');
+});
+
+test('Griffziele: Bauteile bei 320 px mindestens 44 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/breadboard');
+  for (const part of await board(page).getByRole('button').all()) {
+    const box = (await part.boundingBox())!;
+    expect(
+      Math.min(box.width, box.height),
+      (await part.getAttribute('aria-label')) ?? '',
+    ).toBeGreaterThanOrEqual(44);
+  }
 });
 
 test('Tastatur: Tab erreicht die Bauteile, Enter wählt', async ({ page }) => {
@@ -63,6 +87,7 @@ test('Tastatur: Tab erreicht die Bauteile, Enter wählt', async ({ page }) => {
 test('Reflow: bei 320 px Breite scrollt die Seite nicht seitlich', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#/breadboard');
+  await page.evaluate('document.fonts.ready');
   const overflow = await page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   for (const r of await page.getByRole('radiogroup', { name: 'Deine Diagnose' }).getByRole('radio').all()) {

@@ -14,7 +14,8 @@
   --bb-black: #1c1c1e;
   --bb-blue: #1d4fb0;
   --bb-body: #e8cf9e;
-  --bb-leg: #8e8e93;
+  --bb-leg: #6e6e73;
+  --bb-body-edge: #7d6436;
   --bb-battery: #2c2c2e;
   --bb-battery-text: #ffffff;
 
@@ -26,7 +27,6 @@
 .svg {
   display: block;
   width: 100%;
-  min-width: calc(480px * var(--font-scale));
   height: auto;
   font-family: var(--font-family);
 }
@@ -71,6 +71,7 @@
 }
 
 .strip {
+  pointer-events: none;
   fill: var(--color-accent);
   fill-opacity: 0.25;
   stroke: var(--color-accent);
@@ -130,12 +131,6 @@
   fill: transparent;
 }
 
-.hitPath {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 28;
-}
-
 .mark,
 .markPath {
   fill: none;
@@ -159,14 +154,33 @@
   stroke-opacity: 0.35;
 }
 
-.part:focus-visible .mark {
+/* Fokus: eigener Außenring (Doppelrand mit Brettfarbe), unabhängig von der Auswahl */
+.focus,
+.focusPath {
+  fill: none;
+  stroke: none;
+}
+
+.part:focus-visible .focus {
   stroke: var(--focus-ring-color);
   stroke-width: 3;
 }
 
-.part:focus-visible .markPath {
+.part:focus-visible .focusPath {
   stroke: var(--focus-ring-color);
+  stroke-width: 22;
+  stroke-linecap: round;
   stroke-opacity: 1;
+}
+
+.part:focus-visible .markPath {
+  stroke: var(--bb-board);
+  stroke-opacity: 1;
+}
+
+.part[data-selected]:focus-visible .markPath {
+  stroke: var(--color-accent);
+  stroke-opacity: 0.5;
 }
 
 .leg {
@@ -180,18 +194,24 @@
 
 .body {
   fill: var(--bb-body);
-  stroke: #a88a52;
+  stroke: var(--bb-body-edge);
   stroke-width: 1;
-}
-
-.band {
-  stroke: none;
 }
 
 .partLabel {
   font-size: 14px;
   font-weight: var(--weight-semibold);
   fill: var(--bb-text);
+  /* Kontur in Brettfarbe: Name bleibt auch über Löchern lesbar */
+  stroke: var(--bb-board);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.band {
+  stroke: var(--bb-body-edge);
+  stroke-width: 0.5;
 }
 
 .jumper {
@@ -225,6 +245,7 @@
     --bb-blue: CanvasText;
     --bb-body: Canvas;
     --bb-leg: CanvasText;
+    --bb-body-edge: CanvasText;
     --bb-battery: Canvas;
     --bb-battery-text: CanvasText;
   }
@@ -241,8 +262,12 @@
     stroke: Highlight;
   }
 
-  .part[data-selected] .markPath,
-  .part:focus-visible .markPath {
+  .part[data-selected] .markPath {
     stroke: Highlight;
+  }
+
+  .part:focus-visible .focus,
+  .part:focus-visible .focusPath {
+    stroke: CanvasText;
   }
 }

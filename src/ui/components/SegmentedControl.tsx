@@ -124,6 +124,8 @@ export function SegmentedControl<T extends string>({
                 aria-hidden="true"
                 className={styles.thumb}
                 layoutId={`${prefix}-thumb`}
+                // nur bei Wechsel der Auswahl messen, nicht bei jedem Neu-Rendern (Frame-Budget)
+                layoutDependency={value}
                 transition={transition('snappy')}
                 initial={false}
               />
