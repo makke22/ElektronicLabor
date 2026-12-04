@@ -1,0 +1,238 @@
+/*
+ * Steckbrett. Brett, Löcher, Schienenstreifen, Batterie und Drahtbrücken zeigen reale
+ * Gegenstandsfarben (wie die Farbringe in colorCode.ts) und bleiben im Dark-Modus gleich:
+ * Das Brett ist ein heller Kunststoffkörper. Text auf dem Brett hat ≥ 4,5 : 1 Kontrast.
+ */
+.root {
+  --bb-board: #f2f1ec;
+  --bb-gap: #e2e0d8;
+  --bb-hole: #3a3a3c;
+  --bb-text: #4e4e53;
+  --bb-plus: #c41e16;
+  --bb-minus: #1d4fb0;
+  --bb-red: #c41e16;
+  --bb-black: #1c1c1e;
+  --bb-blue: #1d4fb0;
+  --bb-body: #e8cf9e;
+  --bb-leg: #8e8e93;
+  --bb-battery: #2c2c2e;
+  --bb-battery-text: #ffffff;
+
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-m);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  min-width: calc(480px * var(--font-scale));
+  height: auto;
+  font-family: var(--font-family);
+}
+
+.board {
+  fill: var(--bb-board);
+  stroke: var(--color-separator-opaque);
+  stroke-width: 1;
+}
+
+.gap {
+  fill: var(--bb-gap);
+}
+
+.railPlus,
+.railMinus {
+  stroke-width: 2;
+}
+
+.railPlus {
+  stroke: var(--bb-plus);
+}
+
+.railMinus {
+  stroke: var(--bb-minus);
+}
+
+.railText {
+  font-size: 18px;
+  font-weight: var(--weight-semibold);
+  fill: var(--bb-text);
+}
+
+.axis {
+  font-size: 12px;
+  fill: var(--bb-text);
+}
+
+.hole {
+  fill: var(--bb-hole);
+  cursor: pointer;
+}
+
+.strip {
+  fill: var(--color-accent);
+  fill-opacity: 0.25;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.battery {
+  fill: var(--bb-battery);
+}
+
+.batteryCap {
+  fill: var(--bb-leg);
+}
+
+.batteryText {
+  font-size: 15px;
+  font-weight: var(--weight-semibold);
+  fill: var(--bb-battery-text);
+}
+
+.leadRed,
+.leadBlack {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.leadRed {
+  stroke: var(--bb-red);
+}
+
+.leadBlack {
+  stroke: var(--bb-black);
+}
+
+/* ── Bauteile ── */
+.part {
+  outline: none;
+}
+
+.part[role='button'] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.hitPath {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 28;
+}
+
+.mark,
+.markPath {
+  fill: none;
+  stroke: none;
+}
+
+.markPath {
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.part[data-selected] .mark {
+  fill: var(--color-accent);
+  fill-opacity: 0.18;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.part[data-selected] .markPath {
+  stroke: var(--color-accent);
+  stroke-opacity: 0.35;
+}
+
+.part:focus-visible .mark {
+  stroke: var(--focus-ring-color);
+  stroke-width: 3;
+}
+
+.part:focus-visible .markPath {
+  stroke: var(--focus-ring-color);
+  stroke-opacity: 1;
+}
+
+.leg {
+  stroke: var(--bb-leg);
+  stroke-width: 2.5;
+}
+
+.pin {
+  fill: var(--bb-leg);
+}
+
+.body {
+  fill: var(--bb-body);
+  stroke: #a88a52;
+  stroke-width: 1;
+}
+
+.band {
+  stroke: none;
+}
+
+.partLabel {
+  font-size: 14px;
+  font-weight: var(--weight-semibold);
+  fill: var(--bb-text);
+}
+
+.jumper {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.jRed .jumper {
+  stroke: var(--bb-red);
+}
+
+.jBlack .jumper {
+  stroke: var(--bb-black);
+}
+
+.jBlue .jumper {
+  stroke: var(--bb-blue);
+}
+
+@media (forced-colors: active) {
+  .root {
+    --bb-board: Canvas;
+    --bb-gap: Canvas;
+    --bb-hole: CanvasText;
+    --bb-text: CanvasText;
+    --bb-plus: CanvasText;
+    --bb-minus: CanvasText;
+    --bb-red: CanvasText;
+    --bb-black: CanvasText;
+    --bb-blue: CanvasText;
+    --bb-body: Canvas;
+    --bb-leg: CanvasText;
+    --bb-battery: Canvas;
+    --bb-battery-text: CanvasText;
+  }
+
+  .board,
+  .battery,
+  .body {
+    stroke: CanvasText;
+  }
+
+  .strip,
+  .part[data-selected] .mark {
+    fill: Canvas;
+    stroke: Highlight;
+  }
+
+  .part[data-selected] .markPath,
+  .part:focus-visible .markPath {
+    stroke: Highlight;
+  }
+}

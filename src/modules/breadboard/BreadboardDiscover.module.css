@@ -1,0 +1,136 @@
+.card {
+  gap: var(--space-16);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardTitle {
+  font-size: var(--text-title3);
+  line-height: var(--leading-title3);
+  font-weight: var(--weight-semibold);
+}
+
+.cardText {
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  color: var(--color-label-secondary);
+}
+
+.footnote {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  color: var(--color-label-secondary);
+}
+
+div.schematic {
+  --schematic-bg: transparent;
+  background: transparent;
+
+  width: 100%;
+  max-width: calc(640px * var(--font-scale));
+  margin: 0 auto;
+}
+
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.controls {
+  gap: var(--space-24);
+}
+
+.rList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.gaps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(240px * var(--font-scale)), 1fr));
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  grid-column: 1 / -1;
+  margin-bottom: var(--space-8);
+  padding: 0;
+  font-size: var(--text-headline);
+  line-height: var(--leading-headline);
+  font-weight: var(--weight-semibold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.subTitle {
+  font-size: var(--text-headline);
+  line-height: var(--leading-headline);
+  font-weight: var(--weight-semibold);
+}
+
+.board {
+  width: 100%;
+  max-width: calc(640px * var(--font-scale));
+  margin: 0 auto;
+}
+
+.result:focus {
+  outline: none;
+}
+
+.bands {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.band {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.swatch {
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--color-separator-opaque);
+}
+
+.bandName {
+  font-weight: var(--weight-semibold);
+}
+
+.bandRole {
+  color: var(--color-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  .swatch {
+    forced-color-adjust: none;
+  }
+}
