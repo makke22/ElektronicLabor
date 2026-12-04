@@ -179,7 +179,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 4. ~~Zielgeräte~~ → festgelegt in § 13 und ADR 0006.
 5. Hosting: siehe § 13.
 
-## 15. Projektstand (zuletzt aktualisiert: 3. Dezember 2026)
+## 15. Projektstand (zuletzt aktualisiert: 4. Dezember 2026)
 
 ### Fertig
 
@@ -194,6 +194,9 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 | 4 MVP – Modul **Parallelschaltung** | Entdecken (2–6 Zweige E12, Amperemeter mit Autorange in Hauptleitung I und jedem Zweig I₁ …, Messwerte prüfen, Knotenregel mit Messgeräte-Abweichung, Sicherungswarnung, Balken I₁ + … = I, Beispiel 12 V / 1–2,2–4,7 kΩ), Erklären, Üben                                                                                                    | gemergt (PR 21)       |
 | 4 MVP – Modul **Multimeter**        | Entdecken (Messplatz Quelle/S₁/R₁/Drahtbrücke/R₂, Messspitzen ziehen oder per Auswahl an A–D, Drehschalter Aus/V/Ω/mA/10 A mit Messbereich, Gerätesicherung bleibt durchgebrannt bis „ersetzen“, Hinweise OL/Err/Amperemeter parallel/Voltmeter in Reihe/vertauschte Leitungen/Bereich zu groß, 4 Messaufträge), Erklären, Üben (3 Vorlagen) | gemergt (PR 22)       |
 | 4 MVP – Modul **Breadboard**        | Entdecken (Steckbrett 9 V mit R₁/R₂ in Reihe oder parallel, synchron mit dem Schaltplan, Kontaktreihen hervorheben, Farbcode-Karte, Fehlersuche mit drei Aufbauten und Diagnose), Erklären, Üben (3 Vorlagen)                                                                                                                                | gemergt (PR 23)       |
+| 5 Modul **LED**                     | Engine: Shockley-LED mit Newton-Raphson, Durchbrennen > 30 mA. Entdecken (U, Vorwiderstand E12, Farbe, Umdrehen, Kennlinien rot/grün/blau mit Arbeitspunkt, LED bleibt durchgebrannt bis „ersetzen“, Warnungen Sperrspannung/Überlast), Erklären, Üben (5 Vorlagen)                                                                          | `feat/led`, PR offen  |
+
+Prüfstand `feat/led`: 827 Unit-Tests, 228 E2E-Tests (Chromium-Projekte) grün. Kennlinie wird beim Regeln nicht mehr neu gezeichnet (`Chart`-Präfixe hängen nur an Zahlen); Frame-Zeiten im Bereich des Ohm-Moduls. Reviews: `docs/reviews/phase5-led-physik.md`, `docs/reviews/phase5-led-a11y.md`.
 
 Prüfstand `feat/breadboard`: 751 Unit-Tests, 198 E2E-Tests (Chromium-Projekte) grün. Frame-Budget (4× Drosselung, 15 Eingaben/s): Bauteile wählen und Aufbau wechseln p95 16,8 ms, R-Stepper und Reihe/Parallel p95 33,3 ms (Rest: Framer-Thumbs im `SegmentedControl`, siehe offene Punkte). Reviews: `docs/reviews/phase4-breadboard-physik.md`, `docs/reviews/phase4-breadboard-a11y.md`.
 
@@ -209,8 +212,8 @@ Wiederverwendbar: `seriesScene`/`parallelScene` mit Amperemeter (`ammeter`), `me
 
 ### Als Nächstes (je Modul ein Branch und ein PR)
 
-1. **Segment-Schalter** (`fix/segmented-control`) – PR öffnen, CI abwarten, mergen.
-2. Danach Phase 5 (LED, Kondensator, Spule, gemischte Schaltungen) und Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
+1. **LED** (`feat/led`) – PR öffnen, CI abwarten, mergen.
+2. Danach Phase 5 weiter: #8 Kondensator · #9 Spule · #4 Gemischte Schaltungen; dann Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
 
 ### Offene Punkte
 
@@ -220,6 +223,7 @@ Wiederverwendbar: `seriesScene`/`parallelScene` mit Amperemeter (`ammeter`), `me
 - ~~GapInput: Antippen der Einheit setzt den Fokus nicht ins Feld~~ – behoben auf `feat/series`.
 - **Frame-Budget Reihen- und Parallelschaltung bei schnellen Eingaben** (Parallel: 6 Zweige, eine Eingabe pro Frame → 33 % Frames > 20 ms, `docs/reviews/phase4-parallel-a11y.md`). Reihenschaltung: p95 16,8 ms mit dem Messverfahren des Ohm-Reviews, aber 33 ms bei 60 Eingaben/s (`docs/reviews/phase4-series-a11y.md`, Befund 5). Auf echtem Chromebook nachmessen; ggf. Schaltplan-Szene nur bei Änderung von Widerständen/Messstelle neu bauen.
 - **Multimeter bei 320 px:** Ablage der Messspitzen sowie B und C liegen außerhalb des sichtbaren Schaltplan-Ausschnitts (eigener Scrollbereich); Bedienung über die Auswahl bleibt vollständig (`docs/reviews/phase4-meter-a11y.md`, Befund 5).
+- **Kennlinien-Tabelle (`Chart`)**: „–“ steht sowohl für „kein Wert“ als auch für „außerhalb des Bereichs“; Markierungen wie „Arbeitspunkt“ erscheinen als leere Spalte (`docs/reviews/phase5-led-a11y.md`, Befund 6 b/c).
 - **Gerätetest** nach `docs/testing/geraetetest.md` steht aus: VoiceOver auf dem iPad, NVDA unter Windows 11, echtes Windows-Kontrastdesign, Frame-Messung auf einem echten Chromebook.
 - Optional: I einmal ansagen, kurz nachdem der Regler losgelassen wurde.
 - **Glossar – Bestätigung durch den Lehrer ausstehend:** resistenza di limitazione, potenza nominale (potenza dissipabile), funzionamento a vuoto, serie normalizzata.

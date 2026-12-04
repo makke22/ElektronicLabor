@@ -105,10 +105,10 @@ function partValue(c: Component): string | null {
   return null;
 }
 
-/** Lichtfarbe je LED-Farbe (Token); Blau = Akzentblau des Systems */
+/** Lichtfarbe je LED-Farbe (Token); Grün im dunkleren -fg-Ton für Kontrast auf Weiß, Blau = Akzentblau */
 const LED_LIGHT = {
   red: 'var(--color-red)',
-  green: 'var(--color-green)',
+  green: 'var(--color-green-fg)',
   blue: 'var(--color-accent)',
 } as const;
 
@@ -117,7 +117,7 @@ function ledLit(c: Component, solution: Solution | undefined): number {
   if (c.kind !== 'led' || c.burnt || !solution) return 0;
   const i = solution.branchCurrents.get(c.id) ?? 0;
   if (!(i > 1e-4)) return 0;
-  return Math.min(1, 0.25 + (0.75 * i) / 0.02);
+  return Math.min(1, 0.5 + (0.5 * i) / 0.02);
 }
 
 function renderSymbol(c: Component, p: PartPlacement, solution?: Solution): ReactNode {

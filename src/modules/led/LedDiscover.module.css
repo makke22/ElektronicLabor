@@ -38,6 +38,20 @@ div.schematic {
   list-style: none;
 }
 
+.cardTitle:focus {
+  outline: none;
+}
+
+.cardTitle:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Indizes wie „LED“, „F“, „R“ sind Bezeichnungen, keine Größen: aufrecht (CEI EN 60027) */
+.upright {
+  font-style: normal;
+}
+
 .replace {
   margin-top: var(--space-8);
 }

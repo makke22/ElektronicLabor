@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeUPlot, installBrowserStubs, resetInstances } from '../../charts/test/uplotMock';
+import { FakeUPlot, installBrowserStubs, instances, resetInstances } from '../../charts/test/uplotMock';
 import { R_VALUES } from '../shared/rValues';
 import { LedDiscover } from './LedDiscover';
 
@@ -52,13 +52,18 @@ describe('LED – Entdecken', () => {
     const replace = screen.getByRole('button', { name: 'LED ersetzen' });
     // Mit 100 Ω würde auch die neue LED durchbrennen
     expect(replace).toBeDisabled();
-    expect(screen.getByText(/brennt auch eine neue LED durch/)).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(/brennt auch eine neue LED durch/);
+    // die Warnung wird auch angesagt
+    expect(status()).toHaveTextContent('Mit diesen Werten brennt auch eine neue LED durch.');
     // größerer Widerstand: LED bleibt trotzdem kaputt
     setR(470);
     expect(status()).toHaveTextContent('Die LED ist durchgebrannt.');
     expect(replace).toBeEnabled();
+    expect(status()).toHaveTextContent('Du kannst die LED jetzt ersetzen.');
     fireEvent.click(replace);
     expect(status()).toHaveTextContent('Die LED leuchtet');
+    // Fokus fällt nicht auf <body>, sondern auf die Überschrift
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Stromkreis' }));
     expect(results()).toHaveTextContent(/I = 15,\d\smA/);
     expect(screen.queryByRole('button', { name: 'LED ersetzen' })).toBeNull();
   });
@@ -87,5 +92,17 @@ describe('LED – Entdecken', () => {
     fireEvent.change(screen.getByRole('slider', { name: 'Spannung U' }), { target: { value: '12' } });
     expect(screen.getByText('Vorwiderstand zu heiß')).toBeInTheDocument();
     expect(status()).toHaveTextContent('Achtung: Der Vorwiderstand wird zu heiß.');
+  });
+
+  it('Regler bewegen verschiebt nur die Raute: Kennlinie wird weder neu gesetzt noch neu gezeichnet', () => {
+    render(<LedDiscover />);
+    const chart = instances[0]!;
+    const data = chart.setDataCalls;
+    const redraws = chart.redrawCalls;
+    const u = screen.getByRole('slider', { name: 'Spannung U' });
+    for (const v of ['8', '7', '6.5']) fireEvent.change(u, { target: { value: v } });
+    setR(470);
+    expect(chart.setDataCalls).toBe(data);
+    expect(chart.redrawCalls).toBe(redraws);
   });
 });

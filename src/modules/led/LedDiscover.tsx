@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Chart, type ChartMarker, type ChartSeries } from '../../charts';
+import { useMemo, useRef, useState } from 'react';
+import { Chart, type ChartAxis, type ChartMarker, type ChartSeries } from '../../charts';
 import { ledScene, SchematicView } from '../../circuit-view';
 import { LED_COLOR_ADJ, led } from '../../content';
 import {
@@ -70,9 +70,14 @@ const CURVE_SERIES: readonly ChartSeries[] = COLOR_OPTIONS.map(({ value: c }) =>
   // über 35 mA nicht mehr zeichnen: Die Kurve schießt sonst senkrecht aus dem Bild
   values: CURVE_U.map((u) => {
     const i = ledCurrent(c, u);
-    return i > 0.0351 ? null : Math.max(0, i);
+    // Sperr- und Leckströme unter 1 µA als 0: in der Tabelle sonst „0,0000000007 mA“
+    return i > 0.0351 ? null : i < 1e-6 ? 0 : i;
   }),
 }));
+
+// Achsen als Konstanten: neue Objekte bei jedem Rendern würden das Diagramm neu zeichnen lassen
+const AXIS_U: ChartAxis = { symbol: 'U', unit: 'V', color: 'voltage', range: [0, 3.5] };
+const AXIS_I: ChartAxis = { symbol: 'I', unit: 'A', color: 'current', range: [0, 0.035] };
 
 type Glow = 'burnt' | 'reverse' | 'off' | 'weak' | 'normal' | 'bright' | 'over';
 
@@ -104,6 +109,7 @@ export function LedDiscover() {
   const [reversed, setReversed] = useState(false);
   const [burnt, setBurnt] = useState(false);
   const resistance = R_VALUES[rIndex] ?? 390;
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const scene = useMemo(
     () => ledScene({ U: source, R: resistance, color, reversed, burnt }),
@@ -162,7 +168,7 @@ export function LedDiscover() {
     <ModuleLayout
       simulation={
         <Card as="section" aria-labelledby="led-circuit-title" className={styles.circuitCard}>
-          <h2 id="led-circuit-title" className={styles.cardTitle}>
+          <h2 id="led-circuit-title" ref={titleRef} tabIndex={-1} className={styles.cardTitle}>
             Stromkreis
           </h2>
           <SchematicView
@@ -185,7 +191,7 @@ export function LedDiscover() {
                 quantity="voltage"
                 symbol={
                   <>
-                    U<sub>{ledSymbol}</sub>
+                    U<sub className={styles.upright}>{ledSymbol}</sub>
                   </>
                 }
                 value={fmt(ULed, 'V')}
@@ -198,7 +204,7 @@ export function LedDiscover() {
                 quantity="voltage"
                 symbol={
                   <>
-                    U<sub>R</sub>
+                    U<sub className={styles.upright}>R</sub>
                   </>
                 }
                 value={fmt(UR, 'V')}
@@ -211,7 +217,7 @@ export function LedDiscover() {
                 quantity="power"
                 symbol={
                   <>
-                    P<sub>LED</sub>
+                    P<sub className={styles.upright}>LED</sub>
                   </>
                 }
                 value={fmt(PLed, 'W')}
@@ -221,9 +227,20 @@ export function LedDiscover() {
             </li>
           </ul>
           {/* Live-Region: meldet nur, wenn sich der Zustand der LED ändert, nicht jeden Reglerschritt */}
+          {/* Zustand und Warnungen in einer Live-Region: Sie ändert sich nur, wenn sich der Zustand ändert */}
           <p role="status" className="visually-hidden">
-            {GLOW_TEXT[glow]}
-            {overloaded ? ' Achtung: Der Vorwiderstand wird zu heiß.' : ''}
+            {[
+              GLOW_TEXT[glow],
+              overloaded ? 'Achtung: Der Vorwiderstand wird zu heiß.' : '',
+              reverseStress ? 'Achtung: Die Sperrspannung von etwa 5 Volt ist überschritten.' : '',
+              burnt
+                ? wouldBurn
+                  ? 'Mit diesen Werten brennt auch eine neue LED durch.'
+                  : 'Du kannst die LED jetzt ersetzen.'
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
           </p>
           {overloaded && (
             <Callout variant="warning" title="Vorwiderstand zu heiß">
@@ -243,7 +260,15 @@ export function LedDiscover() {
                   oder weniger Spannung ein.
                 </p>
               )}
-              <Button className={styles.replace} onClick={() => setBurnt(false)} disabled={wouldBurn}>
+              <Button
+                className={styles.replace}
+                onClick={() => {
+                  setBurnt(false);
+                  // Das Callout verschwindet: Fokus auf die Überschrift, damit er nicht auf <body> fällt
+                  titleRef.current?.focus();
+                }}
+                disabled={wouldBurn}
+              >
                 LED ersetzen
               </Button>
             </Callout>
@@ -271,8 +296,8 @@ export function LedDiscover() {
           <Chart
             caption="Strom I über der Spannung an der LED, für rot, grün und blau"
             label="Kennlinien einer roten, grünen und blauen LED"
-            x={{ symbol: 'U', unit: 'V', color: 'voltage', range: [0, 3.5] }}
-            y={{ symbol: 'I', unit: 'A', color: 'current', range: [0, 0.035] }}
+            x={AXIS_U}
+            y={AXIS_I}
             xValues={CURVE_U}
             series={CURVE_SERIES}
             markers={markers}
