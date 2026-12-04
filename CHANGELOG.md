@@ -27,10 +27,14 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Schaltplan: tiefgestellte Indizes in Beschriftungen (z. B. U_F, U_R).
 - Engine: Kondensator (`capacitor`, mit Anfangsspannung) und Zeitrechnung `solveTransient` (Begleitmodelle, Euler-Start, dann Trapezregel; Fehler bei 80 Schritten je τ unter 0,02 % von U); analytische Referenzen in `analytic/rc.ts`.
 - Modul **Kondensator**: Entdecken mit RC-Glied, Schalter Laden/Entladen (die Kurve startet bei der aktuellen Spannung), Wiedergabe mit 1 τ pro Sekunde oder Zeitregler (Bild auf/ab = 1 τ), ein Kondensator, zwei parallel oder zwei in Reihe mit C_ges und Teilspannungen u_C1/u_C2. Zeitverläufe u(t) und i(t) mit Marken bei 1 τ … 5 τ, Tabelle u_C nach 1 τ … 5 τ (63 % … 99 %). Erklären (Aufbau und Elko, Laden, Zeitkonstante, Entladen, Schaltungen); Üben mit sechs Vorlagen (τ und Ladezeit, Ladestrom, Spannung nach n·τ, parallel, Entladen, Reihe). Glossar: Elektrolytkondensator, RC-Glied, Laden/Entladen.
+- Engine: Spule (`inductor`, mit Anfangsstrom): im Gleichstrom ein Kurzschluss, in `solveTransient` Begleitmodell wie beim Kondensator; analytische Referenzen in `analytic/rl.ts`.
+- Modul **Spule**: Entdecken mit RL-Glied und Umschalter Ein/Aus. Beim Abschalten fließt der Strom über R und den Entladewiderstand R_E (100 Ω, 1 kΩ, 10 kΩ) weiter, die Spannungsspitze −I · (R + R_E) wird angezeigt und angesagt. Wiedergabe und Zeitregler, Zeitverläufe i(t) und u_L(t) mit 1 τ … 5 τ, τ-Tabelle, „Spule stromlos“. Erklären (Aufbau und Selbstinduktion, Einschalten, Zeitkonstante τ = L/R, Abschalten mit Sicherheitshinweis); Üben mit fünf Vorlagen (τ, Strom nach n · τ, Spannung an der Spule, Induktionsspannung, Spannungsspitze). Glossar: Selbstinduktion, Freilaufdiode, RL-Glied.
+- Schaltplan: Schaltzeichen Spule (CEI EN 60617); die Spannungspfeile nennen für Screenreader ihre Richtung („Pfeil nach oben“).
 - Diagramme: Wertetabelle mit `tableEvery` (nur jede n-te Stützstelle), `markersInTable` und `inTable` je Reihe; Play/Pause-Icons.
 
 ### Behoben
 
+- Schaltplan: Rundungsreste einer Spannungsdifferenz (z. B. „12,5 nV“) werden als 0 gezeigt.
 - Diagramme: Die Wertetabelle ist per Tastatur scrollbar (eigener Bereich mit Namen und Fokusring) und wird nur bei offener Tabelle berechnet.
 - Segment-Schalter: Die Auswahlmarke blendet per CSS-Übergang ein statt mit einer Layout-Animation. Ein Klick erzwingt kein Layout der ganzen Seite mehr (Breadboard „Reihe/Parallel“ bei 15 Klicks/s: Frames über 20 ms von 47 % auf 16 %, p95 50 → 33 ms bei 4× Drosselung).
 - Lerntexte: schmales geschütztes Leerzeichen (U+202F) vor Einheiten und Prozent in allen Modulen.
