@@ -27,6 +27,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: node scripts/contrast-check.mjs
+      - run: node scripts/check-rules.mjs
       - run: npm run coverage
       - run: npm run build
       - uses: actions/upload-artifact@v4
