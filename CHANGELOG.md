@@ -6,6 +6,7 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ### Hinzugefügt
 
+- Claude-Code-Setup: Skill `/modul-abschluss` (Checkliste vom Modul-Branch bis zum PR), Hook nach jeder Dateiänderung (Prettier + Regelprüfung) und `scripts/check-rules.mjs` (keine DIN/VDE, keine Farbwerte außerhalb der Tokens), auch in der CI.
 - Projektplan, Architekturentscheidungen (ADR 0001–0006), Projektregeln (`CLAUDE.md`) und zehn Subagenten-Rollen.
 - Projektgerüst: Vite 8, React 19, TypeScript 6 (strict), ESLint mit Schichtgrenzen, Prettier, Vitest, Playwright.
 - CI (Lint, Typecheck, Kontrastprüfung, Unit-Tests mit Coverage, Build, E2E auf Chromium/WebKit/iPad/Chromebook/Windows) und Deployment auf GitHub Pages.
