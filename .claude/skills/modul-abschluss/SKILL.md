@@ -34,7 +34,7 @@ npm run e2e             # in der Cloud-Sandbox nur die Chromium-Projekte
 
 Anzahl der Unit- und E2E-Tests notieren, sie kommen in § 15 und in den PR.
 
-## 3. Reviews (parallel als Subagenten)
+## 3. Reviews (nacheinander als Subagenten)
 
 - **`physics-reviewer`**, wenn Engine, Formeln, Lerntexte, Aufgaben oder Normbezüge geändert wurden (beim neuen Modul praktisch immer). Ergebnis: `docs/reviews/<phase>-$ARGUMENTS-physik.md`.
 - **`accessibility`** inklusive Frame-Messung bei 4-facher CPU-Drosselung nach dem Verfahren aus `docs/reviews/phase4-ohm-a11y.md`. Ergebnis: `docs/reviews/<phase>-$ARGUMENTS-a11y.md`.

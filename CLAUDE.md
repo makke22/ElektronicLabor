@@ -102,6 +102,10 @@ Kein Login, kein Backend, kein Tracking, keine externen Ressourcen zur Laufzeit 
 
 Definitionen in `.claude/agents/`. Der `physics-reviewer` schreibt nie Engine-Code, er prüft nur. Die Zuständigkeiten stehen in `docs/PLAN.md` § 12.
 
+- **Subagenten nacheinander einsetzen, nie mehrere gleichzeitig** – außer der Nutzer wünscht es ausdrücklich. Grund: Jeder Subagent liest Projekt und Code neu ein, parallele Agenten verbrauchen das Nutzungslimit sehr schnell.
+- Kleine Änderungen (wenige Dateien, klarer Auftrag) direkt erledigen, ohne Subagent.
+- Reviews (`physics-reviewer`, `accessibility`) nur einmal am Ende des Moduls, nicht nach jedem Zwischenschritt.
+
 ## Skills und Hooks
 
 - **`/modul-abschluss <modul>`** (`.claude/skills/modul-abschluss/SKILL.md`): Checkliste vom fertigen Modul-Branch bis zum PR – Prüfungen, Reviews, Screenshots, CHANGELOG, § 15, Push, PR-Text, CI. Immer benutzen, wenn ein Modul fertig ist.
