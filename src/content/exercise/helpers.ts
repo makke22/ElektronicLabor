@@ -19,6 +19,7 @@ export const I_MAX = 1;
  * Quelle `U1` zwischen `n1` und Masse. Widerstände heißen `R1`, `R2`, …
  * - ohm/parallel: alle Ri zwischen `n1` und Masse
  * - series: R1 n1→n2, R2 n2→n3, …, Rn → Masse
+ * - mixed: Netz aus `mixedNetwork(topology, R)` zwischen `n1` und Masse, innere Knoten `k1`, `k2`, …
  * Mit `currentSource` speist statt der Spannungsquelle eine Stromquelle `I1` den Knoten n1.
  */
 export function buildCircuit(spec: ExerciseCircuit, currentSource?: number): Circuit {

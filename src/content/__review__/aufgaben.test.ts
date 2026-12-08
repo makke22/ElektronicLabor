@@ -172,7 +172,7 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
     case 'mixed-strom':
     case 'mixed-teilstroeme': {
       const I = g(ex, 'U') / (g(ex, 'R_1') + par([g(ex, 'R_2'), g(ex, 'R_3')]));
-      const U23 = g(ex, 'U') - g(ex, 'R_1') * I;
+      const U23 = par([g(ex, 'R_2'), g(ex, 'R_3')]) * I;
       return tplId === 'mixed-strom'
         ? { I, U1: g(ex, 'R_1') * I, U23 }
         : { I, I2: U23 / g(ex, 'R_2'), I3: U23 / g(ex, 'R_3') };
@@ -371,4 +371,47 @@ describe('Review Phase 5 (Spule): Schülerweg mit den Tabellenwerten aus dem Hin
       expect(rel(uL, gapVal(ex, 'uL')), `Seed ${seed}`).toBeLessThan(0.02);
     }
   });
+});
+
+describe('Review Phase 5 (Gemischt): Schülerweg mit dreistelliger Zwischenrundung', () => {
+  const r3 = (x: number) => Number(x.toPrecision(3));
+  const path = (ex: Exercise, id: string): Record<string, number> => {
+    const R = (k: number) => g(ex, `R_${k}`);
+    switch (id) {
+      case 'mixed-ersatz-a': {
+        const R23 = r3(par([R(2), R(3)]));
+        return { R23, Rges: r3(R(1) + R23) };
+      }
+      case 'mixed-ersatz-b': {
+        const R12 = r3(R(1) + R(2));
+        return { R12, Rges: r3(par([R12, R(3)])) };
+      }
+      case 'mixed-strom':
+      case 'mixed-teilstroeme': {
+        const R23 = r3(par([R(2), R(3)]));
+        const I = r3(g(ex, 'U') / r3(R(1) + R23));
+        const U23 = r3(R23 * I);
+        return id === 'mixed-strom'
+          ? { I, U1: r3(R(1) * I), U23 }
+          : { I, I2: r3(U23 / R(2)), I3: r3(U23 / R(3)) };
+      }
+      default: {
+        const R12 = r3(par([R(1), R(2)]));
+        const Rges = r3(R12 + r3(par([R(3), R(4)])));
+        const I = r3(g(ex, 'U') / Rges);
+        return { Rges, I, U12: r3(R12 * I) };
+      }
+    }
+  };
+  for (const id of ['mixed-ersatz-a', 'mixed-ersatz-b', 'mixed-strom', 'mixed-teilstroeme', 'mixed-vier']) {
+    it(`${id}: 2000 Seeds liegen innerhalb ±2 %`, () => {
+      const tpl = findTemplate(id)!;
+      for (let seed = 1; seed <= 2000; seed++) {
+        const ex = tpl.generate(seed);
+        for (const [gid, v] of Object.entries(path(ex, id))) {
+          expect(rel(v, gapVal(ex, gid)), `Seed ${seed}, ${gid}`).toBeLessThan(0.02);
+        }
+      }
+    });
+  }
 });

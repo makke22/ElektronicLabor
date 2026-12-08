@@ -55,6 +55,10 @@ export const explain: ExplainSection[] = [
         spoken: 'R 2 3 gleich R 2 mal R 3 durch R 2 plus R 3',
       },
       {
+        type: 'p',
+        text: 'Diese Formel gilt für genau zwei parallele Widerstände. Bei mehr Zweigen rechnest du mit $\\frac{1}{R} = \\frac{1}{R_1} + \\frac{1}{R_2} + \\dots$',
+      },
+      {
         type: 'example',
         title: 'Beispiel',
         text: '$R_1 = 100\\,\\Omega$ liegt in Reihe mit $R_2 = 220\\,\\Omega$ parallel zu $R_3 = 330\\,\\Omega$. Zuerst die parallele Gruppe: $R_{23} = 132\\,\\Omega$. Dann die Reihe: $R_\\text{ges} = 100\\,\\Omega + 132\\,\\Omega = 232\\,\\Omega$.',
@@ -77,12 +81,12 @@ export const explain: ExplainSection[] = [
       { type: 'formula', tex: 'I = \\frac{U}{R_\\text{ges}}', spoken: 'I gleich U durch R gesamt' },
       {
         type: 'p',
-        text: 'Dann gehst du die Schritte rückwärts. Durch $R_1$ fließt $I$, also ist $U_1 = R_1 \\cdot I$. Für die parallele Gruppe bleibt $U_{23} = U - U_1$. Diese Spannung liegt an $R_2$ und an $R_3$. Die Teilströme sind $I_2 = \\frac{U_{23}}{R_2}$ und $I_3 = \\frac{U_{23}}{R_3}$.',
+        text: 'Dann gehst du die Schritte rückwärts. Durch $R_1$ fließt $I$, also ist $U_1 = R_1 \\cdot I$. An der parallelen Gruppe liegt $U_{23} = R_{23} \\cdot I$, an $R_2$ und an $R_3$ gleich. Kontrolle: $U_1 + U_{23} = U$. Die Teilströme sind $I_2 = \\frac{U_{23}}{R_2}$ und $I_3 = \\frac{U_{23}}{R_3}$.',
       },
       {
         type: 'example',
         title: 'Beispiel (wie oben, an 12 V)',
-        text: '$I = 51{,}7\\,\\mathrm{mA}$, $U_1 = 5{,}17\\,\\mathrm{V}$, $U_{23} = 6{,}83\\,\\mathrm{V}$, $I_2 = 31{,}0\\,\\mathrm{mA}$, $I_3 = 20{,}7\\,\\mathrm{mA}$. Kontrolle mit der Knotenregel: 31,0 mA + 20,7 mA = 51,7 mA.',
+        text: '$I = 51{,}7\\,\\mathrm{mA}$, $U_1 = 5{,}17\\,\\mathrm{V}$, $U_{23} = 6{,}83\\,\\mathrm{V}$, $I_2 = 31{,}0\\,\\mathrm{mA}$, $I_3 = 20{,}7\\,\\mathrm{mA}$. Kontrolle mit der Knotenregel: $31{,}0\\,\\mathrm{mA} + 20{,}7\\,\\mathrm{mA} = 51{,}7\\,\\mathrm{mA}$.',
       },
     ],
   },
@@ -98,6 +102,10 @@ export const explain: ExplainSection[] = [
         type: 'formula',
         tex: 'R_\\text{ges} = R_{12} + R_{34}',
         spoken: 'R gesamt gleich R 1 2 plus R 3 4',
+      },
+      {
+        type: 'p',
+        text: 'Bei $(R_1 + R_2) \\parallel R_3$ liegt an beiden Zweigen die volle Spannung $U$. Du rechnest $I_{12} = U / R_{12}$ und $I_3 = U / R_3$.',
       },
       {
         type: 'note',
@@ -123,15 +131,15 @@ export const discover: DiscoverTask[] = [
   },
   {
     id: 'spannungen',
-    task: 'Bleib bei **R₁ + (R₂ ∥ R₃)** im ersten Schritt. Vergleiche $U_2$ mit $U_3$ und rechne $U_1 + U_2$.',
+    task: 'Bleib bei **R₁ + (R₂ ∥ R₃)** in Schritt 0 (Ausgangsschaltung). Vergleiche $U_2$ mit $U_3$ und rechne $U_1 + U_2$.',
     observation:
       'An $R_2$ und $R_3$ liegt dieselbe Spannung, weil sie parallel sind. Und $U_1 + U_2$ ergibt genau $U$ (Maschenregel).',
   },
   {
     id: 'gross',
-    task: 'Stell $R_3$ auf 10 kΩ und $R_2$ auf 100 Ω. Wie groß ist $R_{23}$?',
+    task: 'Bei **R₁ + (R₂ ∥ R₃)**: Stell $R_3$ auf 10 kΩ und $R_2$ auf 100 Ω. Wie groß ist $R_{23}$?',
     observation:
-      'Fast genau 100 Ω. Ein sehr großer Widerstand parallel ändert kaum etwas – durch ihn fließt nur wenig Strom.',
+      'Etwa 99 Ω, also fast genau 100 Ω. Ein sehr großer Widerstand parallel ändert kaum etwas – durch ihn fließt nur wenig Strom.',
   },
   {
     id: 'gleich',
@@ -235,13 +243,14 @@ const strom: ExerciseTemplate = {
       hints: [
         'Berechne zuerst $R_{23}$ und $R_\\text{ges} = R_1 + R_{23}$. Dann ist $I = \\dfrac{U}{R_\\text{ges}}$.',
         'Durch $R_1$ fließt der ganze Strom: $U_1 = R_1 \\cdot I$.',
-        'Der Rest der Spannung liegt an der parallelen Gruppe: $U_{23} = U - U_1$.',
+        'An der parallelen Gruppe liegt $U_{23} = R_{23} \\cdot I$. Kontrolle mit der Maschenregel: $U_1 + U_{23} = U$.',
       ],
       solution: [
         `$R_{23} = ${tex(par(R[1]!, R[2]!), 'Ω')}$, $R_\\text{ges} = ${tex(s.Rtotal, 'Ω')}$`,
         `$I = \\dfrac{${tex(U, 'V')}}{${tex(s.Rtotal, 'Ω')}} = ${tex(s.Itotal, 'A')}$`,
         `$U_1 = ${tex(R[0]!, 'Ω')} \\cdot ${tex(s.Itotal, 'A')} = ${tex(s.U(1), 'V')}$`,
-        `$U_{23} = ${tex(U, 'V')} - ${tex(s.U(1), 'V')} = ${tex(U23, 'V')}$`,
+        `$U_{23} = R_{23} \\cdot I = ${tex(par(R[1]!, R[2]!), 'Ω')} \\cdot ${tex(s.Itotal, 'A')} = ${tex(U23, 'V')}$`,
+        `Kontrolle: $U_1 + U_{23} = ${tex(s.U(1), 'V')} + ${tex(U23, 'V')} \\approx ${tex(U, 'V')}$`,
       ],
       circuit: { kind: 'mixed', topology: 'r1-r23', U, R },
     };
