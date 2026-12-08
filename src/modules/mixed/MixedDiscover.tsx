@@ -1,5 +1,4 @@
-import { motion } from 'framer-motion';
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { GRID, mixedScene, PART_SPAN, SchematicView, subscriptDigits, type Scene } from '../../circuit-view';
 import { mixed, tex } from '../../content';
 import {
@@ -37,6 +36,13 @@ const idx = (r: number) => Math.max(0, VALUES.indexOf(r));
 /** Startwerte wie im Beispiel des Erklärtexts: 100, 220, 330 Ω (und 470 Ω für R₄) */
 const START = [100, 220, 330, 470].map(idx);
 
+/**
+ * Rand der Rahmen um die Widerstandskörper: senkrecht zwischen Körper und Beschriftung (Name oben,
+ * Spannungspfeil unten), waagrecht nur über den Anschlussdrähten – so schneidet keine Kante einen Text.
+ */
+const PAD_X = GRID / 2;
+const PAD_Y = 9;
+
 const fmt = (v: number, unit: string) => formatQuantity(v, unit);
 const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
 
@@ -44,17 +50,18 @@ const TOPOLOGIES: { value: MixedTopology; label: string; ariaLabel: string }[] =
   {
     value: 'r1-r23',
     label: 'R₁ + (R₂ ∥ R₃)',
-    ariaLabel: 'R₁ + (R₂ ∥ R₃): R 1 in Reihe mit R 2 parallel R 3',
+    ariaLabel: 'R₁ + (R₂ ∥ R₃): R 1 in Reihe mit der Parallelschaltung aus R 2 und R 3',
   },
   {
     value: 'r12-r3',
     label: '(R₁ + R₂) ∥ R₃',
-    ariaLabel: '(R₁ + R₂) ∥ R₃: R 1 und R 2 in Reihe, parallel zu R 3',
+    ariaLabel: '(R₁ + R₂) ∥ R₃: Reihenschaltung aus R 1 und R 2, parallel zu R 3',
   },
   {
     value: 'r12-r34',
     label: '(R₁ ∥ R₂) + (R₃ ∥ R₄)',
-    ariaLabel: '(R₁ ∥ R₂) + (R₃ ∥ R₄): R 1 parallel R 2 in Reihe mit R 3 parallel R 4',
+    ariaLabel:
+      '(R₁ ∥ R₂) + (R₃ ∥ R₄): Parallelschaltung aus R 1 und R 2 in Reihe mit der Parallelschaltung aus R 3 und R 4',
   },
 ];
 
@@ -91,19 +98,18 @@ function stepFormula(
 ): { tex: string; label: string } {
   const n = parts.map((p) => texOf(p.id));
   const v = parts.map((p) => tex(p.R, 'Ω'));
-  const res = `${texOf(merged.id)} = `;
   const end = ` = ${tex(merged.R, 'Ω')}`;
   const sayEnd = ` gleich ${spoken(merged.R, 'Ω')}`;
   const sayN = parts.map((p) => spokenOf(p.id));
   if (kind === 'series') {
     return {
-      tex: `${res}${n.join(' + ')} = ${v.join(' + ')}${end}`,
+      tex: `\\begin{aligned}${texOf(merged.id)} &= ${n.join(' + ')} \\\\ &= ${v.join(' + ')}${end}\\end{aligned}`,
       label: `${spokenOf(merged.id)} gleich ${sayN.join(' plus ')}${sayEnd}`,
     };
   }
   if (parts.length === 2) {
     return {
-      tex: `${res}\\frac{${n[0]} \\cdot ${n[1]}}{${n[0]} + ${n[1]}} = \\frac{${v[0]} \\cdot ${v[1]}}{${v[0]} + ${v[1]}}${end}`,
+      tex: `\\begin{aligned}${texOf(merged.id)} &= \\frac{${n[0]} \\cdot ${n[1]}}{${n[0]} + ${n[1]}} \\\\ &= \\frac{${v[0]} \\cdot ${v[1]}}{${v[0]} + ${v[1]}}${end}\\end{aligned}`,
       label: `${spokenOf(merged.id)} gleich ${sayN[0]} mal ${sayN[1]} durch ${sayN[0]} plus ${sayN[1]}${sayEnd}`,
     };
   }
@@ -124,7 +130,7 @@ export function MixedDiscover() {
   const [rIdx, setRIdx] = useState<number[]>(START);
   const [step, setStep] = useState(0);
   const [announce, say] = useAnnounce();
-  const { reduced, transition } = useReducedMotionSafe();
+  const { reduced } = useReducedMotionSafe();
 
   const n = MIXED_COUNT[topology];
   const R = useMemo(() => rIdx.slice(0, n).map((i) => VALUES[i] ?? 100), [rIdx, n]);
@@ -137,7 +143,18 @@ export function MixedDiscover() {
   const Rges = networkResistance(full);
   const I = source / Rges;
 
-  const scene = useMemo(() => mixedScene({ U: source, network }), [source, network]);
+  // Layout hängt nur vom Netz ab; beim Regler U wird nur die Quelle getauscht
+  const layout = useMemo(() => mixedScene({ U: 1, network }), [network]);
+  const scene = useMemo<Scene>(
+    () => ({
+      ...layout,
+      circuit: {
+        ...layout.circuit,
+        components: layout.circuit.components.map((c) => (c.kind === 'vsource' ? { ...c, U: source } : c)),
+      },
+    }),
+    [layout, source],
+  );
   const solution = useMemo(() => solveDC(scene.circuit), [scene]);
   const rows = useMemo(() => rowsOf(network, solution, scene), [network, solution, scene]);
 
@@ -146,36 +163,37 @@ export function MixedDiscover() {
     (ids: string[]) => {
       const pts = ids.map((id) => scene.schematic.parts[id]?.at).filter((p) => p !== undefined);
       if (!pts.length) return null;
-      const x0 = Math.min(...pts.map((p) => p.x)) - PART_SPAN / 2 - 3 * GRID;
-      const x1 = Math.max(...pts.map((p) => p.x)) + PART_SPAN / 2 + 3 * GRID;
-      const y0 = Math.min(...pts.map((p) => p.y)) - 6 * GRID;
-      const y1 = Math.max(...pts.map((p) => p.y)) + 6 * GRID;
+      const x0 = Math.min(...pts.map((p) => p.x)) - PART_SPAN / 2 - PAD_X;
+      const x1 = Math.max(...pts.map((p) => p.x)) + PART_SPAN / 2 + PAD_X;
+      const y0 = Math.min(...pts.map((p) => p.y)) - PAD_Y;
+      const y1 = Math.max(...pts.map((p) => p.y)) + PAD_Y;
       return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
     },
     [scene],
   );
   const nextIds = useMemo(() => (next ? (next.group.parts as Leaf[]).map((p) => p.id) : []), [next]);
   const overlay = useMemo(() => {
-    const g = box(nextIds);
-    const m = last ? box([last.merged.id]) : null;
+    // je Widerstand ein eigener Rahmen: ein Rahmen um die ganze Gruppe liefe durch die Beschriftungen
+    const g = nextIds.map((id) => box([id])).filter((b) => b !== null);
+    // Ist der neue Ersatzwiderstand Teil der nächsten Gruppe, genügt der gestrichelte Rahmen
+    const m = last && !nextIds.includes(last.merged.id) ? box([last.merged.id]) : null;
     return (
       <g aria-hidden="true">
-        {g && <rect className={styles.groupBox} rx={GRID} {...g} />}
+        {g.map((b, i) => (
+          <rect key={`g-${i}`} className={styles.groupBox} rx={GRID / 2} {...b} />
+        ))}
         {m && (
-          <motion.rect
+          <rect
             key={`m-${k}-${topology}`}
             className={styles.mergedBox}
-            rx={GRID}
+            rx={GRID / 2}
             {...m}
-            initial={reduced ? false : { opacity: 0, scale: 1.25 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={transition('gentle')}
             style={{ transformOrigin: `${m.x + m.width / 2}px ${m.y + m.height / 2}px` }}
           />
         )}
       </g>
     );
-  }, [box, nextIds, last, k, topology, reduced, transition]);
+  }, [box, nextIds, last, k, topology]);
 
   const schematic = useMemo(
     () => (
@@ -198,9 +216,22 @@ export function MixedDiscover() {
   }, [next, last]);
   const formula = useDeferredValue(formulaIn);
 
+  // Fokus nicht verlieren, wenn sich der gedrückte Knopf selbst deaktiviert
+  const mergeRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const focusNext = useRef<'merge' | 'back' | null>(null);
+  useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    if (target === 'merge') mergeRef.current?.focus();
+    if (target === 'back') backRef.current?.focus();
+  }, [k]);
+
   const go = (to: number) => {
     const t = Math.max(0, Math.min(steps.length, to));
     setStep(t);
+    if (t === steps.length) focusNext.current = 'back';
+    else if (t === 0) focusNext.current = 'merge';
     if (t > k) {
       const s = steps[t - 1]!;
       const ids = (s.group.parts as Leaf[]).map((p) => spokenOf(p.id));
@@ -208,7 +239,14 @@ export function MixedDiscover() {
         `Schritt ${t} von ${steps.length}: ${listNames(ids)} ${s.group.kind === 'parallel' ? 'parallel' : 'in Reihe'} zusammengefasst zu ${spokenOf(s.merged.id)} gleich ${spoken(s.merged.R, 'Ω')}. Der Strom I bleibt ${spoken(I, 'A')}.`,
       );
     } else if (t < k) {
-      say(`Schritt ${t} von ${steps.length}. ${t === 0 ? 'Ausgangsschaltung.' : ''}`);
+      if (t === 0) say(`Schritt 0 von ${steps.length}: Ausgangsschaltung.`);
+      else {
+        const s = steps[t]!;
+        const ids = (s.group.parts as Leaf[]).map((p) => spokenOf(p.id));
+        say(
+          `Schritt ${t} von ${steps.length}: ${spokenOf(s.merged.id)} wieder aufgeteilt in ${listNames(ids)}.`,
+        );
+      }
     }
   };
 
@@ -256,8 +294,14 @@ export function MixedDiscover() {
               <tr>
                 <th scope="col">Widerstand</th>
                 <th scope="col">Wert</th>
-                <th scope="col">Spannung</th>
-                <th scope="col">Strom</th>
+                <th scope="col">
+                  <span aria-hidden="true">U</span>
+                  <span className="visually-hidden">Spannung</span>
+                </th>
+                <th scope="col">
+                  <span aria-hidden="true">I</span>
+                  <span className="visually-hidden">Strom</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -294,7 +338,11 @@ export function MixedDiscover() {
           </div>
           {next ? (
             <p className={styles.stepText}>
-              <strong>Als Nächstes:</strong> {nextText} Die Gruppe ist im Schaltplan umrandet.
+              <strong>Als Nächstes:</strong> {nextText} Ihre Widerstände sind im Schaltplan gestrichelt
+              umrandet.
+              {last &&
+                !nextIds.includes(last.merged.id) &&
+                ' Der neue Ersatzwiderstand ist durchgezogen umrandet.'}
             </p>
           ) : (
             <Callout variant="info" title="Fertig vereinfacht">
@@ -308,10 +356,10 @@ export function MixedDiscover() {
             </div>
           )}
           <div className={styles.actions}>
-            <Button onClick={() => go(k + 1)} disabled={!next}>
+            <Button ref={mergeRef} onClick={() => go(k + 1)} disabled={!next}>
               Zusammenfassen
             </Button>
-            <Button variant="tinted" onClick={() => go(k - 1)} disabled={k === 0}>
+            <Button ref={backRef} variant="tinted" onClick={() => go(k - 1)} disabled={k === 0}>
               Zurück
             </Button>
             <Button variant="plain" onClick={() => go(0)} disabled={k === 0}>
@@ -338,6 +386,7 @@ export function MixedDiscover() {
               value={topology}
               onChange={(t) => {
                 setTopology(t);
+                if (k > 0) say(`Neue Schaltung: Schritt 0 von ${reduceNetwork(mixedNetwork(t, R)).length}.`);
                 setStep(0);
               }}
               size="small"

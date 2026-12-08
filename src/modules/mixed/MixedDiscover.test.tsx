@@ -34,13 +34,50 @@ describe('Gemischte Schaltungen – Entdecken', () => {
     expect(status()).toHaveTextContent(/Der Strom I bleibt 51,7 Milliampere/);
     const plan = screen.getByRole('group', { name: /Schritt 1 von 2/ });
     expect(within(plan).getByRole('img', { name: /^Ersatzwiderstand R 2 3, 132 Ohm/ })).toBeInTheDocument();
-    expect(within(plan).getByRole('img', { name: /^Spannung U 2 3 an R23: 6,83 Volt/ })).toBeInTheDocument();
+    expect(
+      within(plan).getByRole('img', { name: /^Spannung U 2 3 an R 2 3: 6,83 Volt/ }),
+    ).toBeInTheDocument();
     fireEvent.click(next());
     expect(screen.getByText('Fertig vereinfacht')).toBeInTheDocument();
     expect(table()).toHaveTextContent(/Rges232\sΩ12\sV51,7\smA/);
     expect(next()).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
     expect(table()).toHaveTextContent(/R₂₃132\sΩ/);
+    expect(status()).toHaveTextContent('Schritt 1 von 2: R gesamt wieder aufgeteilt in R 1 und R 2 3.');
+  });
+
+  it('Fokus bleibt erhalten, wenn sich der gedrückte Knopf deaktiviert', () => {
+    render(<MixedDiscover />);
+    const back = screen.getByRole('button', { name: 'Zurück' });
+    next().focus();
+    fireEvent.click(next());
+    fireEvent.click(next());
+    expect(next()).toBeDisabled();
+    expect(document.activeElement).toBe(back);
+    fireEvent.click(back);
+    fireEvent.click(back);
+    expect(back).toBeDisabled();
+    expect(document.activeElement).toBe(next());
+    fireEvent.click(next());
+    screen.getByRole('button', { name: 'Von vorn' }).focus();
+    fireEvent.click(screen.getByRole('button', { name: 'Von vorn' }));
+    expect(document.activeElement).toBe(next());
+  });
+
+  it('Regler U: keine Ansage; Grundschaltung wechseln nach einem Schritt wird angesagt', () => {
+    render(<MixedDiscover />);
+    fireEvent.keyDown(screen.getByRole('slider', { name: /Spannung U/ }), { key: 'ArrowRight' });
+    expect(status()).toHaveTextContent(/^$/);
+    fireEvent.click(next());
+    fireEvent.click(screen.getByRole('radio', { name: /^\(R₁ \+ R₂\) ∥ R₃/ }));
+    expect(status()).toHaveTextContent('Neue Schaltung: Schritt 0 von 2.');
+  });
+
+  it('Schrittformel zweizeilig, gesprochene Fassung vollständig', () => {
+    render(<MixedDiscover />);
+    expect(
+      screen.getByRole('img', { name: /^R 2 3 gleich R 2 mal R 3 durch R 2 plus R 3 gleich 132 Ohm/ }),
+    ).toBeInTheDocument();
   });
 
   it('Grundschaltung wechseln setzt auf Schritt 0; (R₁ ∥ R₂) + (R₃ ∥ R₄) hat drei Schritte', () => {

@@ -45,7 +45,7 @@ import {
   componentAriaLabel,
   meterLetter,
 } from './symbols';
-import { LED_COLOR } from './symbols/ariaLabel';
+import { LED_COLOR, spokenId } from './symbols/ariaLabel';
 import styles from './SchematicView.module.css';
 
 export interface SchematicAnnotate {
@@ -502,7 +502,7 @@ export function SchematicView({
                 key={`u-${c.id}`}
                 className={styles.voltage}
                 role="img"
-                aria-label={`Spannung ${spokenSymbol(p.voltageSymbol)} an ${c.id}: ${spoken(Math.abs(U), 'V')}, Pfeil ${dirWord}`}
+                aria-label={`Spannung ${spokenSymbol(p.voltageSymbol)} an ${spokenId(c.id)}: ${spoken(Math.abs(U), 'V')}, Pfeil ${dirWord}`}
               >
                 <path className={styles.arrowLine} d={pathD([start, end])} />
                 <path className={styles.arrowHead} d={arrowHeadPath(head, dir, 6)} />

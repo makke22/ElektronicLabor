@@ -36,6 +36,22 @@ test('Schritt für Schritt bis R_ges: Strom I bleibt gleich, jeder Schritt wird 
   await expect(page.getByRole('table', { name: /Schritt 0 von 2/ })).toBeVisible();
 });
 
+test('Tastatur: Fokus bleibt nach dem letzten Schritt und nach „Von vorn“ auf einem Knopf', async ({
+  page,
+}) => {
+  await page.goto('./#/mixed');
+  const next = page.getByRole('button', { name: 'Zusammenfassen' });
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(next).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Zurück' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Von vorn' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(next).toBeFocused();
+});
+
 test('Grundschaltung (R₁ ∥ R₂) + (R₃ ∥ R₄): drei Schritte', async ({ page }) => {
   await page.goto('./#/mixed');
   await page.getByRole('radio', { name: /^\(R₁ ∥ R₂\) \+ \(R₃ ∥ R₄\)/ }).click();
@@ -46,9 +62,17 @@ test('Grundschaltung (R₁ ∥ R₂) + (R₃ ∥ R₄): drei Schritte', async ({
 test('Reflow: bei 320 px Breite scrollt die Seite nicht seitlich', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#/mixed');
+  // erst messen, wenn das Modul (Lazy-Route) geladen ist – in jedem Schritt der breitesten Schaltung
+  await expect(page.getByRole('heading', { name: 'Schritt für Schritt' })).toBeVisible();
   await page.evaluate('document.fonts.ready');
-  const overflow = await page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  await page.getByRole('radio', { name: /^\(R₁ ∥ R₂\) \+ \(R₃ ∥ R₄\)/ }).click();
+  const next = page.getByRole('button', { name: 'Zusammenfassen' });
+  for (let k = 0; k <= 3; k++) {
+    await expect(page.getByRole('table', { name: new RegExp(`Schritt ${k} von 3`) })).toBeVisible();
+    const overflow = await page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow, `Schritt ${k}`).toBeLessThanOrEqual(0);
+    if (k < 3) await next.click();
+  }
 });
 
 test('Üben: Aufgabe per Seed-Link mit Schaltplan', async ({ page }) => {
@@ -77,3 +101,26 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('keine WCAG-Verstöße: (R₁ ∥ R₂) + (R₃ ∥ R₄) fertig vereinfacht', async ({ page }) => {
+  await page.goto('./#/mixed');
+  await page.getByRole('radio', { name: /^\(R₁ ∥ R₂\) \+ \(R₃ ∥ R₄\)/ }).click();
+  const next = page.getByRole('button', { name: 'Zusammenfassen' });
+  for (let k = 0; k < 3; k++) await next.click();
+  await expect(page.getByText('Fertig vereinfacht')).toBeVisible();
+  const r = await new AxeBuilder({ page } as unknown as ConstructorParameters<typeof AxeBuilder>[0])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
+});
+
+test('reduzierte Bewegung: Ersatzrahmen steht sofort, ohne Animation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/mixed');
+  await page.getByRole('radio', { name: /^\(R₁ ∥ R₂\) \+ \(R₃ ∥ R₄\)/ }).click();
+  await page.getByRole('button', { name: 'Zusammenfassen' }).click();
+  const anim = await page
+    .locator('rect[class*="mergedBox"]')
+    .evaluate((el) => el.ownerDocument.defaultView!.getComputedStyle(el).animationName);
+  expect(anim).toBe('none');
+});
