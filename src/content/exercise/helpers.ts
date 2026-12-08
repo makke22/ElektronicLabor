@@ -1,5 +1,5 @@
 /** Bausteine für Aufgabenvorlagen: Schaltung aufbauen, mit der Engine lösen, Werte als KaTeX formatieren. */
-import { formatQuantity, GROUND, solveDC } from '../../engine';
+import { formatQuantity, GROUND, mixedNetwork, networkComponents, solveDC } from '../../engine';
 import type { Circuit, Component, Solution } from '../../engine';
 import type { BaseUnit, ExerciseCircuit, Gap, GivenValue } from '../types';
 import { DEFAULT_TOLERANCE } from './check';
@@ -19,6 +19,7 @@ export const I_MAX = 1;
  * Quelle `U1` zwischen `n1` und Masse. Widerstände heißen `R1`, `R2`, …
  * - ohm/parallel: alle Ri zwischen `n1` und Masse
  * - series: R1 n1→n2, R2 n2→n3, …, Rn → Masse
+ * - mixed: Netz aus `mixedNetwork(topology, R)` zwischen `n1` und Masse, innere Knoten `k1`, `k2`, …
  * Mit `currentSource` speist statt der Spannungsquelle eine Stromquelle `I1` den Knoten n1.
  */
 export function buildCircuit(spec: ExerciseCircuit, currentSource?: number): Circuit {
@@ -27,6 +28,10 @@ export function buildCircuit(spec: ExerciseCircuit, currentSource?: number): Cir
     components.push({ kind: 'isource', id: 'I1', from: GROUND, to: 'n1', I: currentSource });
   } else {
     components.push({ kind: 'vsource', id: 'U1', pos: 'n1', neg: GROUND, U: spec.U });
+  }
+  if (spec.kind === 'mixed') {
+    components.push(...networkComponents(mixedNetwork(spec.topology ?? 'r1-r23', spec.R), 'n1', GROUND, 'k'));
+    return { id: 'exercise-mixed', components };
   }
   spec.R.forEach((r, k) => {
     const id = `R${k + 1}`;

@@ -161,6 +161,28 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const Cg = (g(ex, 'C_1') * g(ex, 'C_2')) / (g(ex, 'C_1') + g(ex, 'C_2'));
       return { Cg, U1: (Cg * g(ex, 'U')) / g(ex, 'C_1') };
     }
+    case 'mixed-ersatz-a': {
+      const R23 = par([g(ex, 'R_2'), g(ex, 'R_3')]);
+      return { R23, Rges: g(ex, 'R_1') + R23 };
+    }
+    case 'mixed-ersatz-b': {
+      const R12 = g(ex, 'R_1') + g(ex, 'R_2');
+      return { R12, Rges: par([R12, g(ex, 'R_3')]) };
+    }
+    case 'mixed-strom':
+    case 'mixed-teilstroeme': {
+      const I = g(ex, 'U') / (g(ex, 'R_1') + par([g(ex, 'R_2'), g(ex, 'R_3')]));
+      const U23 = par([g(ex, 'R_2'), g(ex, 'R_3')]) * I;
+      return tplId === 'mixed-strom'
+        ? { I, U1: g(ex, 'R_1') * I, U23 }
+        : { I, I2: U23 / g(ex, 'R_2'), I3: U23 / g(ex, 'R_3') };
+    }
+    case 'mixed-vier': {
+      const R12 = par([g(ex, 'R_1'), g(ex, 'R_2')]);
+      const Rges = R12 + par([g(ex, 'R_3'), g(ex, 'R_4')]);
+      const I = g(ex, 'U') / Rges;
+      return { Rges, I, U12: R12 * I };
+    }
     case 'inductor-tau': {
       const tau = g(ex, 'L') / g(ex, 'R');
       return { tau, t5: 5 * tau };
@@ -193,8 +215,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 40 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(40);
+  it('alle 45 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(45);
   });
 
   for (const tpl of templates) {
@@ -222,6 +244,25 @@ describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () =>
     }
   }
 });
+
+/** Leistung je Widerstand der gemischten Grundschaltungen, von Hand hergeleitet */
+function mixedPower(t: string, U: number, R: number[]): number[] {
+  const [R1, R2, R3, R4] = R as [number, number, number, number];
+  if (t === 'r1-r23') {
+    const I = U / (R1 + par([R2, R3]));
+    const U23 = U - I * R1;
+    return [I * I * R1, U23 ** 2 / R2, U23 ** 2 / R3];
+  }
+  if (t === 'r12-r3') {
+    const I12 = U / (R1 + R2);
+    return [I12 * I12 * R1, I12 * I12 * R2, U ** 2 / R3];
+  }
+  const R12 = par([R1, R2]);
+  const I = U / (R12 + par([R3, R4]));
+  const U12 = I * R12;
+  const U34 = U - U12;
+  return [U12 ** 2 / R1, U12 ** 2 / R2, U34 ** 2 / R3, U34 ** 2 / R4];
+}
 
 /** Farbcode-Aufgaben brauchen keine Schaltung */
 const NO_CIRCUIT_BB = new Set(['breadboard-farbcode', 'breadboard-toleranz']);
@@ -253,7 +294,11 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
         }
         // Leistung je Widerstand unabhängig berechnen
         const P =
-          c.kind === 'series' ? c.R.map((r) => (c.U / sum(c.R)) ** 2 * r) : c.R.map((r) => c.U ** 2 / r);
+          c.kind === 'mixed'
+            ? mixedPower(c.topology!, c.U, c.R)
+            : c.kind === 'series'
+              ? c.R.map((r) => (c.U / sum(c.R)) ** 2 * r)
+              : c.R.map((r) => c.U ** 2 / r);
         for (const p of P) expect(p, ex.id).toBeLessThanOrEqual(0.25 * (1 + 1e-9));
         expect(c.U, ex.id).toBeLessThanOrEqual(24 + 1e-9);
       }
@@ -326,4 +371,47 @@ describe('Review Phase 5 (Spule): Schülerweg mit den Tabellenwerten aus dem Hin
       expect(rel(uL, gapVal(ex, 'uL')), `Seed ${seed}`).toBeLessThan(0.02);
     }
   });
+});
+
+describe('Review Phase 5 (Gemischt): Schülerweg mit dreistelliger Zwischenrundung', () => {
+  const r3 = (x: number) => Number(x.toPrecision(3));
+  const path = (ex: Exercise, id: string): Record<string, number> => {
+    const R = (k: number) => g(ex, `R_${k}`);
+    switch (id) {
+      case 'mixed-ersatz-a': {
+        const R23 = r3(par([R(2), R(3)]));
+        return { R23, Rges: r3(R(1) + R23) };
+      }
+      case 'mixed-ersatz-b': {
+        const R12 = r3(R(1) + R(2));
+        return { R12, Rges: r3(par([R12, R(3)])) };
+      }
+      case 'mixed-strom':
+      case 'mixed-teilstroeme': {
+        const R23 = r3(par([R(2), R(3)]));
+        const I = r3(g(ex, 'U') / r3(R(1) + R23));
+        const U23 = r3(R23 * I);
+        return id === 'mixed-strom'
+          ? { I, U1: r3(R(1) * I), U23 }
+          : { I, I2: r3(U23 / R(2)), I3: r3(U23 / R(3)) };
+      }
+      default: {
+        const R12 = r3(par([R(1), R(2)]));
+        const Rges = r3(R12 + r3(par([R(3), R(4)])));
+        const I = r3(g(ex, 'U') / Rges);
+        return { Rges, I, U12: r3(R12 * I) };
+      }
+    }
+  };
+  for (const id of ['mixed-ersatz-a', 'mixed-ersatz-b', 'mixed-strom', 'mixed-teilstroeme', 'mixed-vier']) {
+    it(`${id}: 2000 Seeds liegen innerhalb ±2 %`, () => {
+      const tpl = findTemplate(id)!;
+      for (let seed = 1; seed <= 2000; seed++) {
+        const ex = tpl.generate(seed);
+        for (const [gid, v] of Object.entries(path(ex, id))) {
+          expect(rel(v, gapVal(ex, gid)), `Seed ${seed}, ${gid}`).toBeLessThan(0.02);
+        }
+      }
+    });
+  }
 });

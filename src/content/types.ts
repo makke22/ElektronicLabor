@@ -13,7 +13,7 @@
  *
  * Alle Zahlenwerte (`value`, `expected`, `U`, `R`) sind SI-Grundeinheiten (V, A, Ω, W).
  */
-import type { SimEvent } from '../engine';
+import type { MixedTopology, SimEvent } from '../engine';
 
 export type NoteVariant = 'info' | 'hint' | 'warning';
 
@@ -71,7 +71,7 @@ export interface GivenValue {
   digits?: number;
 }
 
-export type CircuitKind = 'ohm' | 'series' | 'parallel';
+export type CircuitKind = 'ohm' | 'series' | 'parallel' | 'mixed';
 
 export interface ExerciseCircuit {
   kind: CircuitKind;
@@ -79,6 +79,8 @@ export interface ExerciseCircuit {
   U: number;
   /** Widerstände in Ω (Reihenfolge = R₁, R₂, …) */
   R: number[];
+  /** nur bei `kind: 'mixed'`: Grundschaltung (z. B. R₁ in Reihe mit R₂ ∥ R₃) */
+  topology?: MixedTopology;
 }
 
 export interface Exercise {

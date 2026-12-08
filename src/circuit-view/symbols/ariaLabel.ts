@@ -13,14 +13,25 @@ export const LED_COLOR = { red: 'rot', green: 'grün', blue: 'blau' } as const;
 
 const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
 
+/** gesprochene Kennung: „RE“ → „R E“, „R23“ → „R 2 3“, „Rges“ → „R gesamt“, sonst unverändert */
+export function spokenId(id: string): string {
+  if (id === 'RE') return 'R E';
+  if (id === 'Rges') return 'R gesamt';
+  if (/^R\d{2,}$/.test(id)) return `R ${id.slice(1).split('').join(' ')}`;
+  return id;
+}
+
 /** zugänglicher Name eines Bauteils, z. B. „Widerstand R1, 470 Ohm“ */
 export function componentAriaLabel(c: Component): string {
   switch (c.kind) {
     case 'resistor':
       // Entladewiderstand RE: Kennung getrennt sprechen („R E“), nicht als Silbe „re“
-      return c.id === 'RE'
-        ? `Entladewiderstand R E, ${spoken(c.R, 'Ω')}`
-        : `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
+      if (c.id === 'RE') return `Entladewiderstand R E, ${spoken(c.R, 'Ω')}`;
+      // Ersatzwiderstände der gemischten Schaltung: „R23“ → „R 2 3“, „Rges“ → „R gesamt“
+      if (c.id === 'Rges' || /^R\d{2,}$/.test(c.id)) {
+        return `Ersatzwiderstand ${spokenId(c.id)}, ${spoken(c.R, 'Ω')}`;
+      }
+      return `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
     case 'vsource':
       return `Spannungsquelle ${c.id}, ${spoken(c.U, 'V')}`;
     case 'isource':

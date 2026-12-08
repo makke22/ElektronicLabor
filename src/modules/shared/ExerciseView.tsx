@@ -1,5 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ohmScene, parallelScene, seriesScene, SchematicView, type Scene } from '../../circuit-view';
+import {
+  mixedScene,
+  ohmScene,
+  parallelScene,
+  seriesScene,
+  SchematicView,
+  type Scene,
+} from '../../circuit-view';
 import {
   checkAnswer,
   displayFactor,
@@ -10,7 +17,7 @@ import {
   type ExerciseTemplate,
   type Level,
 } from '../../content';
-import { formatQuantity } from '../../engine';
+import { formatQuantity, mixedNetwork } from '../../engine';
 import { Button } from '../../ui/components/Button';
 import { Callout } from '../../ui/components/Callout';
 import { Card } from '../../ui/components/Card';
@@ -72,6 +79,7 @@ function sceneFor(c: ExerciseCircuit): Scene {
   // kleine Abbildung neben dem Text: ab 3 Widerständen umbrechen, sonst wird sie zu breit
   if (c.kind === 'series') return seriesScene({ U: c.U, R: c.R, maxPerRow: 2 });
   if (c.kind === 'parallel') return parallelScene({ U: c.U, R: c.R });
+  if (c.kind === 'mixed') return mixedScene({ U: c.U, network: mixedNetwork(c.topology ?? 'r1-r23', c.R) });
   return ohmScene({ U: c.U, R: c.R[0] ?? 0 });
 }
 

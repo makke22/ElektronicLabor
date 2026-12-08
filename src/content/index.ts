@@ -4,6 +4,7 @@ import { capacitor } from './modules/capacitor';
 import { inductor } from './modules/inductor';
 import { led } from './modules/led';
 import { meter } from './modules/meter';
+import { mixed } from './modules/mixed';
 import { ohm } from './modules/ohm';
 import { parallel } from './modules/parallel';
 import { series } from './modules/series';
@@ -25,13 +26,14 @@ export { bandNames, faultTexts } from './modules/breadboard';
 export { LED_COLOR_ADJ, nextE12 } from './modules/led';
 export { C_VALUES, CHARGE_TABLE } from './modules/capacitor';
 export { L_VALUES, RE_VALUES, RISE_TABLE } from './modules/inductor';
-export { ohm, series, parallel, meter, breadboard, led, capacitor, inductor };
+export { ohm, series, parallel, mixed, meter, breadboard, led, capacitor, inductor };
 
 /** Inhalte je Modul-ID (wie in src/app/modules.ts) */
 export const CONTENT: Readonly<Record<string, ModuleContent>> = {
   ohm,
   series,
   parallel,
+  mixed,
   meter,
   breadboard,
   led,

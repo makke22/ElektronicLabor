@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { readMeter, solveDC, solveTransient, validateCircuit } from '../engine';
+import {
+  MIXED_COUNT,
+  mixedNetwork,
+  networkResistance,
+  readMeter,
+  reduceNetwork,
+  solveDC,
+  solveTransient,
+  validateCircuit,
+} from '../engine';
 import {
   GRID,
   nodeOfPoint,
   ledScene,
+  mixedScene,
   rcScene,
   rlScene,
   ohmScene,
@@ -446,5 +456,34 @@ describe('rlScene', () => {
     // Spannung am offenen Schalter S1: U + i0·R_E
     const u1 = r.nodeVoltages.get('1')![0]! - r.nodeVoltages.get('k')![0]!;
     expect(u1).toBeCloseTo(12 + 0.12 * 1000, 3);
+  });
+});
+
+describe('mixedScene', () => {
+  const tops = ['r1-r23', 'r12-r3', 'r12-r34'] as const;
+  for (const t of tops) {
+    it(`${t}: gültige Szene in jedem Schritt, Gesamtstrom bleibt gleich`, () => {
+      const R = [100, 220, 330, 470].slice(0, MIXED_COUNT[t]);
+      const net = mixedNetwork(t, R);
+      const nets = [net, ...reduceNetwork(net).map((s) => s.network)];
+      const I = 12 / networkResistance(net);
+      for (const n of nets) {
+        const s = mixedScene({ U: 12, network: n });
+        checkScene(s);
+        const sol = solveDC(s.circuit);
+        expect(Math.abs(sol.branchCurrents.get('U1')!)).toBeCloseTo(I, 9);
+        expect(s.schematic.wires.filter((w) => w.currentSymbol === 'I')).toHaveLength(1);
+      }
+    });
+  }
+
+  it('Ersatzwiderstände: Name R₂₃ bzw. R_ges, Teilspannung U₂₃ bzw. U', () => {
+    const net = mixedNetwork('r1-r23', [100, 220, 330]);
+    const [s1, s2] = reduceNetwork(net);
+    const a = mixedScene({ U: 12, network: s1!.network });
+    expect(a.schematic.parts.R23).toMatchObject({ label: 'R_23', voltageSymbol: 'U_23' });
+    expect(a.schematic.parts.R1).toMatchObject({ voltageSymbol: 'U₁' });
+    const b = mixedScene({ U: 12, network: s2!.network });
+    expect(b.schematic.parts.Rges).toMatchObject({ label: 'R_ges', voltageSymbol: 'U' });
   });
 });

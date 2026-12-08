@@ -16,4 +16,11 @@ describe('texToSpeech', () => {
     );
     expect(texToSpeech('U = \\sqrt{P \\cdot R}')).toBe('U gleich Wurzel aus P mal R');
   });
+
+  it('liest Parallelzeichen, Auslassungspunkte, Gesamt und mehrstellige Indizes', () => {
+    expect(texToSpeech('R_1 \\parallel R_2')).toBe('R 1 parallel zu R 2');
+    expect(texToSpeech('\\frac{1}{R_1} + \\dots')).toBe('1 durch R 1 plus und so weiter');
+    expect(texToSpeech('R_\\text{ges} = R_{12} + R_{34}')).toBe('R gesamt gleich R 1 2 plus R 3 4');
+    expect(texToSpeech('U_{23} = R_{23} \\cdot I')).toBe('U 2 3 gleich R 2 3 mal I');
+  });
 });

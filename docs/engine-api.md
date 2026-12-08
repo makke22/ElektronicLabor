@@ -93,6 +93,19 @@ nearestE(value: number, series: 'E12' | 'E24'): number
   - Grenze: Für h > 2 τ ist der Verstärkungsfaktor der Trapezregel (1 − h/2τ)/(1 + h/2τ) negativ, der Strom wechselt von Schritt zu Schritt das Vorzeichen (h = 4 τ: −1,3 % von i0). Die Module wählen tEnd = 5 τ mit 400 Schritten (h = τ/80). Für Schwingkreis und Schaltungen mit zwei Speichern (Phase 6): nach Schaltereignissen neu mit Euler starten oder h an das kleinste τ anpassen.
   - Sonderfall: Spule mit i0 ≠ 0 ohne Strompfad (offener Schalter, kein Entladewiderstand). Die Rechnung liefert u(0) ≈ −10⁹ V und danach i = 0, ohne Ereignis. Das Ergebnis ist bedeutungslos (in Wirklichkeit ein Funke). Die Module erzeugen diesen Fall nicht; ein eigenes Ereignis ist offen.
 
+## Reihen-Parallel-Netze
+
+`src/engine/model/network.ts`, exportiert über `src/engine/index.ts`.
+
+- `Network`: Baum aus `{ kind: 'R', id, R }`, `{ kind: 'series', parts }` und `{ kind: 'parallel', parts }`.
+- `networkResistance(n)`: Ersatzwiderstand des Baums. Ein 0-Ω-Zweig parallel ergibt 0 Ω.
+- `networkLeaves(n)`: alle Widerstände in Reihenfolge.
+- `networkComponents(n, a, b, prefix = 'm')`: Netzliste. Jeder Widerstand liegt von `a` nach `b` (links nach rechts), innere Knoten einer Reihe heißen `${prefix}1`, `${prefix}2`, …
+- `reduceOnce(n)`: ersetzt die erste innerste Gruppe, deren Teile alle Blätter sind, durch einen Ersatzwiderstand. Name: `R` + Ziffern der Blätter (`R23`, `R12`, `R34`), im letzten Schritt `Rges`. `reduceNetwork(n)` liefert alle Schritte bis `Rges`.
+- `mixedNetwork(t, R)` mit `MixedTopology` `'r1-r23'` (R₁ + (R₂ ∥ R₃)), `'r12-r3'` ((R₁ + R₂) ∥ R₃), `'r12-r34'` ((R₁ ∥ R₂) + (R₃ ∥ R₄)); `MIXED_COUNT` nennt die Zahl der Widerstände je Grundschaltung.
+- Test: `network.test.ts` vergleicht `solveDC` mit der Formel und prüft, dass jeder Schritt den Strom I erhält (Toleranz 0,1 %).
+- Grenze: Die Namen sind nur für die drei Grundschaltungen eindeutig. Ab R₁₀ oder bei verschachtelten Gruppen (`R123` = R₁ + R₂₃ oder R₁₂ + R₃?) wären sie mehrdeutig. Für den Sandkasten (v1.2) Namen mit Trennzeichen oder fortlaufend (R_a, R_b) planen.
+
 ## Normbezüge und Darstellung
 
 - Messgeräte: CEI EN 61010-1 und CEI EN 61010-2-033 (Handmultimeter, Messkategorien CAT); Gerätesicherungen: CEI EN 60127.

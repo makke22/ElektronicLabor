@@ -6,7 +6,15 @@
  * Bei `rotation: 0` liegt der erste Anschluss links, der zweite rechts; Drehung im Uhrzeigersinn
  * (90 → erster Anschluss oben).
  */
-import type { Circuit, Component, ComponentId, MeterMode, NodeId } from '../engine';
+import {
+  networkComponents,
+  type Circuit,
+  type Component,
+  type ComponentId,
+  type MeterMode,
+  type Network,
+  type NodeId,
+} from '../engine';
 
 export const GRID = 8;
 /** Abstand der beiden Anschlüsse eines Zweipols */
@@ -215,6 +223,11 @@ class LayoutBuilder {
 
   wire(w: SchematicWire): void {
     this.wires.push(w);
+  }
+
+  /** Lage eines schon angelegten Punkts */
+  pointAt(id: string): Point {
+    return this.nodes[id]!;
   }
 
   build(): SchematicLayout {
@@ -622,6 +635,178 @@ export function rlScene({ U, R, L, RE, mode, i0 = 0 }: RlSceneParams): Scene {
     id: 'rl',
     title: 'RL-Glied: Quelle, Umschalter, Widerstand, Spule und Entladewiderstand',
     circuit: { id: 'rl', components: [src, s1, s2, re, res, coil] },
+    schematic: B.build(),
+  };
+}
+
+export interface MixedSceneParams {
+  /** Quellenspannung in V */
+  U: number;
+  /** Reihen-Parallel-Netz aus Widerständen (auch teilweise vereinfacht) */
+  network: Network;
+}
+
+/** Platzbedarf eines Teilnetzes: Breite und Ausdehnung über bzw. unter der Leitungsachse */
+interface Extent {
+  w: number;
+  up: number;
+  down: number;
+}
+
+const MIX_LEAD = 2 * GRID; // Zuleitung links und rechts vom Widerstand
+const MIX_UP = 6 * GRID; // Platz für Name und Wert über dem Widerstand
+const MIX_DOWN = 6 * GRID; // Platz für Spannungspfeil und -wert darunter
+const MIX_STUB = 2 * GRID; // Abstand der Schienen einer Parallelschaltung
+const MIX_GAP = 2 * GRID; // Abstand zwischen parallelen Zweigen
+
+function mixedExtent(n: Network): Extent {
+  if (n.kind === 'R') return { w: PART_SPAN + 2 * MIX_LEAD, up: MIX_UP, down: MIX_DOWN };
+  const ex = n.parts.map(mixedExtent);
+  if (n.kind === 'series') {
+    return {
+      w: ex.reduce((a, e) => a + e.w, 0),
+      up: Math.max(...ex.map((e) => e.up)),
+      down: Math.max(...ex.map((e) => e.down)),
+    };
+  }
+  let down = ex[0]!.down;
+  for (let k = 1; k < ex.length; k++) down += MIX_GAP + ex[k]!.up + ex[k]!.down;
+  return { w: Math.max(...ex.map((e) => e.w)) + 2 * MIX_STUB, up: ex[0]!.up, down };
+}
+
+/** Ströme, die durch ein Teilnetz fließen (für Stromfluss und Zählpfeile der Leitungen) */
+function mixedTerms(n: Network): WireCurrentTerm[] {
+  if (n.kind === 'R') return [term(n.id)];
+  if (n.kind === 'series') return mixedTerms(n.parts[0]!);
+  return n.parts.flatMap(mixedTerms);
+}
+
+/** Name des Ersatzwiderstands für die Anzeige: „R23“ → R mit Index 23, „Rges“ → R mit Index ges */
+function mixedLabel(id: ComponentId): string | undefined {
+  if (id === 'Rges') return 'R_ges';
+  const m = /^R(\d{2,})$/.exec(id);
+  return m ? `R_${m[1]}` : undefined;
+}
+
+/** Formelzeichen der Teilspannung: R2 → U₂, R23 → U mit Index 23, Rges → U */
+function mixedVoltage(id: ComponentId): string {
+  if (id === 'Rges') return 'U';
+  const d = id.slice(1);
+  return d.length > 1 ? `U_${d}` : `U${subscriptDigits(d)}`;
+}
+
+/**
+ * Gemischte Schaltung: Quelle links (+ oben), das Netz auf der oberen Leitung von links nach rechts.
+ * Reihenschaltungen liegen nebeneinander, parallele Zweige untereinander zwischen zwei Schienen.
+ * Alle Widerstände liegen waagerecht und zeigen von links (a) nach rechts (b).
+ * Zählpfeile: Spannung an jedem Widerstand, Strom I in der Hauptleitung.
+ */
+export function mixedScene({ U, network }: MixedSceneParams): Scene {
+  const components = networkComponents(network, '1', '0', 'n');
+  const nodeOf = new Map<ComponentId, readonly [NodeId, NodeId]>();
+  for (const c of components) if (c.kind === 'resistor') nodeOf.set(c.id, [c.a, c.b]);
+  const ex = mixedExtent(network);
+  const x0 = SRC_X + 10 * GRID; // Platz für den Zählpfeil I auf der oberen Leitung
+  const yAxis = TOP + ex.up - MIX_UP; // erste Leitung oben (Bauteilbeschriftung darüber hat Platz)
+  const bottom = yAxis + ex.down + 4 * GRID;
+  const B = new LayoutBuilder();
+  const src: Component = { kind: 'vsource', id: 'U1', pos: '1', neg: '0', U };
+  const [sp, sn] = B.place(src, {
+    at: { x: SRC_X, y: Math.round((yAxis + bottom) / 2 / GRID) * GRID },
+    rotation: 90,
+    label: '',
+    labelSide: 'right',
+    voltageSymbol: 'U',
+  });
+  let uid = 0;
+  let groundRail: string | null = null;
+  /** legt einen Lagepunkt für Knoten `node` an */
+  const pt = (node: NodeId, p: Point) => B.point(`${node}#p${++uid}`, p);
+
+  /** setzt Teilnetz `n` mit linkem Anschluss `left` (Punkt bei x, y); liefert den rechten Anschlusspunkt */
+  const put = (n: Network, x: number, y: number, left: string, outNode: NodeId): string => {
+    const e = mixedExtent(n);
+    if (n.kind === 'R') {
+      const [, nb] = nodeOf.get(n.id)!;
+      const r = components.find((c) => c.id === n.id)!;
+      const label = mixedLabel(n.id);
+      const [ra, rb] = B.place(r, {
+        at: { x: x + e.w / 2, y },
+        rotation: 0,
+        labelSide: 'above',
+        ...(label ? { label } : {}),
+        voltageSymbol: mixedVoltage(n.id),
+      });
+      const right = pt(nb, { x: x + e.w, y });
+      B.wire({ from: left, to: ra, carries: [term(n.id)] });
+      B.wire({ from: rb, to: right, carries: [term(n.id)] });
+      return right;
+    }
+    if (n.kind === 'series') {
+      let cur = left;
+      let cx = x;
+      n.parts.forEach((p, i) => {
+        // innerer Knoten zwischen zwei Teilen: aus der Netzliste (linker Knoten des nächsten Teils)
+        const out = i === n.parts.length - 1 ? outNode : firstNode(n.parts[i + 1]!);
+        cur = put(p, cx, y, cur, out);
+        cx += mixedExtent(p).w;
+      });
+      return cur;
+    }
+    // parallel: Zweige untereinander, Schienen bei x und x + w
+    const inNode = nodeOfPoint(left);
+    const exs = n.parts.map(mixedExtent);
+    let off = 0;
+    let prevL = left;
+    let prevR = '';
+    let firstR = '';
+    n.parts.forEach((p, k) => {
+      if (k > 0) off += exs[k - 1]!.down + MIX_GAP + exs[k]!.up;
+      const yk = y + off;
+      const rest = n.parts.slice(k).flatMap(mixedTerms);
+      const Lk = k === 0 ? left : pt(inNode, { x, y: yk });
+      if (k > 0) B.wire({ from: prevL, to: Lk, carries: rest });
+      const start = pt(inNode, { x: x + MIX_STUB, y: yk });
+      B.wire({ from: Lk, to: start, carries: mixedTerms(p) });
+      const end = put(p, x + MIX_STUB, yk, start, outNode);
+      const Rk = pt(outNode, { x: x + e.w, y: yk });
+      B.wire({ from: end, to: Rk, carries: mixedTerms(p) });
+      if (k > 0) B.wire({ from: Rk, to: prevR, carries: rest });
+      // rechte Schiene am Masseknoten: Rückleitung beginnt am untersten Zweig (keine doppelte Schiene)
+      if (k === 0) firstR = Rk;
+      if (outNode === '0' && k === n.parts.length - 1) groundRail = Rk;
+      prevL = Lk;
+      prevR = Rk;
+    });
+    return firstR;
+  };
+  /** linker Knoten eines Teilnetzes in der Netzliste */
+  const firstNode = (n: Network): NodeId => {
+    if (n.kind === 'R') return nodeOf.get(n.id)![0];
+    return firstNode(n.parts[0]!);
+  };
+
+  const start = pt('1', { x: x0, y: yAxis });
+  const all = mixedTerms(network);
+  B.wire({ from: sp, to: start, via: [{ x: SRC_X, y: yAxis }], carries: all, currentSymbol: 'I' });
+  const end = put(network, x0, yAxis, start, '0');
+  // Rückleitung: senkrecht unter der rechten Schiene bzw. direkt vom rechten Anschluss nach unten
+  const from = groundRail ?? end;
+  const xEnd = B.pointAt(from).x;
+  B.wire({
+    from,
+    to: sn,
+    via: [
+      { x: xEnd, y: bottom },
+      { x: SRC_X, y: bottom },
+    ],
+    carries: all,
+  });
+
+  return {
+    id: 'mixed',
+    title: 'Gemischte Schaltung',
+    circuit: { id: 'mixed', components: [src, ...components] },
     schematic: B.build(),
   };
 }

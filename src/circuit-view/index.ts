@@ -7,6 +7,7 @@ export {
   defaultLabel,
   nodeOfPoint,
   ledScene,
+  mixedScene,
   rcScene,
   rlScene,
   ohmScene,
@@ -25,6 +26,7 @@ export {
 export type {
   LabelSide,
   LedSceneParams,
+  MixedSceneParams,
   RcSceneParams,
   RlSceneParams,
   CapArrangement,

@@ -1,0 +1,154 @@
+.card {
+  gap: var(--space-16);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardTitle {
+  font-size: var(--text-title3);
+  line-height: var(--leading-title3);
+  font-weight: var(--weight-semibold);
+}
+
+.cardText,
+.stepText {
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  color: var(--color-label-secondary);
+}
+
+.stepText {
+  color: var(--color-label);
+}
+
+.footnote {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  color: var(--color-label-secondary);
+}
+
+div.schematic {
+  --schematic-bg: transparent;
+  background: transparent;
+
+  width: 100%;
+  max-width: calc(640px * var(--font-scale));
+  margin: 0 auto;
+}
+
+/* Gruppe, die als Nächstes zusammengefasst wird: gestrichelt in der Akzentfarbe */
+.groupBox {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+/* neuer Ersatzwiderstand: durchgezogener Rahmen (liegt über dem Schaltplan, deshalb ohne Füllung) */
+.mergedBox {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+/* Einblenden nur ohne Wunsch nach reduzierter Bewegung; sonst steht der Rahmen sofort */
+@media (prefers-reduced-motion: no-preference) {
+  .mergedBox {
+    animation: merged-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  }
+}
+
+@keyframes merged-in {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (forced-colors: active) {
+  .groupBox,
+  .mergedBox {
+    stroke: Highlight;
+    fill: none;
+  }
+}
+
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-subheadline);
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  text-align: start;
+  font-weight: var(--weight-semibold);
+  padding-bottom: var(--space-8);
+}
+
+.table th,
+.table td {
+  text-align: start;
+  padding: var(--space-4) var(--space-8) var(--space-4) 0;
+  border-bottom: 1px solid var(--color-separator);
+}
+
+.table thead th {
+  color: var(--color-label-secondary);
+  font-weight: var(--weight-regular);
+}
+
+.formula {
+  overflow-x: auto;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.controls {
+  gap: var(--space-24);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.fieldLabel {
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  color: var(--color-label-secondary);
+}
+
+.rList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+/* lange Namen der Grundschaltungen: jede auf eigener Zeile */
+.field .topologies {
+  grid-template-columns: 1fr;
+}

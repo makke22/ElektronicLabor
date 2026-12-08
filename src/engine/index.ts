@@ -11,3 +11,13 @@ export { LED_UF, LED_I_RATED, LED_I_MAX, ledCurrent, ledVoltage } from './led/sp
 export type { LedColor } from './led/spec';
 export { solveTransient } from './transient/solve';
 export type { TransientOptions, TransientResult } from './transient/solve';
+export {
+  networkResistance,
+  networkLeaves,
+  networkComponents,
+  reduceOnce,
+  reduceNetwork,
+  mixedNetwork,
+  MIXED_COUNT,
+} from './model/network';
+export type { Network, ReductionStep, MixedTopology } from './model/network';

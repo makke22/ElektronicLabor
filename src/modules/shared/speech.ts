@@ -8,6 +8,8 @@ const RULES: ReadonlyArray<[RegExp, string]> = [
   [/\^\{?2\}?/g, ' hoch 2'],
   [/\^\{([^{}]*)\}/g, ' hoch $1'],
   [/\^(\w)/g, ' hoch $1'],
+  // mehrstellige Ziffernindizes ziffernweise: R_{23} → „R 2 3“, nicht „R dreiundzwanzig“
+  [/_\{(\d{2,})\}/g, ' \uE000$1'],
   [/_\{([^{}]*)\}/g, ' $1'],
   [/_(\w)/g, ' $1'],
 ];
@@ -16,6 +18,9 @@ const SYMBOLS: ReadonlyArray<[RegExp, string]> = [
   [/\\(?:cdot|times)/g, ' mal '],
   [/\\approx/g, ' ungefähr gleich '],
   [/\\Rightarrow/g, ', daraus folgt '],
+  [/_\\text\{ges\}/g, ' gesamt'],
+  [/\\parallel/g, ' parallel zu '],
+  [/\\(?:l|c)?dots/g, ' und so weiter '],
   [/\\Omega/g, 'Ω'],
   [/\\(?:mu|micro)/g, 'µ'],
   [/\\tau/g, 'tau'],
@@ -35,5 +40,6 @@ export function texToSpeech(tex: string): string {
     for (const [re, rep] of RULES) s = s.replace(re, rep);
     if (s === before) break;
   }
+  s = s.replace(/\uE000(\d+)/g, (_, d: string) => d.split('').join(' '));
   return s.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
 }
