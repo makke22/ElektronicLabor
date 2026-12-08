@@ -1,0 +1,173 @@
+.cardTitle {
+  font-size: var(--text-title3);
+  line-height: var(--leading-title3);
+  font-weight: var(--weight-semibold);
+}
+
+.subTitle {
+  font-size: var(--text-headline);
+  line-height: var(--leading-headline);
+  font-weight: var(--weight-semibold);
+}
+
+.note {
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  color: var(--color-label-secondary);
+}
+
+.circuitCard,
+.chartCard {
+  gap: var(--space-16);
+}
+
+.controls {
+  gap: var(--space-24);
+}
+
+/* Stufe: Farbstreifen links, die Stufe steht immer auch als Text daneben */
+.stage {
+  --level: var(--color-level-1);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-inline-start: var(--space-8);
+  border-inline-start: var(--space-4) solid var(--level);
+}
+
+.level2 {
+  --level: var(--color-level-2);
+}
+
+.level3 {
+  --level: var(--color-level-3);
+}
+
+.stageBadge {
+  font-size: var(--text-footnote);
+  line-height: var(--leading-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--color-label-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+div.schematic {
+  --schematic-bg: transparent;
+  background: transparent;
+
+  width: 100%;
+  max-width: calc(600px * var(--font-scale));
+  margin: 0 auto;
+}
+
+div.damaged {
+  opacity: 0.45;
+}
+
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.upright {
+  font-style: normal;
+}
+
+.ledRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-medium);
+}
+
+/* Helligkeit stufenlos nach Strom (--led-glow 0 … 1); Text daneben nennt den Zustand */
+.ledLamp {
+  --led-glow: 0;
+
+  flex: none;
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: 50%;
+  border: var(--border-width) solid var(--color-control-border);
+  background: var(--color-fill);
+  position: relative;
+}
+
+/* Chrome 109 kennt kein color-mix: Leuchten als Ebene mit Deckkraft */
+.ledLamp::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: var(--led-glow);
+  box-shadow: 0 0 var(--space-16) var(--color-accent);
+}
+
+.ledBurnt {
+  background: var(--color-label-tertiary);
+}
+
+.ledBurnt::after {
+  display: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.clock {
+  font-size: var(--text-title2);
+  line-height: var(--leading-title2);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: var(--text-subheadline);
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.table caption {
+  text-align: start;
+  font-weight: var(--weight-semibold);
+  padding-bottom: var(--space-8);
+}
+
+.table th,
+.table td {
+  text-align: start;
+  padding: var(--space-4) var(--space-8) var(--space-4) 0;
+  border-bottom: var(--border-width) solid var(--color-separator);
+  font-weight: var(--weight-regular);
+}
+
+.table thead th {
+  font-weight: var(--weight-semibold);
+  color: var(--color-label-secondary);
+}
+
+@media (forced-colors: active) {
+  .ledLamp {
+    forced-color-adjust: none;
+    background: Canvas;
+  }
+
+  .ledLamp::after {
+    background: CanvasText;
+    box-shadow: none;
+  }
+}

@@ -99,6 +99,14 @@ export const MODULES: readonly ModuleMeta[] = [
     Component: lazy(() => import('../modules/capacitor')),
   },
   {
+    id: 'supercap',
+    title: 'Superkondensator',
+    summary: 'Versuch aus dem Arbeitsblatt: 100 F laden, entladen und eine LED leuchten lassen.',
+    group: 'Bauteile',
+    Icon: CapacitorIcon,
+    Component: lazy(() => import('../modules/supercap')),
+  },
+  {
     id: 'inductor',
     title: 'Spule',
     summary: 'Sehen, wie eine Spule schnelle Stromänderungen bremst.',
