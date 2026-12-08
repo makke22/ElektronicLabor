@@ -1,3 +1,5 @@
+import { ledVoltage } from '../led/spec';
+
 /**
  * Superkondensator Samxon DRE107S0EL60RR (Datenblatt) für den Versuch „Der Superkondensator“
  * (docs/aufgaben/superkondensator-anweisung.md). Modell: idealer Kondensator C in Reihe mit dem
@@ -32,3 +34,21 @@ export function supercapShortCurrent(u: number, R = 0): number {
 export const AMMETER_SHUNT_REAL = 0.83;
 /** Strombegrenzung des Netzgeräts in A */
 export const PSU_CURRENT_LIMIT = 0.3;
+
+/**
+ * Strom einer blauen LED direkt am Superkondensator über einen Widerstand R (ohne Vorwiderstand:
+ * R = 0): u = U_D(I) + (R + rIn) · I, gelöst mit Bisektion. rIn = ESR (realistisch) bzw. 0.
+ * Die LED-Kennlinie begrenzt den Strom, nicht der ESR: bei 2,5 V und U_F = 2,3 V etwa 1 A.
+ */
+export function supercapLedCurrent(u: number, R: number, uf: number, rIn = 0): number {
+  if (u <= 0) return 0;
+  const f = (I: number) => u - ledVoltage('blue', I, uf) - (R + rIn) * I;
+  let lo = 0;
+  let hi = R + rIn > 0 ? u / (R + rIn) : 1e3;
+  for (let k = 0; k < 200; k++) {
+    const mid = (lo + hi) / 2;
+    if (f(mid) > 0) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}

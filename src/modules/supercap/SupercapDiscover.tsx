@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type uPlot from 'uplot';
 import { Chart, type ChartAxis, type ChartMarker, type ChartSeries } from '../../charts';
-import { SchematicView, type SupercapSetup } from '../../circuit-view';
+import { SchematicView, type Scene, type SupercapSetup } from '../../circuit-view';
 import { KOFFER_R, supercap } from '../../content';
-import { SUPERCAP, supercapShortCurrent } from '../../engine';
+import { SUPERCAP } from '../../engine';
 import { Button } from '../../ui/components/Button';
 import { Callout } from '../../ui/components/Callout';
 import { Card } from '../../ui/components/Card';
@@ -176,7 +176,7 @@ function readAt(hist: readonly Entry[], t: number): Reading {
     const uTotal = e.p.setup === 'series' ? uc.reduce((a, b) => a + b, 0) : uc[0]!;
     return { uc, uTotal, i: 0, uR: 0, limited: false };
   }
-  const limited = e.run.limited && e.run.i[k]! > 0;
+  const limited = k < e.run.limitedUntil;
   return { uc, uTotal: e.run.uTotal[k]!, i: e.run.i[k]!, uR: e.run.uR[k]!, limited };
 }
 
@@ -186,11 +186,33 @@ const fmtMin = (t: number) => formatWithUnit(t / 60, 'min', 0);
 const tsvNum = (v: number, d: number) => formatWithUnit(v, '', d);
 
 const FAULT_TITLE: Readonly<Record<Fault['kind'], string>> = {
-  polarity: 'Supercap falsch gepolt',
+  polarity: 'Supercap falsch herum angeschlossen',
   short: 'Kurzschluss',
   burnt: 'LED durchgebrannt',
   damaged: 'Supercap beschädigt',
 };
+
+/** Messpunkte 1, 2, 3 in Abb. 7 (links neben den Knoten an den Supercaps) */
+function PointLabels({ scene }: { scene: Scene }) {
+  const n = scene.schematic.nodes;
+  const pts: [string, string][] = [
+    ['1', 'c'],
+    ['2', 'm'],
+    ['3', '0'],
+  ];
+  return (
+    <g aria-hidden="true" className={styles.pointLabels}>
+      {pts.map(([label, id]) => {
+        const p = n[id];
+        return p ? (
+          <text key={label} x={p.x - 10} y={p.y + (id === 'c' ? 16 : id === '0' ? -6 : 4)} textAnchor="end">
+            {label}
+          </text>
+        ) : null;
+      })}
+    </g>
+  );
+}
 
 /** Entdecken: Versuche aus dem Arbeitsblatt „Der Superkondensator“ (Gleichstrom-Teil) */
 export function SupercapDiscover() {
@@ -447,7 +469,7 @@ export function SupercapDiscover() {
   const markIdx = new Set(marks.map((m) => Math.round((m * 60) / dt)));
   const uSeries: ChartSeries[] = [
     {
-      label: setup === 'series' ? 'U (beide Supercaps, V1)' : 'U_C',
+      label: setup === 'series' ? 'U (1–3, V1)' : 'U_C',
       spokenLabel: setup === 'series' ? 'Spannung über beide Supercaps' : 'Spannung am Supercap',
       color: 'voltage',
       values: curves.u,
@@ -455,7 +477,7 @@ export function SupercapDiscover() {
     ...(setup === 'series'
       ? [
           {
-            label: 'U_C2 (V2)',
+            label: 'U_C2 (2–3, V2)',
             spokenLabel: 'Spannung am Supercap C2',
             color: 'voltage' as const,
             pattern: 'dashed' as const,
@@ -567,7 +589,7 @@ export function SupercapDiscover() {
         ? 'LED leuchtet gut sichtbar'
         : reading.i > LED_WEAK
           ? 'LED leuchtet schwach'
-          : 'LED glimmt nur noch';
+          : 'LED kaum noch sichtbar';
   const brightness = ledOn ? Math.min(1, 0.15 + reading.i / 8e-3) : 0;
 
   const scene = useMemo(
@@ -575,10 +597,6 @@ export function SupercapDiscover() {
     [current, ledBurnt],
   );
   const needsEmpty = (setup === 'charge' || setup === 'parallel' || setup === 'series') && tOn === null;
-  const shortCurrent =
-    fault && (fault.kind === 'short' || fault.kind === 'burnt')
-      ? supercapShortCurrent(current.seg.u0[0] ?? 0)
-      : 0;
   const rLabel = setup === 'discharge' ? 'Entladewiderstand R_E' : 'Vorwiderstand R_V';
 
   return (
@@ -593,8 +611,9 @@ export function SupercapDiscover() {
           </div>
           <SchematicView
             scene={scene}
-            label={`${info.fig}: ${info.title}`}
+            label={`${info.fig}: ${info.title}${setup === 'series' ? ', Messpunkte 1 oben an C1, 2 zwischen C1 und C2, 3 unten an C2' : ''}`}
             className={cx(styles.schematic, damaged && styles.damaged)}
+            overlay={setup === 'series' ? <PointLabels scene={scene} /> : undefined}
           />
           <ul className={styles.results} aria-label="Messgeräte">
             <li>
@@ -669,8 +688,8 @@ export function SupercapDiscover() {
           )}
           {reading.limited && (
             <Callout variant="info" title="Strombegrenzung aktiv">
-              Ohne Vorwiderstand würde mehr als 0,3 A fließen. Das Netzgerät liefert deshalb konstant 0,3 A,
-              seine Spannung bricht zusammen.
+              Es würden mehr als 0,3 A fließen. Das Netzgerät liefert deshalb konstant 0,3 A, seine Spannung
+              bricht zusammen.
             </Callout>
           )}
           {!damaged && uMax > SUPERCAP.uRated + 1e-3 && (
@@ -683,17 +702,24 @@ export function SupercapDiscover() {
             <Callout variant="error" title={FAULT_TITLE[fault.kind]} live="assertive">
               {fault.kind === 'polarity' && (
                 <>
-                  Der Pluspol des Supercaps muss an Plus. Falsch herum zerstört ihn schon eine kleine
-                  Spannung. Dreh ihn um, bevor du einschaltest.
+                  Der Pluspol des Supercaps muss an den Pluspol des Netzgeräts. Schon wenige Volt in
+                  Sperrrichtung schädigen ihn. Dreh ihn um, bevor du einschaltest.
                 </>
               )}
-              {(fault.kind === 'short' || fault.kind === 'burnt') && (
+              {fault.kind === 'short' && (
                 <>
-                  Ohne Widerstand fließt <i>I</i> = <i>U</i> / (ESR + <i>R</i>) ≈{' '}
-                  {formatWithUnit(shortCurrent, 'A', 0)}. Das ist weit über der Dauerstrom-Grenze von 5,2 A
-                  (Datenblatt)
-                  {fault.kind === 'burnt' ? ', die LED verträgt nur etwa 30 mA' : ''}. Darum immer einen
-                  Vorwiderstand ≥ 22 Ω verwenden.
+                  Ohne Widerstand fließt <i>I</i> = <i>U</i> / (<i>R</i>
+                  <sub className={styles.upright}>ESR</sub> + <i>R</i>) ≈{' '}
+                  {formatWithUnit(fault.current, 'A', 0)}. Das ist über der Dauerstrom-Grenze von 5,2 A
+                  (Datenblatt). Darum immer einen Vorwiderstand ≥ 22 Ω verwenden.
+                </>
+              )}
+              {fault.kind === 'burnt' && (
+                <>
+                  Im ersten Augenblick fließen etwa {formatWithUnit(fault.current * 1000, 'mA', 0)} durch die
+                  LED. Sie verträgt nur 30 mA. Schon wenige Zehntel Volt über <i>U</i>
+                  <sub className={styles.upright}>F</sub> treiben einen großen Strom, denn die Kennlinie ist
+                  sehr steil. Darum immer einen Vorwiderstand verwenden (hier 33 Ω).
                 </>
               )}
               {fault.kind === 'damaged' && (
@@ -929,16 +955,18 @@ export function SupercapDiscover() {
               setStatus(s === 'full' ? 'Supercap auf 2,5 V vorgeladen.' : 'Supercap entladen.');
             }}
           />
-          <Toggle
-            label="Supercap C₁ falsch herum"
-            description="Minus am Pluspol – nur zum Ausprobieren."
-            checked={reversed}
-            disabled={locked}
-            onChange={(r) => {
-              setReversed(r);
-              restart({ reversed: r }, false);
-            }}
-          />
+          {fromSupply(setup) && (
+            <Toggle
+              label="Supercap C₁ falsch herum"
+              description="Minus am Pluspol – nur zum Ausprobieren."
+              checked={reversed}
+              disabled={locked}
+              onChange={(r) => {
+                setReversed(r);
+                restart({ reversed: r }, false);
+              }}
+            />
+          )}
           {needsEmpty && uMax > EMPTY_U && !station && (
             <Callout variant="hint" title="Supercap entladen?">
               Vor dem Versuch soll die Anzeige höchstens 0,05 V zeigen. Jetzt: {fmtU(uMax)}.

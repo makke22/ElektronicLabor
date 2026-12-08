@@ -150,7 +150,7 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
   ],
   'supercap-ueberbrueckung': (ex) => [
     (givenValue(ex, 'C') * givenValue(ex, '\\Delta U')) / givenValue(ex, 'I'),
-    2.5 / givenValue(ex, 'ESR'),
+    2.5 / givenValue(ex, 'R_\\text{ESR}'),
   ],
   'inductor-tau': (ex) => {
     const t = givenValue(ex, 'L') / givenValue(ex, 'R');

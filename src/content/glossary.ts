@@ -308,7 +308,7 @@ export const glossary: readonly GlossaryEntry[] = [
     id: 'esr',
     de: 'Ersatz-Serienwiderstand (ESR)',
     it: 'resistenza serie equivalente (ESR)',
-    symbol: '\\text{ESR}',
+    symbol: 'R_\\text{ESR}',
     unit: 'Ω (Ohm)',
     note: 'Kleiner Innenwiderstand eines Kondensators, beim Supercap etwa 35 mΩ. Er begrenzt den Kurzschlussstrom – bei 2,5 V sind das trotzdem rund 71 A.',
   },
@@ -316,7 +316,7 @@ export const glossary: readonly GlossaryEntry[] = [
     id: 'leckstrom',
     de: 'Leckstrom',
     it: 'corrente di dispersione',
-    note: 'Kleiner Strom, mit dem sich ein geladener Kondensator von selbst entlädt. Beim Supercap etwa 0,3 mA.',
+    note: 'Kleiner Strom, mit dem sich ein geladener Kondensator von selbst entlädt. Beim Supercap höchstens 0,3 mA (nach 72 h, laut Datenblatt).',
   },
   {
     id: 'rc-glied',

@@ -104,7 +104,7 @@ describe('Superkondensator – Entdecken', () => {
     render(<SupercapDiscover />);
     fireEvent.click(screen.getByRole('switch', { name: 'Supercap C₁ falsch herum' }));
     fireEvent.click(power());
-    expect(screen.getByRole('alert')).toHaveTextContent('Supercap falsch gepolt');
+    expect(screen.getByRole('alert')).toHaveTextContent('Supercap falsch herum angeschlossen');
   });
 
   it('Entladestation: vorgeladener Supercap wird bis 0,05 V entladen', () => {

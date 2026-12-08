@@ -13,6 +13,7 @@ export { solveTransient } from './transient/solve';
 export {
   SUPERCAP,
   SUPERCAP_R_LEAK,
+  supercapLedCurrent,
   supercapShortCurrent,
   AMMETER_SHUNT_REAL,
   PSU_CURRENT_LIMIT,

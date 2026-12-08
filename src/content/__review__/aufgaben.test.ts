@@ -212,7 +212,7 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
     case 'supercap-energie':
       return { E: 0.5 * g(ex, 'C') * g(ex, 'U') ** 2, Q: g(ex, 'C') * g(ex, 'U') };
     case 'supercap-ueberbrueckung':
-      return { t: (g(ex, 'C') * g(ex, '\\Delta U')) / g(ex, 'I'), Ik: 2.5 / g(ex, 'ESR') };
+      return { t: (g(ex, 'C') * g(ex, '\\Delta U')) / g(ex, 'I'), Ik: 2.5 / g(ex, 'R_\\text{ESR}') };
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
   }

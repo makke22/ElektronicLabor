@@ -7,7 +7,10 @@
  * (90 → erster Anschluss oben).
  */
 import {
+  AMMETER_SHUNT_REAL,
   networkComponents,
+  SUPERCAP,
+  SUPERCAP_R_LEAK,
   type Circuit,
   type Component,
   type ComponentId,
@@ -1131,9 +1134,8 @@ export interface SupercapSceneParams {
 }
 
 /** Innenwiderstand des Superkondensators (35 mΩ) und Leckwiderstand (2,5 V / 0,3 mA) */
-const SC_ESR = 0.035;
-const SC_LEAK = 2.5 / 0.3e-3;
-const SC_AMMETER_REAL = 0.83;
+/** „ohne Widerstand“ (Drahtbrücke): kleiner Restwiderstand statt 0 Ω, sonst rechnet der Solver NaN */
+const SC_WIRE_R = 1e-3;
 
 /**
  * Versuchsaufbauten des Arbeitsblatts „Der Superkondensator“ mit den Namen des Arbeitsblatts:
@@ -1171,8 +1173,8 @@ export function supercapScene(p: SupercapSceneParams): Scene {
     };
     comps.push(cap);
     if (realistic) {
-      comps.push({ kind: 'resistor', id: `ESR${k + 1}`, a: plus, b: inner, R: SC_ESR });
-      comps.push({ kind: 'resistor', id: `LEAK${k + 1}`, a: inner, b: minus, R: SC_LEAK });
+      comps.push({ kind: 'resistor', id: `ESR${k + 1}`, a: plus, b: inner, R: SUPERCAP.esr });
+      comps.push({ kind: 'resistor', id: `LEAK${k + 1}`, a: inner, b: minus, R: SUPERCAP_R_LEAK });
     }
     return cap;
   };
@@ -1184,7 +1186,7 @@ export function supercapScene(p: SupercapSceneParams): Scene {
       com,
       mode: 'A_DC_mA',
       range: 0.2,
-      shunt: realistic ? SC_AMMETER_REAL : 0,
+      shunt: realistic ? AMMETER_SHUNT_REAL : 0,
       fuse: null,
     };
     comps.push(m);
@@ -1196,7 +1198,7 @@ export function supercapScene(p: SupercapSceneParams): Scene {
     return m;
   };
   const resistor = (id: string, a: string, b: string): Component => {
-    const r: Component = { kind: 'resistor', id, a, b, R };
+    const r: Component = { kind: 'resistor', id, a, b, R: Math.max(R, SC_WIRE_R) };
     comps.push(r);
     return r;
   };
@@ -1269,8 +1271,9 @@ export function supercapScene(p: SupercapSceneParams): Scene {
       L.wire({ from: mid, to: c2a, carries: I });
       L.wire({ from: c2b, to: g0, carries: I });
       const xV = xC + 14 * GRID;
-      placeVoltmeter(voltmeter('V1', 'c', 'm'), xV, TOP, yMid, capTop, mid);
-      placeVoltmeter(voltmeter('V2', 'm', '0'), xV + 10 * GRID, yMid, bottom, mid, g0);
+      // V1 über beide (Messpunkte 1–3), V2 über C₂ (2–3) wie in Abb. 7
+      placeVoltmeter(voltmeter('V2', 'm', '0'), xV, yMid, bottom, mid, g0);
+      placeVoltmeter(voltmeter('V1', 'c', '0'), xV + 10 * GRID, TOP, bottom, capTop, g0);
     } else {
       const c1 = supercap(0, 'c', '0');
       const [c1a, c1b] = placeCap(c1, { x: xC, y: yMid }, 'U_C');

@@ -47,14 +47,14 @@ export const explain: ExplainSection[] = [
         items: [
           'Nennspannung **2,5 V**, kurzzeitig höchstens 2,7 V (Stoßspannung).',
           'Er ist **gepolt**: Der Streifen auf dem Gehäuse zeigt Minus.',
-          'Innenwiderstand (ESR) höchstens 35 mΩ. Kurzgeschlossen fließen bis zu 71 A.',
+          'Innenwiderstand $R_\\text{ESR}$ höchstens 35 mΩ. Kurzgeschlossen fließen deshalb mindestens 71 A.',
           'Kapazität mit Toleranz: −20 % bis +50 %. Dein Bauteil kann also 80 F bis 150 F haben.',
         ],
       },
       {
         type: 'example',
         title: 'Zum Vergleich',
-        text: 'Aus der Steckdose kommen 230 V mit 50 Hz. Der Supercap arbeitet dagegen mit kleiner Gleichspannung. Er puffert zum Beispiel die Uhr in einem Gerät, wenn der Strom kurz ausfällt.',
+        text: 'Aus der Steckdose kommen 230 V mit 50 Hz. Der Supercap arbeitet dagegen mit kleiner Gleichspannung. Er puffert zum Beispiel die Uhr in einem Gerät, wenn die Netzspannung kurz ausfällt.',
       },
     ],
   },
@@ -116,7 +116,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'note',
         variant: 'warning',
-        text: 'Nimm nur Widerstände aus dem Koffer ab 22 Ω. Mit 10 Ω wären es bis zu 37 mA – die LED brennt durch (höchstens 30 mA).',
+        text: 'Nimm nur Widerstände aus dem Koffer ab 22 Ω. Mit 10 Ω wären es je nach LED 37 mA ($U_\\text{F}$ = 2,1 V) bis 46 mA (2,0 V) – die LED brennt durch (höchstens 30 mA).',
       },
     ],
   },
@@ -151,7 +151,7 @@ export const explain: ExplainSection[] = [
         items: [
           '**Nie über 2,5 V** an einen einzelnen Supercap. Über 2,7 V wird er beschädigt.',
           '**Polung beachten:** Plus an Plus. Falsch herum wird er heiß und kann auslaufen.',
-          '**Nie kurzschließen:** Bis zu 71 A können Leitungen und Kontakte verbrennen. Darum immer einen Vorwiderstand von mindestens 22 Ω verwenden.',
+          '**Nie kurzschließen:** Mindestens 71 A können Leitungen und Kontakte verbrennen. Darum immer einen Vorwiderstand von mindestens 22 Ω verwenden.',
           '**Netzgerät:** Erst einstellen, dann ausschalten, dann verdrahten.',
           'Vor jeder Messreihe prüfen: Ist der Supercap entladen (höchstens 0,05 V)?',
         ],
@@ -176,7 +176,7 @@ export const discover: DiscoverTask[] = [
     id: 'stufe2a',
     task: '**Stufe 2A (Abb. 3):** Lass die blaue LED am vollen Supercap leuchten. Wie lange leuchtet sie gut sichtbar?',
     observation:
-      'Etwa eine Stunde (bis $U_\\text{C} \\approx 2{,}30$ V). Danach glimmt sie noch, bis sie bei etwa 2,2 V nach rund 3 h ausgeht.',
+      'Etwa eine Stunde (bis $U_\\text{C} \\approx 2{,}30$ V). Danach wird sie immer schwächer. Unter 1 mA (nach gut 3 h, $U_\\text{C} \\approx 2{,}18$ V) siehst du sie kaum noch.',
   },
   {
     id: 'stufe3b',
@@ -316,7 +316,7 @@ const energy: ExerciseTemplate = {
       gaps: [gap('E', 'E', 'J', E), gap('Q', 'Q', 'C', Q)],
       hints: [
         'Energie im Kondensator: $E = \\frac{1}{2} \\cdot C \\cdot U^2$.',
-        'Ladung: $Q = C \\cdot U$. Die Einheit Coulomb ist dasselbe wie Amperesekunde (As).',
+        'Ladung: $Q = C \\cdot U$. Die Einheit Coulomb ist dasselbe wie Amperesekunde: 1 C = 1 As.',
       ],
       solution: [
         `$E = \\frac{1}{2} \\cdot ${tex(C, 'F')} \\cdot (${tex(U, 'V')})^2 = ${tex(E, 'J')}$`,
@@ -341,12 +341,17 @@ const bridging: ExerciseTemplate = {
     return {
       id: `supercap-ueberbrueckung-${seed}`,
       seed,
-      prompt: `Ein Supercap (${fmt(C, 'F')}) versorgt eine Schaltung mit ${fmt(I, 'A')}. Die Spannung darf um ${fmt(dU, 'V')} sinken. Wie lange hält er durch? Welcher Strom flösse bei 2,5 V im Kurzschluss (ESR 35 mΩ)?`,
-      given: [given('C', C, 'F'), given('I', I, 'A'), given('\\Delta U', dU, 'V'), given('ESR', 0.035, 'Ω')],
+      prompt: `Ein Supercap (${fmt(C, 'F')}) versorgt eine Schaltung mit ${fmt(I, 'A')}. Die Spannung darf um ${fmt(dU, 'V')} sinken. Wie lange hält er durch? Welcher Strom flösse beim 100-F-Supercap aus dem Versuch ($R_\\text{ESR}$ = 35 mΩ) bei 2,5 V im Kurzschluss?`,
+      given: [
+        given('C', C, 'F'),
+        given('I', I, 'A'),
+        given('\\Delta U', dU, 'V'),
+        given('R_\\text{ESR}', 0.035, 'Ω'),
+      ],
       gaps: [gap('t', 't', 's', t), gap('Ik', 'I_\\text{k}', 'A', Ik)],
       hints: [
         'Bei konstantem Strom: $Q = I \\cdot t = C \\cdot \\Delta U$, also $t = \\dfrac{C \\cdot \\Delta U}{I}$.',
-        'Im Kurzschluss begrenzt nur der Innenwiderstand: $I_\\text{k} = \\dfrac{U}{ESR}$.',
+        'Im Kurzschluss begrenzt nur der Innenwiderstand: $I_\\text{k} = \\dfrac{U}{R_\\text{ESR}}$.',
       ],
       solution: [
         `$t = \\dfrac{${tex(C, 'F')} \\cdot ${tex(dU, 'V')}}{${tex(I, 'A')}} = ${tex(t, 's')}$ (${fmt(t / 60, 'min')})`,

@@ -176,3 +176,9 @@ div.damaged {
 .controls .setupControl {
   grid-template-columns: repeat(auto-fit, minmax(calc(76px * var(--font-scale)), 1fr));
 }
+
+.pointLabels {
+  fill: var(--color-label);
+  font-size: 14px;
+  font-weight: var(--weight-semibold);
+}

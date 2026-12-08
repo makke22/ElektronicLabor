@@ -4,7 +4,7 @@
  * Toleranz laut Anweisung: 0,002 V bzw. 0,1 mA.
  */
 import { describe, expect, it } from 'vitest';
-import { supercapShortCurrent, SUPERCAP, SUPERCAP_R_LEAK } from '../devices/supercap';
+import { supercapLedCurrent, supercapShortCurrent, SUPERCAP, SUPERCAP_R_LEAK } from '../devices/supercap';
 import { ledVoltage } from '../led/spec';
 import type { Circuit, Component } from '../model/types';
 import { solveTransient } from '../transient/solve';
@@ -190,5 +190,34 @@ describe('Amperemeter mit eigenem Innenwiderstand', () => {
     };
     const r = solveTransient(c, { tEnd: 1, steps: 1 });
     expect(r.branchCurrents.get('A1')![0]!).toBeCloseTo(2.5 / 22.83, 6);
+  });
+});
+
+describe('LED direkt am Supercap (ohne Vorwiderstand)', () => {
+  it('Kennlinie begrenzt den Strom: etwa 1 A ideal, 0,64 A mit ESR – nicht 71 A', () => {
+    const ideal = supercapLedCurrent(2.5, 0, 2.3);
+    const esr = supercapLedCurrent(2.5, 0, 2.3, SUPERCAP.esr);
+    expect(ideal).toBeGreaterThan(0.9);
+    expect(ideal).toBeLessThan(1.1);
+    expect(esr).toBeCloseTo(0.64, 1);
+    // Lösung erfüllt u = U_D(I) + R · I
+    expect(ledVoltage('blue', esr, 2.3) + SUPERCAP.esr * esr).toBeCloseTo(2.5, 9);
+  });
+  it('mit 33 Ω wie im Versuch: I₀ ≈ 7,6 mA, stimmt mit dem Solver überein (0,1 %)', () => {
+    const i = supercapLedCurrent(2.5, 33, 2.3);
+    expect(i * 1000).toBeCloseTo(7.57, 1);
+    const c: Circuit = {
+      id: 'led33',
+      components: [
+        { kind: 'vsource', id: 'U1', pos: 'c', neg: '0', U: 2.5 },
+        { kind: 'resistor', id: 'RV', a: 'c', b: '2', R: 33 },
+        { kind: 'led', id: 'D1', a: '2', b: '0', color: 'blue', uf: 2.3 },
+      ],
+    };
+    const r = solveTransient(c, { tEnd: 1, steps: 1 });
+    expect(Math.abs(r.branchCurrents.get('D1')![0]! / i - 1)).toBeLessThan(1e-3);
+  });
+  it('leerer Supercap: kein Strom', () => {
+    expect(supercapLedCurrent(0, 0, 2.3)).toBe(0);
   });
 });
