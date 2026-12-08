@@ -91,6 +91,10 @@ for (const scheme of ['light', 'dark'] as const) {
       if (view === 'Entdecken') {
         await page.getByRole('button', { name: 'Zusammenfassen' }).click();
         await expect(page.getByRole('table', { name: /Schritt 1/ })).toBeVisible();
+        // „Zurück“ und „Von vorn“ blenden von deaktiviert (Deckkraft 0,45) auf – erst danach prüfen
+        for (const name of ['Zurück', 'Von vorn']) {
+          await expect(page.getByRole('button', { name })).toHaveCSS('opacity', '1');
+        }
       }
       const r = await new AxeBuilder({ page } as unknown as ConstructorParameters<typeof AxeBuilder>[0])
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
