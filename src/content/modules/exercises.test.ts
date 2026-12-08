@@ -52,6 +52,31 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     return [(I * R2) / (R1 + R2), (I * R1) / (R1 + R2)];
   },
   'parallel-unbekannter-zweig': ({ circuit: c }) => [c!.U / c!.R[1]!, c!.R[1]!],
+  'mixed-ersatz-a': ({ circuit: c }) => {
+    const [R1, R2, R3] = c!.R as [number, number, number];
+    return [(R2 * R3) / (R2 + R3), R1 + (R2 * R3) / (R2 + R3)];
+  },
+  'mixed-ersatz-b': ({ circuit: c }) => {
+    const [R1, R2, R3] = c!.R as [number, number, number];
+    return [R1 + R2, ((R1 + R2) * R3) / (R1 + R2 + R3)];
+  },
+  'mixed-strom': ({ circuit: c }) => {
+    const [R1, R2, R3] = c!.R as [number, number, number];
+    const I = c!.U / (R1 + (R2 * R3) / (R2 + R3));
+    return [I, R1 * I, c!.U - R1 * I];
+  },
+  'mixed-teilstroeme': ({ circuit: c }) => {
+    const [R1, R2, R3] = c!.R as [number, number, number];
+    const I = c!.U / (R1 + (R2 * R3) / (R2 + R3));
+    const U23 = c!.U - R1 * I;
+    return [I, U23 / R2, U23 / R3];
+  },
+  'mixed-vier': ({ circuit: c }) => {
+    const [R1, R2, R3, R4] = c!.R as [number, number, number, number];
+    const R12 = (R1 * R2) / (R1 + R2);
+    const Rg = R12 + (R3 * R4) / (R3 + R4);
+    return [Rg, c!.U / Rg, (R12 * c!.U) / Rg];
+  },
   'meter-bereich': (ex) => [[0.2, 2, 20, 200, 600].find((r) => givenValue(ex, 'U') <= r * 0.9995)!],
   'meter-aufloesung': (ex) => [ex.given[0]!.value / 2000],
   'meter-belastung': (ex) => {

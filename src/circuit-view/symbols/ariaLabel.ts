@@ -18,9 +18,13 @@ export function componentAriaLabel(c: Component): string {
   switch (c.kind) {
     case 'resistor':
       // Entladewiderstand RE: Kennung getrennt sprechen („R E“), nicht als Silbe „re“
-      return c.id === 'RE'
-        ? `Entladewiderstand R E, ${spoken(c.R, 'Ω')}`
-        : `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
+      if (c.id === 'RE') return `Entladewiderstand R E, ${spoken(c.R, 'Ω')}`;
+      // Ersatzwiderstände der gemischten Schaltung: „R23“ → „R 2 3“, „Rges“ → „R gesamt“
+      if (c.id === 'Rges') return `Ersatzwiderstand R gesamt, ${spoken(c.R, 'Ω')}`;
+      if (/^R\d{2,}$/.test(c.id)) {
+        return `Ersatzwiderstand R ${c.id.slice(1).split('').join(' ')}, ${spoken(c.R, 'Ω')}`;
+      }
+      return `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
     case 'vsource':
       return `Spannungsquelle ${c.id}, ${spoken(c.U, 'V')}`;
     case 'isource':

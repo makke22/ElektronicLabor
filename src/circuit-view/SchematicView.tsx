@@ -176,7 +176,8 @@ function richLine(l: string): ReactNode {
 }
 
 /** Formelzeichen für Screenreader: „U_F“ → „U F“ */
-const spokenSymbol = (sym: string) => sym.replace('_', ' ');
+const spokenSymbol = (sym: string) =>
+  sym.replace(/_(\d{2,})$/, (_, d: string) => ` ${d.split('').join(' ')}`).replace('_', ' ');
 
 /** Textblock neben einem Bauteil: Zeilen gestapelt, Ausrichtung nach Seite */
 function SideText({
