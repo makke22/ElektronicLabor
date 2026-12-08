@@ -18,12 +18,14 @@ test('Navigation: Superkondensator über die Seitenleiste', async ({ page }) => 
 
 test('Stufe 1: einschalten, 10 min überspringen, Tabelle gefüllt', async ({ page }) => {
   await page.goto('./#/supercap');
-  // Echtzeit: zwischen Einschalten und Pause vergeht höchstens etwa eine Sekunde Simulationszeit
+  // Echtzeit: zwischen Einschalten und Pause vergehen auf langsamen Geräten einige Sekunden
+  // Simulationszeit – die Anzeige wird deshalb nur grob geprüft, die Tabelle (Ablesung genau
+  // bei 10:00) exakt.
   await page.getByRole('radio', { name: /^×1:/ }).click();
   await page.getByRole('switch', { name: 'Netzgerät ein' }).click();
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: '10 min überspringen' }).click();
-  await expect(meters(page)).toContainText(/0,597\sV/);
+  await expect(meters(page)).toContainText(/0,(59|60)\d\sV/);
   await expect(page.getByRole('table', { name: /Ablesung/ })).toContainText(/0,597/);
 });
 
