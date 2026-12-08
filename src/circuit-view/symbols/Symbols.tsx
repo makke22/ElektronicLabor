@@ -114,8 +114,8 @@ export function CapacitorSymbol({
     <SymbolGroup {...props}>
       <path d={`M${-H} 0H-5M5 0H${H}`} />
       <path className={styles.bold} d="M-5 -16V16M5 -16V16" />
-      {/* gepolt (CEI EN 60617): „+“ am Pluspol (Anschluss a) */}
-      {polarized && <path d="M-18 -18H-10M-14 -22V-14" />}
+      {/* gepolt (CEI EN 60617): „+“ am Pluspol (Anschluss a), auf der Seite gegenüber der Beschriftung */}
+      {polarized && <path d="M-18 18H-10M-14 14V22" />}
     </SymbolGroup>
   );
 }

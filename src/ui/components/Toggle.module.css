@@ -90,8 +90,14 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.disabled {
+.disabled .switch,
+.disabled .label {
   opacity: 0.45;
+}
+
+/* Beschreibung bleibt lesbar (Kontrast ≥ 4,5 : 1), auch wenn der Schalter gesperrt ist */
+.disabled .description {
+  opacity: 1;
 }
 
 .disabled .switch,

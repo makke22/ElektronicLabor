@@ -52,7 +52,7 @@ for (const scheme of ['light', 'dark'] as const) {
       if (view === 'Entdecken') {
         // Fehlermeldung und Warnungen gehören mit in die Prüfung
         await page.getByRole('radio', { name: /^Abb\. 2/ }).click();
-        await page.getByRole('slider', { name: 'Entladewiderstand R_E' }).fill('0');
+        await page.getByRole('slider', { name: 'Entladewiderstand' }).fill('0');
         await page.getByRole('switch', { name: 'Schalter S geschlossen' }).click();
         await expect(page.getByRole('alert')).toContainText('Kurzschluss');
         for (const sum of await page.getByText('Werte als Tabelle').all()) await sum.click();

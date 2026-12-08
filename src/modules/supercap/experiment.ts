@@ -187,6 +187,13 @@ function fastDischarge(p: ExperimentParams, seg: Segment, Rt: number): Run {
 export function computeRun(p: ExperimentParams, seg: Segment): Run {
   const fault = faultOnSwitch(p, seg);
   const s = fault ? { ...seg, on: false } : seg;
+  // ausgeschaltet und ideal: Die Spannung bleibt einfach stehen (ohne Rechnung, Regler bleiben flüssig)
+  if (!s.on && !p.realistic) {
+    const hold = emptyRun(capCount(p.setup));
+    hold.uc.forEach((a, j) => a.fill(s.u0[j] ?? 0));
+    hold.uTotal.fill(p.setup === 'series' ? s.u0.reduce((a, b) => a + b, 0) : (s.u0[0] ?? 0));
+    return hold;
+  }
   if (s.on && fromSupply(p.setup)) {
     const limited = limitedRun(p, s);
     if (limited) return limited;

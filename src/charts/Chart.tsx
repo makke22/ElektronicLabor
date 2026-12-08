@@ -1,6 +1,7 @@
 import './dpr';
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
+import { stepSplits } from './ticks';
 import {
   useCallback,
   useEffect,
@@ -420,7 +421,17 @@ export function Chart(props: ChartProps) {
           stroke: () => colorOf(L().props.x.color),
           label: () => axisTitle(L().props.x.symbol, L().props.x.unit, L().xPrefix),
           values: (_u, splits) => formatTicks(splits, L().xPrefix.factor),
-          ...(live.props.x.step ? { incrs: [live.props.x.step], space: 20 } : {}),
+          ...(live.props.x.step
+            ? {
+                splits: (u: uPlot, _i: number, min: number, max: number) =>
+                  stepSplits(
+                    min,
+                    max,
+                    L().props.x.step,
+                    Math.max(2, Math.floor(u.bbox.width / (uPlot.pxRatio || 1) / 20)),
+                  ),
+              }
+            : {}),
           size: Math.round(theme.fontSize * 2.6),
         },
         {
@@ -429,7 +440,17 @@ export function Chart(props: ChartProps) {
           stroke: () => colorOf(L().props.y.color),
           label: () => axisTitle(L().props.y.symbol, L().props.y.unit, L().yPrefix),
           values: (_u, splits) => formatTicks(splits, L().yPrefix.factor),
-          ...(live.props.y.step ? { incrs: [live.props.y.step], space: 14 } : {}),
+          ...(live.props.y.step
+            ? {
+                splits: (u: uPlot, _i: number, min: number, max: number) =>
+                  stepSplits(
+                    min,
+                    max,
+                    L().props.y.step,
+                    Math.max(2, Math.floor(u.bbox.height / (uPlot.pxRatio || 1) / 14)),
+                  ),
+              }
+            : {}),
           size: (_u, values) => {
             const longest = (values ?? []).reduce((m, s) => Math.max(m, String(s).length), 3);
             return Math.ceil(longest * theme.fontSize * 0.62) + 14;

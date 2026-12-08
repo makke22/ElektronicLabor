@@ -9,7 +9,6 @@ import { Callout } from '../../ui/components/Callout';
 import { Card } from '../../ui/components/Card';
 import { QuantityBadge } from '../../ui/components/QuantityBadge';
 import { SegmentedControl } from '../../ui/components/SegmentedControl';
-import { Slider } from '../../ui/components/Slider';
 import { Toggle } from '../../ui/components/Toggle';
 import { cx } from '../../ui/cx';
 import { formatWithUnit } from '../../ui/format';
@@ -34,6 +33,7 @@ import {
   type Run,
   type Segment,
 } from './experiment';
+import { SettlingSlider } from './SettlingSlider';
 import styles from './SupercapDiscover.module.css';
 
 /** Anzeige höchstens 10-mal pro Sekunde aktualisieren */
@@ -120,8 +120,8 @@ const MODEL_OPTIONS = [
   { value: 'real' as const, label: 'Realistisch' },
 ];
 const START_OPTIONS = [
-  { value: 'empty' as const, label: 'Entladen' },
-  { value: 'full' as const, label: 'Geladen 2,5 V', ariaLabel: 'Geladen 2,5 V: vorgeladen auf 2,5 Volt' },
+  { value: 'empty' as const, label: 'Leer' },
+  { value: 'full' as const, label: 'Voll (2,5 V)', ariaLabel: 'Voll (2,5 V): vorgeladen auf 2,5 Volt' },
 ];
 const SPEEDS = [1, 10, 60, 600] as const;
 type Speed = (typeof SPEEDS)[number];
@@ -191,6 +191,29 @@ const FAULT_TITLE: Readonly<Record<Fault['kind'], string>> = {
   burnt: 'LED durchgebrannt',
   damaged: 'Supercap beschädigt',
 };
+
+/** Tabellenkopf: „U_C1 in V“ mit echtem Index (die kopierte Tabelle behält „U_C1“) */
+function HeadText({ text }: { text: string }) {
+  const m = /^([UI])_(\w+)(.*)$/.exec(text);
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      <i>{m[1]}</i>
+      <sub className={styles.upright}>{m[2]}</sub>
+      {m[3]}
+    </>
+  );
+}
+
+/** leere Zelle: sichtbar „–“, gesprochen „noch leer“ */
+function EmptyCell() {
+  return (
+    <>
+      <span aria-hidden="true">–</span>
+      <span className="visually-hidden">noch leer</span>
+    </>
+  );
+}
 
 /** Messpunkte 1, 2, 3 in Abb. 7 (links neben den Knoten an den Supercaps) */
 function PointLabels({ scene }: { scene: Scene }) {
@@ -277,6 +300,8 @@ export function SupercapDiscover() {
   const [status, setStatus] = useState('');
   /** Messwerte U_C aus Stufe 1 für die Summenspalte in Stufe 2B */
   const [stage1, setStage1] = useState<readonly (number | null)[]>([]);
+  /** gewählter Startzustand (vorgeladen oder leer) */
+  const [startFull, setStartFull] = useState(false);
 
   const info = SETUPS[setup];
   const current = hist[hist.length - 1]!;
@@ -285,24 +310,33 @@ export function SupercapDiscover() {
   const uMax = Math.max(...reading.uc.map(Math.abs));
   const locked = damaged;
 
-  /** neuer Abschnitt ab jetzt mit den aktuellen Spannungen */
-  const restart = (over: Partial<ExperimentParams>, nextOn = on) => {
+  const playBtn = useRef<HTMLButtonElement>(null);
+  const resetBtn = useRef<HTMLButtonElement>(null);
+
+  /**
+   * Neuer Abschnitt ab jetzt mit den aktuellen Spannungen. Ein Abschnitt zur selben Zeit wird ersetzt
+   * (mehrere Änderungen ohne Zeitablauf häufen keine Rechnungen an). Liefert einen Fehler beim Einschalten.
+   */
+  const restart = (over: Partial<ExperimentParams>, nextOn = on): Fault | null => {
     const p = params(over);
     const seg: Segment = { t0: t, u0: reading.uc, on: nextOn };
     const f = faultOnSwitch(p, seg);
     const entry = makeEntry(p, seg);
-    setHist([...hist, entry]);
+    const keep = current.seg.t0 >= t - 1e-9 ? hist.slice(0, -1) : hist;
+    setHist([...keep, entry]);
     if (f) {
       setFault(f);
       setOn(false);
       setPlaying(false);
       if (f.kind === 'burnt') setLedBurnt(true);
-      setStatus(FAULT_TITLE[f.kind]);
-      return;
+      // die Fehlermeldung (role="alert") sagt das selbst an
+      setStatus('');
+      return f;
     }
     if (entry.run.ledBurnt) setLedBurnt(true);
     setFault(null);
     setOn(nextOn);
+    return null;
   };
 
   /** ganzer Versuch von vorn (neuer Aufbau) */
@@ -312,6 +346,7 @@ export function SupercapDiscover() {
     over: Partial<ExperimentParams> = {},
   ) => {
     if (setup === 'charge' && nextSetup !== 'charge' && tOn !== null) setStage1(tableRows.map((r) => r.uc));
+    setStartFull(u0 > EMPTY_U);
     const p = params({ setup: nextSetup, ...over });
     const seg: Segment = { t0: 0, u0: Array.from({ length: capCount(nextSetup) }, () => u0), on: false };
     setHist([makeEntry(p, seg)]);
@@ -325,11 +360,13 @@ export function SupercapDiscover() {
   };
 
   const switchOn = (next: boolean) => {
+    if (restart({}, next)) return;
     if (next && tOn === null) setTOn(t);
-    restart({}, next);
     if (next && !playing) setPlaying(true);
     setStatus(
-      next ? (fromSupply(setup) ? 'Netzgerät eingeschaltet.' : 'Schalter S geschlossen.') : 'Ausgeschaltet.',
+      next
+        ? `${fromSupply(setup) ? 'Netzgerät eingeschaltet.' : 'Schalter S geschlossen.'}${playing ? '' : ' Die Stoppuhr läuft.'}`
+        : 'Ausgeschaltet.',
     );
   };
 
@@ -339,7 +376,15 @@ export function SupercapDiscover() {
     setHist([...hist, stationEntry(params(), t, reading.uc)]);
     setTOn(null);
     setPlaying(true);
-    setStatus('Entladestation: Der Supercap wird über 10 Ω entladen.');
+    setStatus('Entladestation: Der Supercap wird über 10 Ω entladen. Die Stoppuhr läuft.');
+    // der Knopf verschwindet: Fokus auf „Pause“
+    playBtn.current?.focus();
+  };
+
+  /** Fokus aus gesperrten Bedienelementen auf „Zurücksetzen“ holen */
+  const rescueFocus = () => {
+    const a = document.activeElement;
+    if (a instanceof HTMLElement && a.closest('#sc-controls')) resetBtn.current?.focus();
   };
 
   /** Zeit vorrücken: Stoßspannung, Ende der Entladestation und Rechenhorizont prüfen */
@@ -371,6 +416,11 @@ export function SupercapDiscover() {
         }
       }
     } else if (!damaged) {
+      const before = Math.max(...e.run.uc.map((a) => Math.abs(a[indexAt(e.seg, from)]!)));
+      const after = Math.max(...e.run.uc.map((a) => Math.abs(a[indexAt(e.seg, next)]!)));
+      if (before <= SUPERCAP.uRated + 1e-3 && after > SUPERCAP.uRated + 1e-3 && after <= SUPERCAP.uSurge) {
+        setStatus('Achtung: Nennspannung 2,5 V überschritten. Schalte das Netzgerät aus.');
+      }
       const hit = surgeCrossing(e.run, e.seg, from, next);
       if (hit) {
         const u0 = e.run.uc.map((a) => a[indexAt(e.seg, hit.t)]!);
@@ -381,7 +431,8 @@ export function SupercapDiscover() {
         setPlaying(false);
         setDamaged(true);
         setFault({ kind: 'damaged', voltage: hit.u });
-        setStatus(`Supercap beschädigt bei ${fmtU(hit.u)}.`);
+        setStatus('');
+        rescueFocus();
         return;
       }
     }
@@ -439,77 +490,96 @@ export function SupercapDiscover() {
     for (let j = 0; j <= nPts; j++) ts.push(t0 + j * dt);
     const x = ts.map((s) => (s - t0) / 60);
     const rs = ts.map((s) => readAt(hist, s));
-    return { x, u: rs.map((r) => r.uTotal), u2: rs.map((r) => r.uc[1] ?? 0), i: rs.map((r) => r.i) };
+    return {
+      x,
+      u: rs.map((r) => r.uTotal),
+      u2: rs.map((r) => r.uc[1] ?? 0),
+      // Rundungsreste (Leckstrom im Nanoampere-Bereich) als 0 zeigen
+      i: rs.map((r) => (r.i < 1e-6 ? 0 : r.i)),
+    };
   }, [hist, nPts, t0, dt]);
 
   const elapsedMin = (t - t0) / 60;
   const xWindow = Math.max(info.window, Math.ceil(elapsedMin / info.window) * info.window);
-  const xStepDefault = info.window === 10 ? 1 : 30;
-  const AXIS_X: ChartAxis = {
-    symbol: 't',
-    unit: 'min',
-    color: 'label',
-    range: [0, xWindow],
-    ...(xWindow === info.window ? { step: xStepDefault } : {}),
-  };
-  const uFix: [number, number, number] =
-    setup === 'discharge' || setup === 'led' ? [0, 2.5, 0.5] : [0, 0.8, 0.1];
-  const uData = Math.max(0, ...curves.u);
-  const AXIS_U: ChartAxis =
-    uData <= uFix[1] + 1e-9
-      ? { symbol: 'U', unit: 'V', color: 'voltage', range: [uFix[0], uFix[1]], step: uFix[2] }
-      : { symbol: 'U', unit: 'V', color: 'voltage', range: [0, Math.ceil(uData * 2) / 2] };
-  const iFix: [number, number, number] = setup === 'led' ? [0, 0.01, 0.002] : [0, 0.12, 0.02];
-  const iData = Math.max(0, ...curves.i);
-  const AXIS_I: ChartAxis =
-    iData <= iFix[1] + 1e-9
-      ? { symbol: 'I', unit: 'A', color: 'current', range: [iFix[0], iFix[1]], step: iFix[2] }
-      : { symbol: 'I', unit: 'A', color: 'current' };
+  // Achsen und Kurven nur neu, wenn sich die Daten ändern (Regler ziehen zeichnet sie nicht neu)
+  const { AXIS_X, AXIS_U, AXIS_I, uSeries, iSeries } = useMemo(() => {
+    const xStepDefault = info.window === 10 ? 1 : 30;
+    const AXIS_X: ChartAxis = {
+      symbol: 't',
+      unit: 'min',
+      color: 'label',
+      range: [0, xWindow],
+      ...(xWindow === info.window ? { step: xStepDefault } : {}),
+    };
+    const uFix: [number, number, number] =
+      setup === 'discharge' || setup === 'led' ? [0, 2.5, 0.5] : [0, 0.8, 0.1];
+    const uData = Math.max(0, ...curves.u);
+    const AXIS_U: ChartAxis =
+      uData <= uFix[1] + 1e-9
+        ? { symbol: 'U', unit: 'V', color: 'voltage', range: [uFix[0], uFix[1]], step: uFix[2] }
+        : { symbol: 'U', unit: 'V', color: 'voltage', range: [0, Math.ceil(uData * 2) / 2] };
+    const iFix: [number, number, number] = setup === 'led' ? [0, 0.01, 0.002] : [0, 0.12, 0.02];
+    const iData = Math.max(0, ...curves.i);
+    const AXIS_I: ChartAxis =
+      iData <= iFix[1] + 1e-9
+        ? { symbol: 'I', unit: 'A', color: 'current', range: [iFix[0], iFix[1]], step: iFix[2] }
+        : { symbol: 'I', unit: 'A', color: 'current' };
 
-  const markIdx = new Set(marks.map((m) => Math.round((m * 60) / dt)));
-  const uSeries: ChartSeries[] = [
-    {
-      label: setup === 'series' ? 'U (1–3, V1)' : 'U_C',
-      spokenLabel: setup === 'series' ? 'Spannung über beide Supercaps' : 'Spannung am Supercap',
-      color: 'voltage',
-      values: curves.u,
-    },
-    ...(setup === 'series'
-      ? [
-          {
-            label: 'U_C2 (2–3, V2)',
-            spokenLabel: 'Spannung am Supercap C2',
-            color: 'voltage' as const,
-            pattern: 'dashed' as const,
-            values: curves.u2,
-          },
-        ]
-      : []),
-    {
-      label: 'Messpunkte',
-      color: 'label',
-      showLine: false,
-      marker: 'cross',
-      markerSize: 10,
-      inTable: false,
-      values: curves.u.map((v, j) => (markIdx.has(j) ? v : null)),
-    },
-  ];
-  const iSeries: ChartSeries[] = [
-    { label: 'I', spokenLabel: 'Strom', color: 'current', values: curves.i },
-    {
-      label: 'Messpunkte',
-      color: 'label',
-      showLine: false,
-      marker: 'cross',
-      markerSize: 10,
-      inTable: false,
-      values: curves.i.map((v, j) => (markIdx.has(j) ? v : null)),
-    },
-  ];
-  const now = (y: number): ChartMarker[] => [
-    { label: 'Jetzt', color: 'label', marker: 'diamond', markerSize: 14, x: elapsedMin, y },
-  ];
+    const markIdx = new Set(measureMarks(setup).map((m) => Math.round((m * 60) / dt)));
+    const uSeries: ChartSeries[] = [
+      {
+        label: setup === 'series' ? 'Gesamtspannung 1–3 (V1)' : 'Spannung am Supercap',
+        spokenLabel: setup === 'series' ? 'Spannung über beide Supercaps' : 'Spannung am Supercap',
+        color: 'voltage',
+        values: curves.u,
+      },
+      ...(setup === 'series'
+        ? [
+            {
+              label: 'Spannung an C₂, 2–3 (V2)',
+              spokenLabel: 'Spannung am Supercap C2',
+              color: 'voltage' as const,
+              pattern: 'dashed' as const,
+              values: curves.u2,
+            },
+          ]
+        : []),
+      {
+        label: 'Messpunkte',
+        color: 'label',
+        showLine: false,
+        marker: 'cross',
+        markerSize: 10,
+        inTable: false,
+        values: curves.u.map((v, j) => (markIdx.has(j) ? v : null)),
+      },
+    ];
+    const iSeries: ChartSeries[] = [
+      { label: 'I', spokenLabel: 'Strom', color: 'current', values: curves.i },
+      {
+        label: 'Messpunkte',
+        color: 'label',
+        showLine: false,
+        marker: 'cross',
+        markerSize: 10,
+        inTable: false,
+        values: curves.i.map((v, j) => (markIdx.has(j) ? v : null)),
+      },
+    ];
+    return { AXIS_X, AXIS_U, AXIS_I, uSeries, iSeries };
+  }, [curves, setup, info.window, xWindow, dt]);
+  const uMarkers = useMemo<ChartMarker[]>(
+    () => [
+      { label: 'Jetzt', color: 'label', marker: 'diamond', markerSize: 14, x: elapsedMin, y: reading.uTotal },
+    ],
+    [elapsedMin, reading.uTotal],
+  );
+  const iMarkers = useMemo<ChartMarker[]>(
+    () => [
+      { label: 'Jetzt', color: 'label', marker: 'diamond', markerSize: 14, x: elapsedMin, y: reading.i },
+    ],
+    [elapsedMin, reading.i],
+  );
 
   // PNG-Export: Diagramm mit Hintergrund (sonst im dunklen Modus durchsichtig)
   const plots = useRef<{ u: uPlot | null; i: uPlot | null }>({ u: null, i: null });
@@ -597,7 +667,71 @@ export function SupercapDiscover() {
     [current, ledBurnt],
   );
   const needsEmpty = (setup === 'charge' || setup === 'parallel' || setup === 'series') && tOn === null;
-  const rLabel = setup === 'discharge' ? 'Entladewiderstand R_E' : 'Vorwiderstand R_V';
+  const rLabel = setup === 'discharge' ? 'Entladewiderstand' : 'Vorwiderstand';
+
+  // teure Teilbäume (Diagramme, Schaltplan, KaTeX der Aufträge) nur bei Änderung neu aufbauen
+  const chartsEl = useMemo(
+    () => (
+      <>
+        <Chart
+          caption={setup === 'series' ? 'Spannungen über der Zeit' : 'Spannung am Supercap über der Zeit'}
+          label={`Spannung über der Zeit, ${info.fig}`}
+          x={AXIS_X}
+          y={AXIS_U}
+          xValues={curves.x}
+          series={uSeries}
+          markers={uMarkers}
+          markersInTable={false}
+          tableEvery={Math.max(1, Math.round(60 / dt) * (info.window === 10 ? 1 : 10))}
+          height={200}
+          onInstance={(u) => {
+            plots.current.u = u;
+          }}
+        />
+        <Chart
+          caption="Strom über der Zeit"
+          label={`Strom über der Zeit, ${info.fig}`}
+          x={AXIS_X}
+          y={AXIS_I}
+          xValues={curves.x}
+          series={iSeries}
+          markers={iMarkers}
+          markersInTable={false}
+          tableEvery={Math.max(1, Math.round(60 / dt) * (info.window === 10 ? 1 : 10))}
+          height={160}
+          onInstance={(u) => {
+            plots.current.i = u;
+          }}
+        />
+      </>
+    ),
+    [
+      AXIS_X,
+      AXIS_U,
+      AXIS_I,
+      uSeries,
+      iSeries,
+      uMarkers,
+      iMarkers,
+      curves.x,
+      setup,
+      info.fig,
+      info.window,
+      dt,
+    ],
+  );
+  const schematicEl = useMemo(
+    () => (
+      <SchematicView
+        scene={scene}
+        label={`${info.fig}: ${info.title}${setup === 'series' ? ', Messpunkte 1 oben an C1, 2 zwischen C1 und C2, 3 unten an C2' : ''}`}
+        className={cx(styles.schematic, damaged && styles.damaged)}
+        overlay={setup === 'series' ? <PointLabels scene={scene} /> : undefined}
+      />
+    ),
+    [scene, setup, info.fig, info.title, damaged],
+  );
+  const tasksEl = useMemo(() => <DiscoverTasks tasks={supercap.discover} />, []);
 
   return (
     <ModuleLayout
@@ -609,12 +743,7 @@ export function SupercapDiscover() {
               {info.fig}: {info.title}
             </h2>
           </div>
-          <SchematicView
-            scene={scene}
-            label={`${info.fig}: ${info.title}${setup === 'series' ? ', Messpunkte 1 oben an C1, 2 zwischen C1 und C2, 3 unten an C2' : ''}`}
-            className={cx(styles.schematic, damaged && styles.damaged)}
-            overlay={setup === 'series' ? <PointLabels scene={scene} /> : undefined}
-          />
+          {schematicEl}
           <ul className={styles.results} aria-label="Messgeräte">
             <li>
               <QuantityBadge
@@ -693,7 +822,7 @@ export function SupercapDiscover() {
             </Callout>
           )}
           {!damaged && uMax > SUPERCAP.uRated + 1e-3 && (
-            <Callout variant="warning" title="Nennspannung überschritten" live="polite">
+            <Callout variant="warning" title="Nennspannung überschritten">
               Am Supercap liegen {fmtU(uMax)}. Erlaubt sind 2,5 V. Ab 2,7 V wird er beschädigt. Schalte das
               Netzgerät aus.
             </Callout>
@@ -747,7 +876,7 @@ export function SupercapDiscover() {
                 <tr>
                   {ledHead.map((h) => (
                     <th key={h} scope="col">
-                      {h}
+                      <HeadText text={h} />
                     </th>
                   ))}
                 </tr>
@@ -755,7 +884,7 @@ export function SupercapDiscover() {
               <tbody>
                 <tr>
                   {(ledCells ?? ledHead.map(() => '')).map((c, j) => (
-                    <td key={j}>{c || '–'}</td>
+                    <td key={j}>{c || <EmptyCell />}</td>
                   ))}
                 </tr>
               </tbody>
@@ -769,7 +898,7 @@ export function SupercapDiscover() {
                 <tr>
                   {tableHead.map((h) => (
                     <th key={h} scope="col">
-                      {h}
+                      <HeadText text={h} />
                     </th>
                   ))}
                 </tr>
@@ -779,7 +908,7 @@ export function SupercapDiscover() {
                   <tr key={j}>
                     <th scope="row">{row[0]}</th>
                     {row.slice(1).map((c, k) => (
-                      <td key={k}>{c || '–'}</td>
+                      <td key={k}>{c || <EmptyCell />}</td>
                     ))}
                   </tr>
                 ))}
@@ -803,38 +932,7 @@ export function SupercapDiscover() {
               Tabelle kopieren
             </Button>
           </div>
-          <Chart
-            key={`u-${setup}-${xWindow}-${AXIS_U.step ?? 'auto'}`}
-            caption={setup === 'series' ? 'Spannungen über der Zeit' : 'Spannung am Supercap über der Zeit'}
-            label={`Spannung über der Zeit, ${info.fig}`}
-            x={AXIS_X}
-            y={AXIS_U}
-            xValues={curves.x}
-            series={uSeries}
-            markers={now(reading.uTotal)}
-            markersInTable={false}
-            tableEvery={Math.max(1, Math.round(60 / dt) * (info.window === 10 ? 1 : 10))}
-            height={200}
-            onInstance={(u) => {
-              plots.current.u = u;
-            }}
-          />
-          <Chart
-            key={`i-${setup}-${xWindow}-${AXIS_I.step ?? 'auto'}`}
-            caption="Strom über der Zeit"
-            label={`Strom über der Zeit, ${info.fig}`}
-            x={AXIS_X}
-            y={AXIS_I}
-            xValues={curves.x}
-            series={iSeries}
-            markers={now(reading.i)}
-            markersInTable={false}
-            tableEvery={Math.max(1, Math.round(60 / dt) * (info.window === 10 ? 1 : 10))}
-            height={160}
-            onInstance={(u) => {
-              plots.current.i = u;
-            }}
-          />
+          {chartsEl}
           <div className={styles.row}>
             <Button variant="plain" onClick={() => exportPng('u')}>
               Spannungsdiagramm als PNG
@@ -846,37 +944,47 @@ export function SupercapDiscover() {
         </Card>
       }
       inspector={
-        <Card as="section" aria-labelledby="sc-controls-title" className={styles.controls}>
+        <Card as="section" id="sc-controls" aria-labelledby="sc-controls-title" className={styles.controls}>
           <h2 id="sc-controls-title" className={styles.cardTitle}>
             Versuch
           </h2>
-          <SegmentedControl
-            label="Aufbau"
-            options={SETUP_OPTIONS}
-            value={setup}
-            wrap
-            className={styles.setupControl}
-            onChange={(s) => {
-              setSetup(s);
-              setR(SETUPS[s].R);
-              setReversed(false);
-              resetAll(s, SETUPS[s].u0, { R: SETUPS[s].R, reversed: false });
-              setStatus(`${SETUPS[s].fig}: ${SETUPS[s].title}.`);
-            }}
-          />
-          <SegmentedControl
-            label="Rechenmodell"
-            options={MODEL_OPTIONS}
-            value={realistic ? 'real' : 'ideal'}
-            onChange={(m) => {
-              const r = m === 'real';
-              setRealistic(r);
-              restart({ realistic: r, C: r ? cReal : [SUPERCAP.C, SUPERCAP.C] });
-            }}
-          />
+          <div className={styles.group}>
+            <span className={styles.groupLabel} aria-hidden="true">
+              Aufbau
+            </span>
+            <SegmentedControl
+              label="Aufbau"
+              options={SETUP_OPTIONS}
+              value={setup}
+              wrap
+              className={styles.setupControl}
+              onChange={(s) => {
+                setSetup(s);
+                setR(SETUPS[s].R);
+                setReversed(false);
+                resetAll(s, SETUPS[s].u0, { R: SETUPS[s].R, reversed: false });
+                setStatus(`${SETUPS[s].fig}: ${SETUPS[s].title}.`);
+              }}
+            />
+          </div>
+          <div className={styles.group}>
+            <span className={styles.groupLabel} aria-hidden="true">
+              Rechenmodell
+            </span>
+            <SegmentedControl
+              label="Rechenmodell"
+              options={MODEL_OPTIONS}
+              value={realistic ? 'real' : 'ideal'}
+              onChange={(m) => {
+                const r = m === 'real';
+                setRealistic(r);
+                restart({ realistic: r, C: r ? cReal : [SUPERCAP.C, SUPERCAP.C] });
+              }}
+            />
+          </div>
           {realistic &&
             Array.from({ length: capCount(setup) }, (_, j) => (
-              <Slider
+              <SettlingSlider
                 key={j}
                 label={capCount(setup) === 2 ? `Kapazität C${j === 0 ? '₁' : '₂'}` : 'Kapazität C'}
                 quantity="capacitance"
@@ -886,7 +994,7 @@ export function SupercapDiscover() {
                 step={1}
                 largeStep={10}
                 disabled={locked}
-                onChange={(v) => {
+                onCommit={(v) => {
                   const next = cReal.map((c, k) => (k === j ? v : c));
                   setCReal(next);
                   restart({ C: next });
@@ -896,7 +1004,7 @@ export function SupercapDiscover() {
               />
             ))}
           {fromSupply(setup) && (
-            <Slider
+            <SettlingSlider
               label="Netzgerät U"
               quantity="voltage"
               value={U}
@@ -905,7 +1013,7 @@ export function SupercapDiscover() {
               step={0.01}
               largeStep={0.5}
               disabled={locked}
-              onChange={(v) => {
+              onCommit={(v) => {
                 setU(v);
                 restart({ U: v });
               }}
@@ -913,7 +1021,7 @@ export function SupercapDiscover() {
               hint="Erst einstellen, dann ausschalten, dann verdrahten."
             />
           )}
-          <Slider
+          <SettlingSlider
             label={rLabel}
             quantity="resistance"
             value={rIndexOf(R)}
@@ -921,7 +1029,7 @@ export function SupercapDiscover() {
             max={R_CHOICES.length - 1}
             step={1}
             disabled={locked}
-            onChange={(k) => {
+            onCommit={(k) => {
               const r = R_CHOICES[k] ?? 22;
               setR(r);
               restart({ R: r });
@@ -930,15 +1038,15 @@ export function SupercapDiscover() {
             hint="Widerstände aus dem Koffer (2 W)."
           />
           {setup === 'led' && (
-            <Slider
-              label="Flussspannung der LED U_F"
+            <SettlingSlider
+              label="Flussspannung der LED"
               quantity="voltage"
               value={uf}
               min={2}
               max={2.5}
               step={0.05}
               disabled={locked || ledBurnt}
-              onChange={(v) => {
+              onCommit={(v) => {
                 setUf(v);
                 restart({ uf: v });
               }}
@@ -946,15 +1054,20 @@ export function SupercapDiscover() {
               hint="Bei 20 mA. Jede blaue LED ist etwas anders."
             />
           )}
-          <SegmentedControl
-            label="Startzustand"
-            options={START_OPTIONS}
-            value={(current.seg.u0[0] ?? 0) > EMPTY_U && tOn === null && !station ? 'full' : 'empty'}
-            onChange={(s) => {
-              resetAll(setup, s === 'full' ? SUPERCAP.uRated : 0);
-              setStatus(s === 'full' ? 'Supercap auf 2,5 V vorgeladen.' : 'Supercap entladen.');
-            }}
-          />
+          <div className={styles.group}>
+            <span className={styles.groupLabel} aria-hidden="true">
+              Startzustand
+            </span>
+            <SegmentedControl
+              label="Startzustand"
+              options={START_OPTIONS}
+              value={startFull ? 'full' : 'empty'}
+              onChange={(s) => {
+                resetAll(setup, s === 'full' ? SUPERCAP.uRated : 0);
+                setStatus(s === 'full' ? 'Supercap auf 2,5 V vorgeladen.' : 'Supercap entladen.');
+              }}
+            />
+          </div>
           {fromSupply(setup) && (
             <Toggle
               label="Supercap C₁ falsch herum"
@@ -987,12 +1100,17 @@ export function SupercapDiscover() {
           <p className={styles.clock} aria-hidden="true">
             {clock(tOn === null ? 0 : t - tOn)}
           </p>
-          <SegmentedControl
-            label="Zeitraffer"
-            options={SPEED_OPTIONS}
-            value={String(speed) as `${Speed}`}
-            onChange={(s) => setSpeed(Number(s) as Speed)}
-          />
+          <div className={styles.group}>
+            <span className={styles.groupLabel} aria-hidden="true">
+              Zeitraffer
+            </span>
+            <SegmentedControl
+              label="Zeitraffer"
+              options={SPEED_OPTIONS}
+              value={String(speed) as `${Speed}`}
+              onChange={(s) => setSpeed(Number(s) as Speed)}
+            />
+          </div>
           <div className={styles.row}>
             <Button
               disabled={locked}
@@ -1003,6 +1121,7 @@ export function SupercapDiscover() {
                   <PlayIcon size="var(--icon-size-small)" />
                 )
               }
+              ref={playBtn}
               onClick={() => {
                 setPlaying(!playing);
                 setStatus(playing ? `Angehalten bei ${clock(tOn === null ? 0 : t - tOn)}.` : '');
@@ -1010,10 +1129,20 @@ export function SupercapDiscover() {
             >
               {playing ? 'Pause' : 'Start'}
             </Button>
-            <Button variant="tinted" disabled={locked} onClick={() => advance(600)}>
+            <Button
+              variant="tinted"
+              disabled={locked}
+              onClick={() => {
+                advance(600);
+                setStatus(
+                  `10 Minuten übersprungen, Stoppuhr ${clock(tOn === null ? 0 : Math.min(t + 600, current.seg.t0 + HORIZON) - tOn)}.`,
+                );
+              }}
+            >
               10 min überspringen
             </Button>
             <Button
+              ref={resetBtn}
               variant="tinted"
               icon={<RefreshIcon size="var(--icon-size-small)" />}
               onClick={() => {
@@ -1027,7 +1156,7 @@ export function SupercapDiscover() {
         </Card>
       }
     >
-      <DiscoverTasks tasks={supercap.discover} />
+      {tasksEl}
     </ModuleLayout>
   );
 }

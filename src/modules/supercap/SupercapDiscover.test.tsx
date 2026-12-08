@@ -16,6 +16,12 @@ const power = () => screen.getByRole('switch', { name: /Netzgerät ein|Schalter 
 const skip = () => fireEvent.click(screen.getByRole('button', { name: '10 min überspringen' }));
 const table = () => screen.getByRole('table', { name: /Ablesung|Leuchtdauer/ });
 const pick = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
+/** Regler setzen und loslassen (der Versuch übernimmt den Wert beim Loslassen) */
+const setSlider = (name: string, value: string) => {
+  const s = screen.getByRole('slider', { name });
+  fireEvent.change(s, { target: { value } });
+  fireEvent.focusOut(s);
+};
 
 describe('Superkondensator – Entdecken', () => {
   it('Stufe 1: Laden über 22 Ω, nach 10 min 0,597 V und 86,5 mA, Tabelle alle 2 min', () => {
@@ -67,7 +73,7 @@ describe('Superkondensator – Entdecken', () => {
 
   it('Netzgerät 3 V: Warnung über 2,5 V, über 2,7 V beschädigt und gesperrt', () => {
     render(<SupercapDiscover />);
-    fireEvent.change(screen.getByRole('slider', { name: 'Netzgerät U' }), { target: { value: '3' } });
+    setSlider('Netzgerät U', '3');
     fireEvent.click(power());
     for (let j = 0; j < 7; j++) skip();
     expect(screen.getByText('Nennspannung überschritten')).toBeInTheDocument();
@@ -81,9 +87,7 @@ describe('Superkondensator – Entdecken', () => {
   it('Kurzschluss: Entladen ohne Widerstand zeigt etwa 71 A und den Merksatz', () => {
     render(<SupercapDiscover />);
     pick(/^Abb\. 2/);
-    fireEvent.change(screen.getByRole('slider', { name: 'Entladewiderstand R_E' }), {
-      target: { value: '0' },
-    });
+    setSlider('Entladewiderstand', '0');
     fireEvent.click(power());
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Kurzschluss');
@@ -94,7 +98,7 @@ describe('Superkondensator – Entdecken', () => {
 
   it('Laden ohne Vorwiderstand: Strombegrenzung 0,3 A', () => {
     render(<SupercapDiscover />);
-    fireEvent.change(screen.getByRole('slider', { name: 'Vorwiderstand R_V' }), { target: { value: '0' } });
+    setSlider('Vorwiderstand', '0');
     fireEvent.click(power());
     expect(screen.getByText('Strombegrenzung aktiv')).toBeInTheDocument();
     expect(meters()).toHaveTextContent(/I = 300,0\smA/);
@@ -109,7 +113,7 @@ describe('Superkondensator – Entdecken', () => {
 
   it('Entladestation: vorgeladener Supercap wird bis 0,05 V entladen', () => {
     render(<SupercapDiscover />);
-    pick(/^Geladen 2,5 V/);
+    pick(/^Voll \(2,5 V\)/);
     expect(screen.getByText('Supercap entladen?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Entladestation' }));
     for (let j = 0; j < 8; j++) skip();
@@ -125,5 +129,37 @@ describe('Superkondensator – Entdecken', () => {
     fireEvent.click(power());
     act(() => vi.advanceTimersByTime(1000));
     expect(meters()).toHaveTextContent(/Stoppuhr = 1:0\d/);
+  });
+
+  it('Fehler beim Einschalten: keine Ansage „eingeschaltet“, Stoppuhr läuft nicht', () => {
+    render(<SupercapDiscover />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Supercap C₁ falsch herum' }));
+    fireEvent.click(power());
+    const status = screen.getAllByRole('status').find((e) => e.id === 'sc-status')!;
+    expect(status).not.toHaveTextContent('eingeschaltet');
+    expect(power()).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+  });
+
+  it('beschädigt: Fokus wandert vom gesperrten Knopf auf „Zurücksetzen“', () => {
+    render(<SupercapDiscover />);
+    setSlider('Netzgerät U', '3');
+    fireEvent.click(power());
+    const skipBtn = screen.getByRole('button', { name: '10 min überspringen' });
+    skipBtn.focus();
+    for (let j = 0; j < 10; j++) fireEvent.click(skipBtn);
+    expect(screen.getByRole('alert')).toHaveTextContent('Supercap beschädigt');
+    expect(screen.getByRole('button', { name: 'Zurücksetzen' })).toHaveFocus();
+  });
+
+  it('Regler: mehrere Schritte ohne Zeitablauf häufen keine Abschnitte an', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    render(<SupercapDiscover />);
+    const slider = screen.getByRole('slider', { name: 'Netzgerät U' });
+    for (const v of ['2', '2.1', '2.2', '2.3']) fireEvent.change(slider, { target: { value: v } });
+    act(() => vi.advanceTimersByTime(300));
+    fireEvent.click(power());
+    // 2,3 V über 22 Ω: I₀ = 104,5 mA
+    expect(meters()).toHaveTextContent(/I = 104,5\smA/);
   });
 });
