@@ -54,6 +54,8 @@ const QUANTITY_OF: Record<BaseUnit, Quantity> = {
   // Energie gelb wie die Leistung, Ladung wie die Kapazität (Q = C · U)
   J: 'power',
   C: 'capacitance',
+  // Frequenz hat keine eigene Physikfarbe: neutral wie die Zeit
+  Hz: 'time',
 };
 
 /** größter Seed in der URL (kurz genug zum Vorlesen: „Aufgabe 4711“) */

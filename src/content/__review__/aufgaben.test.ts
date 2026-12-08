@@ -211,6 +211,19 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
     }
     case 'supercap-energie':
       return { E: 0.5 * g(ex, 'C') * g(ex, 'U') ** 2, Q: g(ex, 'C') * g(ex, 'U') };
+    case 'supercap-xc': {
+      const X = 1 / (2 * Math.PI * g(ex, 'f') * g(ex, 'C'));
+      return { X, I: g(ex, 'U') / X };
+    }
+    case 'supercap-ac-reihe': {
+      const Cg = 1 / (1 / g(ex, 'C_1') + 1 / g(ex, 'C_2'));
+      const X = 1 / (2 * Math.PI * g(ex, 'f') * Cg);
+      return { Cg, I: g(ex, 'U') / Math.hypot(g(ex, 'R_\\text{M}'), X) };
+    }
+    case 'supercap-oszi': {
+      const tau = g(ex, 'R') * g(ex, 'C');
+      return { tau, u: g(ex, 'U') * (1 - Math.exp(-g(ex, 't') / tau)) };
+    }
     case 'supercap-ueberbrueckung':
       return { t: (g(ex, 'C') * g(ex, '\\Delta U')) / g(ex, 'I'), Ik: 2.5 / g(ex, 'R_\\text{ESR}') };
     default:
@@ -229,8 +242,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 50 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(50);
+  it('alle 53 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(53);
   });
 
   for (const tpl of templates) {

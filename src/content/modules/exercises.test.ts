@@ -148,6 +148,19 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     0.5 * givenValue(ex, 'C') * givenValue(ex, 'U') ** 2,
     givenValue(ex, 'C') * givenValue(ex, 'U'),
   ],
+  'supercap-xc': (ex) => {
+    const X = 1 / (2 * Math.PI * givenValue(ex, 'f') * givenValue(ex, 'C'));
+    return [X, givenValue(ex, 'U') / X];
+  },
+  'supercap-ac-reihe': (ex) => {
+    const Cg = 1 / (1 / givenValue(ex, 'C_1') + 1 / givenValue(ex, 'C_2'));
+    const X = 1 / (2 * Math.PI * givenValue(ex, 'f') * Cg);
+    return [Cg, givenValue(ex, 'U') / Math.hypot(givenValue(ex, 'R_\\text{M}'), X)];
+  },
+  'supercap-oszi': (ex) => {
+    const tau = givenValue(ex, 'R') * givenValue(ex, 'C');
+    return [tau, givenValue(ex, 'U') * (1 - Math.exp(-givenValue(ex, 't') / tau))];
+  },
   'supercap-ueberbrueckung': (ex) => [
     (givenValue(ex, 'C') * givenValue(ex, '\\Delta U')) / givenValue(ex, 'I'),
     2.5 / givenValue(ex, 'R_\\text{ESR}'),
@@ -230,6 +243,9 @@ const NO_CIRCUIT = new Set([
   'supercap-tau-messung',
   'supercap-energie',
   'supercap-ueberbrueckung',
+  'supercap-xc',
+  'supercap-ac-reihe',
+  'supercap-oszi',
 ]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);

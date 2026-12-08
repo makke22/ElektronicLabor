@@ -195,3 +195,44 @@ div.damaged {
   font-weight: var(--weight-semibold);
   color: var(--color-label-secondary);
 }
+
+.levelBonus {
+  --level: var(--color-level-bonus);
+}
+
+/* Messpunkte A–E bzw. Tastköpfe K1/K2; die gewählten in Akzentfarbe und fett */
+.pointLabels circle {
+  fill: var(--color-label);
+}
+
+.pointActive text {
+  fill: var(--color-accent-fg);
+  font-weight: var(--weight-bold);
+}
+
+.pointActive circle {
+  fill: var(--color-accent-fg);
+  stroke: var(--color-accent-fg);
+  stroke-width: 3px;
+}
+
+.pairHead {
+  font-weight: var(--weight-regular);
+  color: var(--color-label-secondary);
+}
+
+.scopeKey1 {
+  color: var(--color-label);
+}
+
+.scopeKey2 {
+  color: var(--q-voltage-fg);
+}
+
+.details summary {
+  cursor: pointer;
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--color-accent-fg);
+}

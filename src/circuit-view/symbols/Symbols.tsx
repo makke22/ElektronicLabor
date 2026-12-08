@@ -66,6 +66,23 @@ export function BatterySymbol(props: SymbolProps) {
   );
 }
 
+/**
+ * Wechselspannungsquelle (Funktionsgenerator) nach CEI EN 60617: Kreis mit Sinuslinie.
+ * Die Sinuslinie liegt quer zur Anschlussachse und bleibt bei jeder Drehung waagrecht.
+ */
+export function AcSourceSymbol(props: SymbolProps) {
+  return (
+    <SymbolGroup {...props}>
+      <path d={`M${-H} 0H-16M16 0H${H}`} />
+      <circle className={styles.body} r={16} />
+      <path
+        transform={props.rotation ? `rotate(${-props.rotation})` : undefined}
+        d="M-9 0C-6 -9 -3 -9 0 0S6 9 9 0"
+      />
+    </SymbolGroup>
+  );
+}
+
 export type MeterLetter = 'V' | 'A' | 'Ω';
 
 /** Messgerät: Kreis mit Kennbuchstabe V, A oder Ω */

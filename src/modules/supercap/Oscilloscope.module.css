@@ -1,0 +1,14 @@
+.screen {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 10 / 8;
+  border-radius: var(--radius-m);
+  background: var(--color-grouped-bg-tertiary);
+  border: 1px solid var(--color-separator-opaque);
+}
+
+@media (forced-colors: active) {
+  .screen {
+    border-color: CanvasText;
+  }
+}

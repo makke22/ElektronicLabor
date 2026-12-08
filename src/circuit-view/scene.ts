@@ -41,6 +41,8 @@ export interface PartPlacement {
   labelSide?: LabelSide | undefined;
   /** Formelzeichen der Bauteilspannung, z. B. „U₁“ (ohne: keine Spannungsbeschriftung) */
   voltageSymbol?: string | undefined;
+  /** Wertangabe statt der aus dem Bauteil gebildeten, z. B. „0,22 µF“ wie im Arbeitsblatt */
+  valueText?: string | undefined;
 }
 
 /** Strombeitrag eines Bauteils zu einem Leiterzug (Strom in Richtung from → to = Σ sign · I(id)) */
@@ -197,8 +199,8 @@ export interface OhmParams {
   R: number;
 }
 
-const SRC_X = 12 * GRID; // 96
-const TOP = 8 * GRID; // 64
+export const SRC_X = 12 * GRID; // 96
+export const TOP = 8 * GRID; // 64
 
 function checkCount(n: number, what: string): void {
   if (!Number.isInteger(n) || n < 2 || n > 6) {
@@ -206,7 +208,7 @@ function checkCount(n: number, what: string): void {
   }
 }
 
-class LayoutBuilder {
+export class LayoutBuilder {
   readonly nodes: Record<NodeId, Point> = {};
   readonly parts: Record<ComponentId, PartPlacement> = {};
   readonly wires: SchematicWire[] = [];
@@ -238,7 +240,7 @@ class LayoutBuilder {
   }
 }
 
-const term = (id: ComponentId, sign: 1 | -1 = 1): WireCurrentTerm => ({ id, sign });
+export const term = (id: ComponentId, sign: 1 | -1 = 1): WireCurrentTerm => ({ id, sign });
 
 /**
  * Parallelschaltung mit n Zweigen (n = 1 ergibt den einfachen Stromkreis für das Ohmsche Gesetz).

@@ -68,3 +68,50 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('Stufe 3a: Abb. 4 Spannungen, Abb. 5 Ströme', async ({ page }) => {
+  await page.goto('./#/supercap');
+  await page.getByRole('radio', { name: /^Abb\. 4/ }).click();
+  await expect(meters(page)).toContainText(/1,901\sV/);
+  await page.getByRole('radio', { name: /^B–E/ }).click();
+  await expect(meters(page)).toContainText(/2,32\d\sV/);
+  await page.getByRole('radio', { name: /^Abb\. 5/ }).click();
+  await expect(meters(page)).toContainText(/31,86\smA/);
+});
+
+test('Bonus: Oszilloskop zeigt u_C nach 2 ms', async ({ page }) => {
+  await page.goto('./#/supercap');
+  await page.getByRole('radio', { name: /^Abb\. 8/ }).click();
+  await expect(page.getByRole('img', { name: /^Oszilloskop/ })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Cursor' })).toContainText(/5,1[34]\d\sV/);
+});
+
+test('Reflow: Abb. 4 und Abb. 8 bei 320 px ohne seitliches Scrollen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/supercap');
+  await page.evaluate('document.fonts.ready');
+  for (const fig of [/^Abb\. 4/, /^Abb\. 8/]) {
+    await page.getByRole('radio', { name: fig }).click();
+    const overflow = await page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const fig of ['Abb. 4', 'Abb. 5', 'Abb. 8'] as const) {
+    test(`keine WCAG-Verstöße: ${fig} (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('./#/supercap');
+      await page.getByRole('radio', { name: new RegExp(`^${fig.replace('.', '\\.')}`) }).click();
+      await page.getByRole('radio', { name: 'Realistisch' }).click();
+      if (fig === 'Abb. 8') await page.getByText('Werte als Tabelle').click();
+      else await page.getByRole('button', { name: /^Messwerte? .*übernehmen/ }).click();
+      const r = await new AxeBuilder({ page } as unknown as ConstructorParameters<typeof AxeBuilder>[0])
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+      ).toEqual([]);
+    });
+  }
+}

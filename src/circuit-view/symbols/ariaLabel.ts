@@ -33,6 +33,7 @@ export function componentAriaLabel(c: Component): string {
       }
       return `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
     case 'vsource':
+      if (c.ac) return `Funktionsgenerator ${c.id}, ${spoken(c.U, 'V')}`;
       return `Spannungsquelle ${c.id}, ${spoken(c.U, 'V')}`;
     case 'isource':
       return `Stromquelle ${c.id}, ${spoken(c.I, 'A')}`;

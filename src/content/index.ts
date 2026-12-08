@@ -28,7 +28,7 @@ export { LED_COLOR_ADJ, nextE12 } from './modules/led';
 export { C_VALUES, CHARGE_TABLE } from './modules/capacitor';
 export { L_VALUES, RE_VALUES, RISE_TABLE } from './modules/inductor';
 export { ohm, series, parallel, mixed, meter, breadboard, led, capacitor, inductor, supercap };
-export { KOFFER_R, SUPERCAP_REFERENCE } from './modules/supercap';
+export { KOFFER_R, SUPERCAP_REFERENCE, discoverAc as supercapDiscoverAc } from './modules/supercap';
 
 /** Inhalte je Modul-ID (wie in src/app/modules.ts) */
 export const CONTENT: Readonly<Record<string, ModuleContent>> = {
