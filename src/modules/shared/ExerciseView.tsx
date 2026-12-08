@@ -51,6 +51,9 @@ const QUANTITY_OF: Record<BaseUnit, Quantity> = {
   F: 'capacitance',
   H: 'inductance',
   s: 'time',
+  // Energie gelb wie die Leistung, Ladung wie die Kapazität (Q = C · U)
+  J: 'power',
+  C: 'capacitance',
 };
 
 /** größter Seed in der URL (kurz genug zum Vorlesen: „Aufgabe 4711“) */

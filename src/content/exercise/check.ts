@@ -52,7 +52,7 @@ const QUANTITY: Readonly<Record<string, string>> = {
   Hz: 'eine Frequenz',
 };
 
-const OTHER_UNITS = ['V', 'A', 'Ω', 'W', 'F', 'H', 's', 'Hz'] as const;
+const OTHER_UNITS = ['V', 'A', 'Ω', 'W', 'F', 'H', 's', 'Hz', 'J', 'C'] as const;
 
 const BARE_NUMBER = /^[+-]?(\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/;
 

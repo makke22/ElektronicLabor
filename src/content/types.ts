@@ -41,7 +41,7 @@ export interface DiscoverTask {
 }
 
 /** SI-Grundeinheit einer Lücke */
-export type BaseUnit = 'A' | 'V' | 'Ω' | 'W' | 'F' | 'H' | 's';
+export type BaseUnit = 'A' | 'V' | 'Ω' | 'W' | 'F' | 'H' | 's' | 'J' | 'C';
 
 export interface Gap {
   id: string;

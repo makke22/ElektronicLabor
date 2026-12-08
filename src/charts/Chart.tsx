@@ -30,6 +30,8 @@ export interface ChartAxis {
   color?: ChartColor | undefined;
   /** Fester Bereich in SI-Einheiten; ohne Angabe automatisch */
   range?: readonly [number, number] | undefined;
+  /** Feste Teilung in SI-Einheiten (z. B. 0,1 V wie im Arbeitsblatt); ohne Angabe automatisch */
+  step?: number | undefined;
 }
 
 export interface ChartSeries {
@@ -418,6 +420,7 @@ export function Chart(props: ChartProps) {
           stroke: () => colorOf(L().props.x.color),
           label: () => axisTitle(L().props.x.symbol, L().props.x.unit, L().xPrefix),
           values: (_u, splits) => formatTicks(splits, L().xPrefix.factor),
+          ...(live.props.x.step ? { incrs: [live.props.x.step], space: 20 } : {}),
           size: Math.round(theme.fontSize * 2.6),
         },
         {
@@ -426,6 +429,7 @@ export function Chart(props: ChartProps) {
           stroke: () => colorOf(L().props.y.color),
           label: () => axisTitle(L().props.y.symbol, L().props.y.unit, L().yPrefix),
           values: (_u, splits) => formatTicks(splits, L().yPrefix.factor),
+          ...(live.props.y.step ? { incrs: [live.props.y.step], space: 14 } : {}),
           size: (_u, values) => {
             const longest = (values ?? []).reduce((m, s) => Math.max(m, String(s).length), 3);
             return Math.ceil(longest * theme.fontSize * 0.62) + 14;

@@ -23,32 +23,35 @@ export const LED_UF: Readonly<Record<LedColor, number>> = { red: 1.8, green: 2.1
 /** kleiner Leitwert parallel (Sperrrichtung, numerische Stabilität) in S */
 export const LED_GMIN = 1e-12;
 
-/** Sättigungsstrom I_S so, dass I(U_F) = 20 mA */
-export function ledSaturationCurrent(color: LedColor): number {
-  return LED_I_RATED / Math.expm1(LED_UF[color] / LED_NVT);
+/**
+ * Sättigungsstrom I_S so, dass I(U_F) = 20 mA. `uf` ersetzt die Durchlassspannung der Farbe,
+ * z. B. 2,3 V für die blaue LED im Superkondensator-Versuch (U_D = U_F + n·U_T·ln(I / 20 mA)).
+ */
+export function ledSaturationCurrent(color: LedColor, uf: number = LED_UF[color]): number {
+  return LED_I_RATED / Math.expm1(uf / LED_NVT);
 }
 
 /** Strom durch die LED (Anode → Katode) bei der Spannung u (inklusive GMIN) */
-export function ledCurrent(color: LedColor, u: number): number {
-  return ledSaturationCurrent(color) * Math.expm1(u / LED_NVT) + LED_GMIN * u;
+export function ledCurrent(color: LedColor, u: number, uf?: number): number {
+  return ledSaturationCurrent(color, uf) * Math.expm1(u / LED_NVT) + LED_GMIN * u;
 }
 
 /** differentieller Leitwert dI/dU bei u */
-export function ledConductance(color: LedColor, u: number): number {
-  return (ledSaturationCurrent(color) / LED_NVT) * Math.exp(u / LED_NVT) + LED_GMIN;
+export function ledConductance(color: LedColor, u: number, uf?: number): number {
+  return (ledSaturationCurrent(color, uf) / LED_NVT) * Math.exp(u / LED_NVT) + LED_GMIN;
 }
 
 /** Spannung an der LED bei Strom I > 0 (Umkehrung, ohne GMIN) */
-export function ledVoltage(color: LedColor, I: number): number {
-  return LED_NVT * Math.log1p(I / ledSaturationCurrent(color));
+export function ledVoltage(color: LedColor, I: number, uf?: number): number {
+  return LED_NVT * Math.log1p(I / ledSaturationCurrent(color, uf));
 }
 
 /**
  * Spannungsbegrenzung je Newton-Schritt (wie pnjlim in SPICE): Oberhalb der kritischen Spannung
  * darf die Diodenspannung nur logarithmisch wachsen – sonst läuft e^(U/nU_T) über.
  */
-export function limitLedStep(color: LedColor, uNew: number, uOld: number): number {
-  const Is = ledSaturationCurrent(color);
+export function limitLedStep(color: LedColor, uNew: number, uOld: number, uf?: number): number {
+  const Is = ledSaturationCurrent(color, uf);
   const vcrit = LED_NVT * Math.log(LED_NVT / (Math.SQRT2 * Is));
   if (uNew > vcrit && Math.abs(uNew - uOld) > 2 * LED_NVT) {
     if (uOld > 0) {

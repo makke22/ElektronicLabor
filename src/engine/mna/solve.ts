@@ -119,6 +119,12 @@ function terminals(comp: Component): [NodeId | null, NodeId | null] {
 }
 
 /** Übersetzt ein Bauteil in ein Element (oder null = offen / nicht gestempelt). */
+/** Innenwiderstand des Amperemeters: eigener Wert (0 = ideal, intern R_ON) oder nach Bereich */
+function ammeterShunt(comp: Extract<Component, { kind: 'meter' }>): number {
+  if (comp.shunt !== undefined) return Math.max(comp.shunt, R_ON);
+  return ammeterSpec(comp.mode as 'A_DC_mA' | 'A_DC_10A', comp.range).shunt;
+}
+
 function toElement(comp: Component, a: number, b: number, state: CoreState): Element | null {
   switch (comp.kind) {
     case 'resistor': {
@@ -157,8 +163,8 @@ function toElement(comp: Component, a: number, b: number, state: CoreState): Ele
       if (comp.burnt || state.burnt.has(comp.id) || !(comp.color in LED_UF)) return null;
       // Linearisierung am Arbeitspunkt u0: I ≈ g·(u − u0) + I(u0) = g·(u − U) mit U = u0 − I(u0)/g
       const u0 = state.ledU.get(comp.id) ?? 0;
-      const g = ledConductance(comp.color, u0);
-      return { t: 'N', a, b, g, U: u0 - ledCurrent(comp.color, u0) / g };
+      const g = ledConductance(comp.color, u0, comp.uf);
+      return { t: 'N', a, b, g, U: u0 - ledCurrent(comp.color, u0, comp.uf) / g };
     }
     case 'meter': {
       switch (comp.mode) {
@@ -168,7 +174,7 @@ function toElement(comp: Component, a: number, b: number, state: CoreState): Ele
         case 'A_DC_10A':
           return state.blown.has(meterFuseId(comp.id))
             ? null
-            : { t: 'G', a, b, g: 1 / ammeterSpec(comp.mode, comp.range).shunt, ron: false };
+            : { t: 'G', a, b, g: 1 / ammeterShunt(comp), ron: false };
         case 'OHM': {
           const range = resolveRange('OHM', comp.range);
           const It = ohmTestCurrent(range);
@@ -406,7 +412,8 @@ export function solveCore(
         const uOld = state.ledU.get(comp.id) ?? 0;
         const raw = p.phi[p.ta[i]!]! - p.phi[p.tb[i]!]!;
         // LED zwischen zwei Inseln (offener Kreis): kein Arbeitspunkt, bleibt bei 0
-        const uNew = p.island[p.ta[i]!] === p.island[p.tb[i]!] ? limitLedStep(comp.color, raw, uOld) : 0;
+        const uNew =
+          p.island[p.ta[i]!] === p.island[p.tb[i]!] ? limitLedStep(comp.color, raw, uOld, comp.uf) : 0;
         maxStep = Math.max(maxStep, Math.abs(uNew - uOld));
         state.ledU.set(comp.id, uNew);
       }
@@ -415,7 +422,7 @@ export function solveCore(
         for (const i of leds) {
           const comp = comps[i]!;
           if (comp.kind === 'led' && p.ta[i]! >= 0) {
-            p.iab[i] = ledCurrent(comp.color, state.ledU.get(comp.id) ?? 0);
+            p.iab[i] = ledCurrent(comp.color, state.ledU.get(comp.id) ?? 0, comp.uf);
           }
         }
         return p;
@@ -456,7 +463,8 @@ export function solveCore(
         }
       } else if (comp.kind === 'meter') {
         if (comp.mode === 'A_DC_mA' || comp.mode === 'A_DC_10A') {
-          if (exceeds(I, ammeterSpec(comp.mode, comp.range).fuse)) {
+          const fuse = comp.fuse === null ? Infinity : (comp.fuse ?? ammeterSpec(comp.mode, comp.range).fuse);
+          if (exceeds(I, fuse)) {
             state.blown.add(meterFuseId(comp.id));
             events.push({ type: 'fuse-blown', fuseId: meterFuseId(comp.id), current: I });
             events.push({ type: 'ammeter-parallel', meterId: comp.id, current: I });

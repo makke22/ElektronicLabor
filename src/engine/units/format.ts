@@ -13,6 +13,8 @@ const UNIT_NAMES: Readonly<Record<string, string>> = {
   W: 'Watt',
   F: 'Farad',
   H: 'Henry',
+  J: 'Joule',
+  C: 'Coulomb',
   s: 'Sekunde',
   Hz: 'Hertz',
 };

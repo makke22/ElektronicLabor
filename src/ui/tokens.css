@@ -53,6 +53,11 @@
   --color-accent-strong: #0066cc;
   --color-accent-strong-hover: #005ab4;
   --color-accent-tint: #e5f0ff;
+  /* Stufenfarben des Arbeitsblatts (nur als Streifen, Text trägt die Information) */
+  --color-level-1: #2a9d55;
+  --color-level-2: #e08a00;
+  --color-level-3: #d62828;
+  --color-level-bonus: #6a3fb5;
 
   /* Systemfarben */
   --color-red: #ff3b30;
@@ -125,6 +130,10 @@
     --color-accent-strong: #0064d2;
     --color-accent-strong-hover: #0058b9;
     --color-accent-tint: #0b2a4a;
+    --color-level-1: #34b866;
+    --color-level-2: #f29a12;
+    --color-level-3: #ef4a4a;
+    --color-level-bonus: #9a72e6;
 
     --color-red: #ff453a;
     --color-red-fg: #ff6961;
@@ -192,6 +201,10 @@
   --color-accent-strong: #0064d2;
   --color-accent-strong-hover: #0058b9;
   --color-accent-tint: #0b2a4a;
+  --color-level-1: #34b866;
+  --color-level-2: #f29a12;
+  --color-level-3: #ef4a4a;
+  --color-level-bonus: #9a72e6;
 
   --color-red: #ff453a;
   --color-red-fg: #ff6961;
