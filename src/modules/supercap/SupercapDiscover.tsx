@@ -778,6 +778,7 @@ export function SupercapDiscover() {
             </Button>
           </div>
           <Chart
+            key={`u-${setup}-${xWindow}-${AXIS_U.step ?? 'auto'}`}
             caption={setup === 'series' ? 'Spannungen über der Zeit' : 'Spannung am Supercap über der Zeit'}
             label={`Spannung über der Zeit, ${info.fig}`}
             x={AXIS_X}
@@ -793,6 +794,7 @@ export function SupercapDiscover() {
             }}
           />
           <Chart
+            key={`i-${setup}-${xWindow}-${AXIS_I.step ?? 'auto'}`}
             caption="Strom über der Zeit"
             label={`Strom über der Zeit, ${info.fig}`}
             x={AXIS_X}
@@ -827,6 +829,7 @@ export function SupercapDiscover() {
             options={SETUP_OPTIONS}
             value={setup}
             wrap
+            className={styles.setupControl}
             onChange={(s) => {
               setSetup(s);
               setR(SETUPS[s].R);

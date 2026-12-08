@@ -171,3 +171,8 @@ div.damaged {
     box-shadow: none;
   }
 }
+
+/* fünf Aufbauten: „Abb. 1“ braucht mehr Platz als die Standardbreite, sonst zwei Zeilen */
+.controls .setupControl {
+  grid-template-columns: repeat(auto-fit, minmax(calc(76px * var(--font-scale)), 1fr));
+}
