@@ -131,6 +131,27 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     const C = givenValue(ex, 'C_1') + givenValue(ex, 'C_2');
     return [C, C * givenValue(ex, 'R')];
   },
+  'supercap-laden': (ex) => [
+    givenValue(ex, 'R_\\text{V}') * givenValue(ex, 'C'),
+    givenValue(ex, 'U') / givenValue(ex, 'R_\\text{V}'),
+  ],
+  'supercap-uc': (ex) => {
+    const tau = givenValue(ex, 'R_\\text{V}') * givenValue(ex, 'C');
+    const u = givenValue(ex, 'U') * (1 - Math.exp(-givenValue(ex, 't') / tau));
+    return [u, (givenValue(ex, 'U') - u) / givenValue(ex, 'R_\\text{V}')];
+  },
+  'supercap-tau-messung': (ex) => {
+    const tau = -givenValue(ex, 't') / Math.log(givenValue(ex, 'U_\\text{C}') / givenValue(ex, 'U_0'));
+    return [tau, tau / givenValue(ex, 'R_\\text{E}')];
+  },
+  'supercap-energie': (ex) => [
+    0.5 * givenValue(ex, 'C') * givenValue(ex, 'U') ** 2,
+    givenValue(ex, 'C') * givenValue(ex, 'U'),
+  ],
+  'supercap-ueberbrueckung': (ex) => [
+    (givenValue(ex, 'C') * givenValue(ex, '\\Delta U')) / givenValue(ex, 'I'),
+    2.5 / givenValue(ex, 'R_\\text{ESR}'),
+  ],
   'inductor-tau': (ex) => {
     const t = givenValue(ex, 'L') / givenValue(ex, 'R');
     return [t, 5 * t];
@@ -204,6 +225,11 @@ const NO_CIRCUIT = new Set([
   'inductor-spannung',
   'inductor-induktion',
   'inductor-spitze',
+  'supercap-laden',
+  'supercap-uc',
+  'supercap-tau-messung',
+  'supercap-energie',
+  'supercap-ueberbrueckung',
 ]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
@@ -279,7 +305,8 @@ describe.each(templates.map((t) => [t.id, t] as const))('Vorlage %s', (id, tpl) 
         expect(Number.isFinite(g.expected), where).toBe(true);
         expect(g.expected, `${where}: ${g.id}`).toBeGreaterThan(0);
         expect(g.tolerance).toBe(0.02);
-        if (g.unit === 'A') expect(g.expected, where).toBeLessThanOrEqual(I_MAX);
+        // Ausnahme: Kurzschlussstrom des Superkondensators (Rechnung, keine Schülerschaltung)
+        if (g.unit === 'A' && g.id !== 'Ik') expect(g.expected, where).toBeLessThanOrEqual(I_MAX);
         if (g.unit === 'Ω') {
           expect(g.expected, where).toBeGreaterThanOrEqual(1);
           expect(g.expected, where).toBeLessThanOrEqual(100e3);

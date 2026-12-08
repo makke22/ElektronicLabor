@@ -50,9 +50,23 @@ const QUANTITY: Readonly<Record<string, string>> = {
   H: 'eine Induktivität',
   s: 'eine Zeit',
   Hz: 'eine Frequenz',
+  J: 'eine Energie',
+  C: 'eine Ladung',
 };
 
-const OTHER_UNITS = ['V', 'A', 'Ω', 'W', 'F', 'H', 's', 'Hz'] as const;
+/** gleichwertige Einheiten: 1 C = 1 As, 1 Ah = 3600 As, 1 J = 1 Ws, 1 Wh = 3600 Ws */
+const ALIASES: Readonly<Partial<Record<BaseUnit, readonly (readonly [string, number])[]>>> = {
+  C: [
+    ['As', 1],
+    ['Ah', 3600],
+  ],
+  J: [
+    ['Ws', 1],
+    ['Wh', 3600],
+  ],
+};
+
+const OTHER_UNITS = ['V', 'A', 'Ω', 'W', 'F', 'H', 's', 'Hz', 'J', 'C'] as const;
 
 const BARE_NUMBER = /^[+-]?(\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/;
 
@@ -109,6 +123,11 @@ export function checkAnswer(gap: Gap, input: string): CheckResult {
     value = n === null ? null : n * displayFactor(gap.unit, gap.displayUnit);
   } else {
     value = parseQuantity(text, gap.unit);
+    for (const [alias, factor] of ALIASES[gap.unit] ?? []) {
+      if (value !== null) break;
+      const v = parseQuantity(text, alias);
+      value = v === null ? null : v * factor;
+    }
   }
 
   if (value === null) {
@@ -118,7 +137,8 @@ export function checkAnswer(gap: Gap, input: string): CheckResult {
         status: 'wrong-unit',
         message:
           `Du hast ${QUANTITY[other] ?? 'eine andere Größe'} in ${other} angegeben. ` +
-          `Gesucht ist ${QUANTITY[gap.unit]} in ${gap.unit}. Schau nach, welches Formelzeichen in der Lücke steht.`,
+          `Gesucht ist ${QUANTITY[gap.unit] ?? 'eine andere Größe'} in ${gap.unit}. Schau nach, welches Formelzeichen in der Lücke steht.` +
+          (gap.unit === 'C' ? ' Achtung: C ist hier die Einheit Coulomb, nicht die Kapazität.' : ''),
       };
     }
     return {

@@ -77,6 +77,8 @@ export interface Led {
   a: NodeId;
   b: NodeId;
   color: 'red' | 'green' | 'blue';
+  /** Durchlassspannung bei 20 mA in V; ersetzt den Wert der Farbe (engine/led/spec) */
+  uf?: number;
   burnt?: boolean;
 }
 
@@ -91,6 +93,8 @@ export interface Capacitor {
   b: NodeId;
   C: number;
   u0?: number;
+  /** gepolt (Elko, Superkondensator): nur für die Darstellung („+“ am Pluspol `a`) */
+  polarized?: boolean;
 }
 
 /**
@@ -121,6 +125,10 @@ export interface Meter {
   com: NodeId | null;
   mode: MeterMode;
   range: number;
+  /** Strommessung: eigener Innenwiderstand in Ω statt des Werts nach Bereich (0 = ideales Amperemeter) */
+  shunt?: number;
+  /** Strommessung: Nennstrom der internen Sicherung in A statt nach Bereich; `null` = ohne Sicherung */
+  fuse?: number | null;
 }
 
 export type Component =

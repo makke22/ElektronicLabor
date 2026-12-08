@@ -112,6 +112,8 @@ const TEX_UNIT: Readonly<Record<string, string>> = { Ω: '\\Omega', µ: '\\mu ' 
  * Größe als KaTeX, deutsch formatiert: tex(4700, 'Ω') === '4{,}7\\,\\mathrm{k\\Omega}'
  */
 export function tex(value: number, unit: string, digits = 3): string {
+  // ohne Einheit kein Präfix: 0,145 bleibt 0,145 (nicht „145 m“, das wäre Meter)
+  if (unit === '') return String(Number(value.toPrecision(digits))).replace('.', '{,}');
   const s = formatQuantity(value, unit, { digits });
   const [num = '', u = ''] = s.split(' ');
   const n = num.replace(',', '{,}');

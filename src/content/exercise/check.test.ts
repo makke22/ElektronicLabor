@@ -162,3 +162,25 @@ describe('displayFactor', () => {
     expect(() => displayFactor('A', 'xA')).toThrow();
   });
 });
+
+describe('checkAnswer – Energie und Ladung (Superkondensator)', () => {
+  const gapE: Gap = { id: 'E', label: 'E', unit: 'J', expected: 312.5, tolerance: 0.02 };
+  const gapQ: Gap = { id: 'Q', label: 'Q', unit: 'C', expected: 250, tolerance: 0.02 };
+  it('Watt statt Joule: Hinweis nennt die gesuchte Größe', () => {
+    const r = checkAnswer(gapE, '312,5 W');
+    expect(r.status).toBe('wrong-unit');
+    expect(r.message).toContain('Gesucht ist eine Energie in J.');
+  });
+  it('Farad statt Coulomb: Hinweis auf die Einheit Coulomb', () => {
+    const r = checkAnswer(gapQ, '250 F');
+    expect(r.status).toBe('wrong-unit');
+    expect(r.message).toContain('Gesucht ist eine Ladung in C.');
+    expect(r.message).toContain('nicht die Kapazität');
+  });
+  it('gleichwertige Einheiten: As, mAh, Ws, Wh', () => {
+    expect(status(gapQ, '250 As')).toBe('correct');
+    expect(status(gapQ, '69,44 mAh')).toBe('correct');
+    expect(status(gapE, '312,5 Ws')).toBe('correct');
+    expect(status(gapE, '0,0868 Wh')).toBe('correct');
+  });
+});

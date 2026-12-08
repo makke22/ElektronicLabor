@@ -1,5 +1,6 @@
 /** Öffentlicher Einstieg der Schaltungsdarstellung */
 export { SchematicView } from './SchematicView';
+export type { SupercapSceneParams, SupercapSetup } from './scene';
 export type { SchematicAnnotate, SchematicViewProps } from './SchematicView';
 export {
   GRID,
@@ -9,6 +10,7 @@ export {
   ledScene,
   mixedScene,
   rcScene,
+  supercapScene,
   rlScene,
   ohmScene,
   parallelScene,

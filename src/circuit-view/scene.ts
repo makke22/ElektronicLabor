@@ -7,7 +7,10 @@
  * (90 → erster Anschluss oben).
  */
 import {
+  AMMETER_SHUNT_REAL,
   networkComponents,
+  SUPERCAP,
+  SUPERCAP_R_LEAK,
   type Circuit,
   type Component,
   type ComponentId,
@@ -1101,5 +1104,266 @@ export function meterBenchScene({ U, R1, R2, sourceOn, bridge, meter }: MeterBen
     circuit: { id: 'meter-bench', components: [src, sw, r1, w1, r2, m1] },
     schematic: L.build(),
     probePoints: PROBE_POINTS,
+  };
+}
+
+/* ───────────── Versuch „Der Superkondensator“ (Abb. 1, 2, 3, 6, 7) ───────────── */
+
+export type SupercapSetup = 'charge' | 'discharge' | 'led' | 'parallel' | 'series';
+
+export interface SupercapSceneParams {
+  setup: SupercapSetup;
+  /** Spannung des Netzgeräts in V (Laden, parallel, Reihe) */
+  U: number;
+  /** Vorwiderstand R_V bzw. Entladewiderstand R_E in Ω; 0 = ohne (Drahtbrücke) */
+  R: number;
+  /** Kapazität je Superkondensator in F (Toleranz im realistischen Modus) */
+  C: readonly number[];
+  /** Spannung je Superkondensator zu Beginn in V (Plus gegen Minus) */
+  u0: readonly number[];
+  /** Netzgerät eingeschaltet bzw. Kippschalter S geschlossen */
+  on: boolean;
+  /** realistisch: ESR und Leckwiderstand im Superkondensator, Amperemeter 0,83 Ω */
+  realistic: boolean;
+  /** Superkondensator C₁ falsch herum (Minus am Pluspol) */
+  reversed?: boolean | undefined;
+  /** Durchlassspannung der blauen LED bei 20 mA in V */
+  uf?: number | undefined;
+  /** LED durchgebrannt */
+  burnt?: boolean | undefined;
+}
+
+/** Innenwiderstand des Superkondensators (35 mΩ) und Leckwiderstand (2,5 V / 0,3 mA) */
+/** „ohne Widerstand“ (Drahtbrücke): kleiner Restwiderstand statt 0 Ω, sonst rechnet der Solver NaN */
+const SC_WIRE_R = 1e-3;
+
+/**
+ * Versuchsaufbauten des Arbeitsblatts „Der Superkondensator“ mit den Namen des Arbeitsblatts:
+ * - charge (Abb. 1): Netzgerät → R_V → Amperemeter → C (Voltmeter parallel)
+ * - discharge (Abb. 2): geladener C → S → R_E → Amperemeter → zurück
+ * - led (Abb. 3): geladener C → S → R_V → blaue LED
+ * - parallel (Abb. 6), series (Abb. 7, Messpunkte 1, 2, 3): Netzgerät → R_V → zwei Superkondensatoren
+ * Der Schalter des Netzgeräts ist nicht gezeichnet (`PSU`). Im realistischen Modus liegen ESR (`ESR1`)
+ * und Leckwiderstand (`LEAK1`) nur in der Netzliste. Knoten des Pluspols von C₁: „c“.
+ */
+export function supercapScene(p: SupercapSceneParams): Scene {
+  const { setup, U, R, C, u0, on, realistic, reversed = false, uf = 2.3, burnt = false } = p;
+  const two = setup === 'parallel' || setup === 'series';
+  const comps: Component[] = [];
+  const L = new LayoutBuilder();
+  const bottom = TOP + (setup === 'series' ? 24 : 20) * GRID;
+  const yMid = (TOP + bottom) / 2;
+  const fromSource = setup === 'charge' || two;
+
+  /** Superkondensator k zwischen plus und minus; realistisch mit ESR in Reihe und Leckwiderstand */
+  const supercap = (k: number, plus: string, minus: string): Component => {
+    const id = `C${k + 1}`;
+    const inner = realistic ? `${plus}~${id}` : plus;
+    const flip = k === 0 && reversed;
+    const [a, b] = flip ? [minus, inner] : [inner, minus];
+    const v = flip ? -(u0[k] ?? 0) : (u0[k] ?? 0);
+    const cap: Component = {
+      kind: 'capacitor',
+      id,
+      a,
+      b,
+      C: C[k] ?? 100,
+      polarized: true,
+      ...(v !== 0 ? { u0: v } : {}),
+    };
+    comps.push(cap);
+    if (realistic) {
+      comps.push({ kind: 'resistor', id: `ESR${k + 1}`, a: plus, b: inner, R: SUPERCAP.esr });
+      comps.push({ kind: 'resistor', id: `LEAK${k + 1}`, a: inner, b: minus, R: SUPERCAP_R_LEAK });
+    }
+    return cap;
+  };
+  const ammeter = (plus: string, com: string): Component => {
+    const m: Component = {
+      kind: 'meter',
+      id: 'A1',
+      plus,
+      com,
+      mode: 'A_DC_mA',
+      range: 0.2,
+      shunt: realistic ? AMMETER_SHUNT_REAL : 0,
+      fuse: null,
+    };
+    comps.push(m);
+    return m;
+  };
+  const voltmeter = (id: string, plus: string, com: string): Component => {
+    const m: Component = { kind: 'meter', id, plus, com, mode: 'V_DC', range: 20 };
+    comps.push(m);
+    return m;
+  };
+  const resistor = (id: string, a: string, b: string): Component => {
+    const r: Component = { kind: 'resistor', id, a, b, R: Math.max(R, SC_WIRE_R) };
+    comps.push(r);
+    return r;
+  };
+  /** Superkondensator senkrecht; „+“ oben (falsch herum: unten) */
+  const placeCap = (c: Component, at: Point, symbol: string): [string, string] => {
+    const flip = c.id === 'C1' && reversed;
+    const [pa, pb] = L.place(c, { at, rotation: flip ? 270 : 90, labelSide: 'right', voltageSymbol: symbol });
+    return flip ? [pb, pa] : [pa, pb];
+  };
+  const placeVoltmeter = (m: Component, x: number, yTop: number, yBot: number, from: string, to: string) => {
+    const [va, vb] = L.place(m, {
+      at: { x, y: (yTop + yBot) / 2 },
+      rotation: 90,
+      label: '',
+      labelSide: 'right',
+    });
+    L.wire({ from, to: va, via: [{ x, y: yTop }] });
+    L.wire({ from: vb, to, via: [{ x, y: yBot }] });
+  };
+
+  if (fromSource) {
+    // Netzgerät links, R_V oben, Amperemeter, Superkondensator(en) rechts
+    const src: Component = { kind: 'vsource', id: 'U1', pos: 's', neg: '0', U };
+    const psu: Component = { kind: 'switch', id: 'PSU', a: 's', b: '1', closed: on };
+    comps.push(src, psu);
+    const rv = resistor('RV', '1', setup === 'charge' ? '2' : 'c');
+    const am = setup === 'charge' ? ammeter('2', 'c') : null;
+    const xR = SRC_X + 14 * GRID;
+    const xA = SRC_X + 28 * GRID;
+    const xC = SRC_X + 40 * GRID;
+    const [sp, sn] = L.place(src, {
+      at: { x: SRC_X, y: yMid },
+      rotation: 90,
+      label: 'Netzgerät',
+      labelSide: 'right',
+      voltageSymbol: 'U',
+    });
+    const [ra, rb] = L.place(rv, {
+      at: { x: xR, y: TOP },
+      rotation: 0,
+      label: 'R_V',
+      labelSide: 'above',
+      voltageSymbol: 'U_R',
+    });
+    const g0 = L.point('0', { x: xC, y: bottom });
+    const I = [term('RV')];
+    L.wire({ from: sp, to: ra, via: [{ x: SRC_X, y: TOP }], carries: I });
+    let capTop: string;
+    if (am) {
+      const [aa, ab] = L.place(am, { at: { x: xA, y: TOP }, rotation: 0, label: '', labelSide: 'above' });
+      L.wire({ from: rb, to: aa, carries: I, currentSymbol: 'I' });
+      capTop = L.point('c', { x: xC, y: TOP });
+      L.wire({ from: ab, to: capTop, carries: I });
+    } else {
+      capTop = L.point('c', { x: xC, y: TOP });
+      L.wire({ from: rb, to: capTop, carries: I, currentSymbol: 'I' });
+    }
+    L.wire({ from: g0, to: sn, via: [{ x: SRC_X, y: bottom }], carries: I });
+
+    if (setup === 'series') {
+      const c1 = supercap(0, 'c', 'm');
+      const c2 = supercap(1, 'm', '0');
+      const y1 = TOP + 6 * GRID;
+      const y2 = TOP + 18 * GRID;
+      const [c1a, c1b] = placeCap(c1, { x: xC, y: y1 }, 'U_C1');
+      const [c2a, c2b] = placeCap(c2, { x: xC, y: y2 }, 'U_C2');
+      const mid = L.point('m', { x: xC, y: yMid });
+      L.wire({ from: capTop, to: c1a, carries: I });
+      L.wire({ from: c1b, to: mid, carries: I });
+      L.wire({ from: mid, to: c2a, carries: I });
+      L.wire({ from: c2b, to: g0, carries: I });
+      const xV = xC + 14 * GRID;
+      // V1 über beide (Messpunkte 1–3), V2 über C₂ (2–3) wie in Abb. 7
+      placeVoltmeter(voltmeter('V2', 'm', '0'), xV, yMid, bottom, mid, g0);
+      placeVoltmeter(voltmeter('V1', 'c', '0'), xV + 10 * GRID, TOP, bottom, capTop, g0);
+    } else {
+      const c1 = supercap(0, 'c', '0');
+      const [c1a, c1b] = placeCap(c1, { x: xC, y: yMid }, 'U_C');
+      L.wire({ from: capTop, to: c1a, carries: [term('C1')] });
+      L.wire({ from: c1b, to: g0, carries: [term('C1')] });
+      let xV = xC + 14 * GRID;
+      if (setup === 'parallel') {
+        const c2 = supercap(1, 'c', '0');
+        const [c2a, c2b] = placeCap(c2, { x: xV, y: yMid }, 'U_C2');
+        L.wire({ from: capTop, to: c2a, via: [{ x: xV, y: TOP }], carries: [term('C2')] });
+        L.wire({ from: c2b, to: g0, via: [{ x: xV, y: bottom }], carries: [term('C2')] });
+        xV += 14 * GRID;
+      }
+      placeVoltmeter(voltmeter('V1', 'c', '0'), xV, TOP, bottom, capTop, g0);
+    }
+  } else {
+    // geladener Superkondensator links als Quelle, Voltmeter daneben, S und Widerstand oben
+    const c1 = supercap(0, 'c', '0');
+    const sw: Component = { kind: 'switch', id: 'S1', a: 'c', b: '1', closed: on };
+    comps.push(sw);
+    const isLed = setup === 'led';
+    const r = resistor(isLed ? 'RV' : 'RE', '1', '2');
+    const xV = SRC_X + 10 * GRID;
+    const xS = SRC_X + 18 * GRID;
+    const xR = SRC_X + 30 * GRID;
+    const xA = SRC_X + 42 * GRID;
+    const xRight = SRC_X + (isLed ? 42 : 52) * GRID;
+    const [ca, cb] = placeCap(c1, { x: SRC_X, y: yMid }, 'U_C');
+    const cTop = L.point('c', { x: xV, y: TOP });
+    const g0 = L.point('0', { x: xV, y: bottom });
+    const [sa, sb] = L.place(sw, { at: { x: xS, y: TOP }, rotation: 0, label: 'S', labelSide: 'above' });
+    const [ra, rb] = L.place(r, {
+      at: { x: xR, y: TOP },
+      rotation: 0,
+      label: isLed ? 'R_V' : 'R_E',
+      labelSide: 'above',
+      voltageSymbol: 'U_R',
+    });
+    const I = [term('S1')];
+    L.wire({ from: ca, to: cTop, via: [{ x: SRC_X, y: TOP }], carries: I });
+    L.wire({ from: cTop, to: sa, carries: I, currentSymbol: 'I' });
+    L.wire({ from: sb, to: ra, carries: I });
+    placeVoltmeter(voltmeter('V1', 'c', '0'), xV, TOP, bottom, cTop, g0);
+    if (isLed) {
+      const led: Component = {
+        kind: 'led',
+        id: 'D1',
+        a: '2',
+        b: '0',
+        color: 'blue',
+        uf,
+        ...(burnt ? { burnt: true } : {}),
+      };
+      comps.push(led);
+      const [la, lb] = L.place(led, {
+        at: { x: xRight, y: yMid },
+        rotation: 90,
+        labelSide: 'left',
+        voltageSymbol: 'U_F',
+      });
+      L.wire({ from: rb, to: la, via: [{ x: xRight, y: TOP }], carries: I });
+      L.wire({ from: lb, to: g0, via: [{ x: xRight, y: bottom }], carries: I });
+    } else {
+      const am = ammeter('2', '0');
+      const [aa, ab] = L.place(am, { at: { x: xA, y: TOP }, rotation: 0, label: '', labelSide: 'above' });
+      L.wire({ from: rb, to: aa, carries: I });
+      L.wire({
+        from: ab,
+        to: g0,
+        via: [
+          { x: xRight, y: TOP },
+          { x: xRight, y: bottom },
+        ],
+        carries: I,
+      });
+    }
+    L.wire({ from: g0, to: cb, via: [{ x: SRC_X, y: bottom }], carries: I });
+  }
+
+  const TITLES: Readonly<Record<SupercapSetup, string>> = {
+    charge: 'Abb. 1: Superkondensator laden',
+    discharge: 'Abb. 2: Superkondensator entladen',
+    led: 'Abb. 3: LED-Langzeitversuch',
+    parallel: 'Abb. 6: zwei Superkondensatoren parallel',
+    series: 'Abb. 7: zwei Superkondensatoren in Reihe',
+  };
+  return {
+    id: `supercap-${setup}`,
+    title: TITLES[setup],
+    circuit: { id: `supercap-${setup}`, components: comps },
+    schematic: L.build(),
   };
 }

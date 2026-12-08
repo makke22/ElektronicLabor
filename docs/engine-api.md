@@ -106,6 +106,16 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 - Test: `network.test.ts` vergleicht `solveDC` mit der Formel und prüft, dass jeder Schritt den Strom I erhält (Toleranz 0,1 %).
 - Grenze: Die Namen sind nur für die drei Grundschaltungen eindeutig. Ab R₁₀ oder bei verschachtelten Gruppen (`R123` = R₁ + R₂₃ oder R₁₂ + R₃?) wären sie mehrdeutig. Für den Sandkasten (v1.2) Namen mit Trennzeichen oder fortlaufend (R_a, R_b) planen.
 
+## Superkondensator (Versuch aus dem Arbeitsblatt)
+
+- `Led.uf?`: Durchlassspannung bei 20 mA (Standard je Farbe aus `LED_UF`). Damit lässt sich die Streuung realer LEDs nachbilden (blaue LED im Versuch: 2,0 … 2,5 V, Standard 2,3 V).
+- `Meter.shunt?`: fester Shunt des Amperemeters in Ω, statt des Werts aus dem Messbereich. `0` heißt ideal (intern auf `R_ON` begrenzt), `AMMETER_SHUNT_REAL = 0,83 Ω` ist der mA-Bereich des Schul-Multimeters.
+- `Meter.fuse?`: Sicherung des Amperemeters in A; `null` = keine Sicherung (Messung bis 0,3 A im Versuch, Strombegrenzung macht das Netzgerät).
+- `Capacitor.polarized?`: nur Darstellung und Sprachausgabe („gepolt“, Pluszeichen am Symbol). Die Falschpolung prüft die Versuchslogik (`modules/supercap/experiment.ts`), nicht der Solver.
+- `devices/supercap.ts`: Datenblattwerte (`SUPERCAP`: 100 F, 2,5 V Nenn-, 2,7 V Stoßspannung, ESR 35 mΩ, Leckstrom 0,3 mA, 5,2 A Dauerstrom), `SUPERCAP_R_LEAK = 2,5 V / 0,3 mA`, `supercapShortCurrent(u, R) = u / (ESR + R)` (bei 2,5 V ≈ 71 A), `PSU_CURRENT_LIMIT = 0,3 A`.
+- Netzgerät in der Strombegrenzung (Laden ohne Vorwiderstand) rechnet die Versuchslogik als Konstantstrom `Q = I · t`, nicht der Solver.
+- Zeitschritt im Versuch 3 s bei τ ≥ 1100 s (über 360 Schritte je τ, Fehler weit unter 0,1 %), Horizont je Abschnitt 4 h.
+
 ## Normbezüge und Darstellung
 
 - Messgeräte: CEI EN 61010-1 und CEI EN 61010-2-033 (Handmultimeter, Messkategorien CAT); Gerätesicherungen: CEI EN 60127.

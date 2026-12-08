@@ -33,6 +33,10 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Schaltplan: Schaltzeichen Spule (CEI EN 60617); die Spannungspfeile nennen für Screenreader ihre Richtung („Pfeil nach oben“).
 - Engine: Reihen-Parallel-Netze (`Network`-Baum, `networkResistance`, `networkComponents`, `reduceOnce`/`reduceNetwork`, `mixedNetwork` mit drei Grundschaltungen).
 - Modul **Gemischte Schaltungen**: Entdecken mit drei Grundschaltungen (R₁ + (R₂ ∥ R₃), (R₁ + R₂) ∥ R₃, (R₁ ∥ R₂) + (R₃ ∥ R₄)), Spannung und Widerständen (E12). „Zusammenfassen“ ersetzt Schritt für Schritt die nächste Gruppe durch ihren Ersatzwiderstand (R₂₃, R₁₂, R₃₄, R_ges); die Gruppe ist im Schaltplan markiert, Formel und Ansage zeigen den neuen Wert und dass der Strom I gleich bleibt. Wertetabelle mit allen Teilspannungen und -strömen. Erklären (Reihe oder parallel erkennen, Schritt für Schritt vereinfachen, zurückrechnen, mehrere Gruppen); Üben mit fünf Vorlagen (zwei Ersatzwiderstände, Strom und Teilspannungen, Teilströme, zwei Gruppen) mit Schaltplan.
+- Modul **Superkondensator** (Versuch aus dem Arbeitsblatt, Gleichstrom-Teil): vorgebaute Versuche Abb. 1 (Laden, Stufe 1), Abb. 2 (Entladen, Stufe 2B), Abb. 3 (blaue LED, Stufe 2A), Abb. 6/7 (zwei Supercaps parallel/in Reihe, Stufe 3b) mit 100 F / 2,5 V. Rechenmodell Ideal/Realistisch (ESR, Leckstrom, Amperemeter 0,83 Ω, Kapazitätstoleranz), Netzgerät 0–30 V mit Strombegrenzung 0,3 A, Widerstände aus dem Koffer, Stoppuhr mit Zeitraffer ×1/×10/×60/×600 und „10 min überspringen“, Entladestation, automatische Messtabelle (als Tabelle für OneNote kopierbar) und Diagramme im Raster des Arbeitsblatts (als PNG speicherbar). Fehlerverhalten: Warnung über 2,5 V, beschädigt über 2,7 V, Kurzschluss (≈ 71 A), falsch herum angeschlossen, LED durchgebrannt. Erklären (6 Abschnitte); Üben mit fünf Vorlagen (Zeitkonstante und Ladestrom, Energie und Ladung, Spannung nach t, τ aus der Messung, Überbrückungszeit und Kurzschlussstrom). Glossar: Superkondensator, ESR, Leckstrom.
+- Engine: LED mit einstellbarer Durchlassspannung (`Led.uf`), Amperemeter mit festem Shunt und ohne Sicherung (`Meter.shunt`, `Meter.fuse: null`), gepolter Kondensator (`polarized`), Datenblatt des Superkondensators (`SUPERCAP`, `supercapShortCurrent`, `supercapLedCurrent`).
+- Übungen: Einheiten J und C, auch As/Ah und Ws/Wh werden gelesen.
+- Diagramme: feste Teilung (`ChartAxis.step`) wie im Arbeitsblatt; Bereich und Teilung können sich ändern, ohne dass das Diagramm neu aufgebaut wird.
 - Diagramme: Wertetabelle mit `tableEvery` (nur jede n-te Stützstelle), `markersInTable` und `inTable` je Reihe; Play/Pause-Icons.
 
 ### Behoben
@@ -43,6 +47,8 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Lerntexte: schmales geschütztes Leerzeichen (U+202F) vor Einheiten und Prozent in allen Modulen.
 - Schaltplan: erzwingt beim Einblenden kein Layout mehr.
 - Lückenfelder: Antippen der Einheit (z. B. „mA“) setzt den Cursor ins Feld.
+- Gesperrter Schalter (`Toggle`): Die Beschreibung bleibt lesbar (Kontrast).
+- Sprachausgabe von Formeln: `\ln` und `\Delta` werden vorgelesen; Zahlen ohne Einheit bekommen keinen Präfix mehr („0,145“ statt „145 m“).
 - Schaltplan: Der Name antippbarer Bauteile beginnt mit der sichtbaren Beschriftung (Sprachsteuerung), ein seitlich verschiebbarer Schaltplan ist per Tastatur erreichbar.
 - Üben: Schaltpläne mit vielen Widerständen brechen in zwei Reihen um.
 - Buttons: Hover über Transparenz senkte den Textkontrast unter 4,5:1 (in Safari/iPad aufgefallen). Jetzt Rahmen bzw. dunklere Fläche, eigener Token `--color-accent-strong-hover`.

@@ -138,7 +138,7 @@ function renderSymbol(c: Component, p: PartPlacement, solution?: Solution): Reac
     case 'meter':
       return <MeterSymbol {...common} letter={meterLetter(c.mode)} />;
     case 'capacitor':
-      return <CapacitorSymbol {...common} />;
+      return <CapacitorSymbol {...common} polarized={c.polarized} />;
     case 'inductor':
       return <InductorSymbol {...common} />;
     case 'led':

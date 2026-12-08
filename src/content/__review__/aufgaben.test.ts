@@ -199,6 +199,20 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const Rg = g(ex, 'R') + g(ex, 'R_\\text{E}');
       return { peak: (g(ex, 'U') / g(ex, 'R')) * Rg, tau: g(ex, 'L') / Rg };
     }
+    case 'supercap-laden':
+      return { tau: g(ex, 'R_\\text{V}') * g(ex, 'C'), I0: g(ex, 'U') / g(ex, 'R_\\text{V}') };
+    case 'supercap-uc': {
+      const u = g(ex, 'U') * (1 - Math.exp(-g(ex, 't') / (g(ex, 'R_\\text{V}') * g(ex, 'C'))));
+      return { uc: u, i: (g(ex, 'U') - u) / g(ex, 'R_\\text{V}') };
+    }
+    case 'supercap-tau-messung': {
+      const tau = -g(ex, 't') / Math.log(g(ex, 'U_\\text{C}') / g(ex, 'U_0'));
+      return { tau, C: tau / g(ex, 'R_\\text{E}') };
+    }
+    case 'supercap-energie':
+      return { E: 0.5 * g(ex, 'C') * g(ex, 'U') ** 2, Q: g(ex, 'C') * g(ex, 'U') };
+    case 'supercap-ueberbrueckung':
+      return { t: (g(ex, 'C') * g(ex, '\\Delta U')) / g(ex, 'I'), Ik: 2.5 / g(ex, 'R_\\text{ESR}') };
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
   }
@@ -215,8 +229,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 45 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(45);
+  it('alle 50 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(50);
   });
 
   for (const tpl of templates) {
@@ -284,6 +298,7 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
           tpl.moduleId === 'led' ||
           tpl.moduleId === 'capacitor' ||
           tpl.moduleId === 'inductor' ||
+          tpl.moduleId === 'supercap' ||
           NO_CIRCUIT_BB.has(tpl.id);
         expect(c !== undefined, ex.id).toBe(!noCircuit);
         if (!c) continue;

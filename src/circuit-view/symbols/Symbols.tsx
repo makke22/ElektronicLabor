@@ -106,11 +106,16 @@ export function FuseSymbol({ blown = false, ...props }: SymbolProps & { blown?: 
  * Kondensator: zwei gleich lange, parallele Beläge mit Abstand. Die Anschlussleitungen enden an den
  * Belägen; die Fläche dazwischen bleibt frei (kein Körper, der den Stromfluss verdeckt).
  */
-export function CapacitorSymbol(props: SymbolProps) {
+export function CapacitorSymbol({
+  polarized = false,
+  ...props
+}: SymbolProps & { polarized?: boolean | undefined }) {
   return (
     <SymbolGroup {...props}>
       <path d={`M${-H} 0H-5M5 0H${H}`} />
       <path className={styles.bold} d="M-5 -16V16M5 -16V16" />
+      {/* gepolt (CEI EN 60617): „+“ am Pluspol (Anschluss a), auf der Seite gegenüber der Beschriftung */}
+      {polarized && <path d="M-18 18H-10M-14 14V22" />}
     </SymbolGroup>
   );
 }

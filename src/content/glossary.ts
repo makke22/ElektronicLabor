@@ -297,6 +297,28 @@ export const glossary: readonly GlossaryEntry[] = [
     note: 'Kondensator mit großer Kapazität. Er ist gepolt: Das längere Bein ist Plus, der Streifen am Gehäuse zeigt Minus. Falsch herum kann er platzen.',
   },
   {
+    id: 'superkondensator',
+    de: 'Superkondensator (Supercap)',
+    it: 'supercondensatore',
+    symbol: 'C',
+    unit: 'F (Farad)',
+    note: 'Kondensator mit sehr großer Kapazität (z. B. 100 F) bei kleiner Nennspannung (z. B. 2,5 V). Er ist gepolt und darf nie über die Nennspannung geladen werden.',
+  },
+  {
+    id: 'esr',
+    de: 'Ersatz-Serienwiderstand (ESR)',
+    it: 'resistenza serie equivalente (ESR)',
+    symbol: 'R_\\text{ESR}',
+    unit: 'Ω (Ohm)',
+    note: 'Kleiner Innenwiderstand eines Kondensators, beim Supercap etwa 35 mΩ. Er begrenzt den Kurzschlussstrom – bei 2,5 V sind das trotzdem rund 71 A.',
+  },
+  {
+    id: 'leckstrom',
+    de: 'Leckstrom',
+    it: 'corrente di dispersione',
+    note: 'Kleiner Strom, mit dem sich ein geladener Kondensator von selbst entlädt. Beim Supercap höchstens 0,3 mA (nach 72 h, laut Datenblatt).',
+  },
+  {
     id: 'rc-glied',
     de: 'RC-Glied',
     it: 'circuito RC',

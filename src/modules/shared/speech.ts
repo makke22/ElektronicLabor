@@ -24,6 +24,8 @@ const SYMBOLS: ReadonlyArray<[RegExp, string]> = [
   [/\\Omega/g, 'Ω'],
   [/\\(?:mu|micro)/g, 'µ'],
   [/\\tau/g, 'tau'],
+  [/\\Delta\s*/g, 'Delta '],
+  [/\\ln\b/g, ' natürlicher Logarithmus von '],
   [/\\[,;:! ]/g, ' '],
   [/\\(?:left|right)/g, ''],
   [/=/g, ' gleich '],

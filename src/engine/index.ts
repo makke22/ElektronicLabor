@@ -10,6 +10,14 @@ export type { FormatOptions, SiPrefix } from './units';
 export { LED_UF, LED_I_RATED, LED_I_MAX, ledCurrent, ledVoltage } from './led/spec';
 export type { LedColor } from './led/spec';
 export { solveTransient } from './transient/solve';
+export {
+  SUPERCAP,
+  SUPERCAP_R_LEAK,
+  supercapLedCurrent,
+  supercapShortCurrent,
+  AMMETER_SHUNT_REAL,
+  PSU_CURRENT_LIMIT,
+} from './devices/supercap';
 export type { TransientOptions, TransientResult } from './transient/solve';
 export {
   networkResistance,
