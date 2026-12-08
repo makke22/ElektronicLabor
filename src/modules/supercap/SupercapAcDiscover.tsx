@@ -36,7 +36,7 @@ import {
   type SeriesPair,
 } from './acExperiment';
 import { toTsv } from './experiment';
-import { FIGURE_OPTIONS, FIGURES, isAc, type Figure } from './figures';
+import { FIGURE_OPTIONS, FIGURES, type Figure } from './figures';
 import { DIV_X, Oscilloscope, TRIGGER_DIV, type ScopeChannel } from './Oscilloscope';
 import styles from './SupercapDiscover.module.css';
 
@@ -376,6 +376,13 @@ export function SupercapAcDiscover({
     return out;
   }, [fig, tb, waveFn]);
 
+  const scopeSummary = useMemo(() => {
+    if (scopeTable.length === 0) return '';
+    if (fs * tb * DIV_X > SCOPE_MAX_PERIODS) return 'Die Kurven sind zu dicht und nicht lesbar.';
+    const u2 = scopeTable.map((r) => r.u2);
+    return `Kanal 2 bewegt sich zwischen ${formatWithUnit(Math.min(...u2), 'V', 1)} und ${formatWithUnit(Math.max(...u2), 'V', 1)}.`;
+  }, [scopeTable, fs, tb]);
+
   return (
     <ModuleLayout
       simulation={
@@ -394,7 +401,11 @@ export function SupercapAcDiscover({
               <li>
                 <QuantityBadge
                   quantity="voltage"
-                  symbol={`U ${pair}`}
+                  symbol={
+                    <>
+                      U<sub className={styles.upright}>{pair}</sub>
+                    </>
+                  }
                   value={fmtU(reading.pairs[pair])}
                   unit=""
                   size="large"
@@ -471,12 +482,13 @@ export function SupercapAcDiscover({
             <>
               <Oscilloscope
                 tPerDiv={tb}
+                periods={fs * tb * DIV_X}
                 channels={channels}
                 cursor={cursorT}
                 onCanvas={(el) => {
                   canvas.current = el;
                 }}
-                label={`Oszilloskop: ${wave === 'square' ? 'Rechteck' : 'Sinus'} ${formatWithUnit(uss, 'V', 1)} Spitze-Spitze, ${fmtF(fs)}. Kanal 1 Generator durchgezogen, Kanal 2 Kondensator gestrichelt. Zeitbasis ${fmtT(tb)} je Teil, Kanal 1 ${formatWithUnit(VOLTS[v1Idx]!, 'V', 1)} je Teil, Kanal 2 ${formatWithUnit(VOLTS[v2Idx]!, 'V', 1)} je Teil.`}
+                label={`Oszilloskop: ${wave === 'square' ? 'Rechteck' : 'Sinus'} ${formatWithUnit(uss, 'V', 1)} Spitze-Spitze, ${fmtF(fs)}. Kanal 1 Generator durchgezogen, Kanal 2 Kondensator gestrichelt. Zeitbasis ${fmtT(tb)} je Teil, Kanal 1 ${formatWithUnit(VOLTS[v1Idx]!, 'V', 1)} je Teil, Kanal 2 ${formatWithUnit(VOLTS[v2Idx]!, 'V', 1)} je Teil. ${scopeSummary}`}
               />
               {fs * tb * DIV_X > SCOPE_MAX_PERIODS && (
                 <Callout variant="hint" title="Zeitbasis zu langsam">
@@ -547,7 +559,7 @@ export function SupercapAcDiscover({
                   <caption>Oszilloskop alle halben Teile ab dem Trigger</caption>
                   <thead>
                     <tr>
-                      <th scope="col">t in ms</th>
+                      <th scope="col">t in {tb >= 1e-3 ? 'ms' : 'µs'}</th>
                       <th scope="col">
                         <Sym s="u_1" /> in V
                       </th>
@@ -559,7 +571,7 @@ export function SupercapAcDiscover({
                   <tbody>
                     {scopeTable.map((r) => (
                       <tr key={r.t}>
-                        <th scope="row">{tsvNum(r.t * 1000, 3)}</th>
+                        <th scope="row">{tb >= 1e-3 ? tsvNum(r.t * 1e3, 2) : tsvNum(r.t * 1e6, 1)}</th>
                         <td>{tsvNum(r.u1, 3)}</td>
                         <td>{tsvNum(r.u2, 3)}</td>
                       </tr>
@@ -575,44 +587,46 @@ export function SupercapAcDiscover({
             </>
           ) : (
             <>
-              <table className={styles.table}>
-                <caption>
-                  {fig === 'ac-series' ? 'Reihenschaltung' : 'Parallelschaltung'} bei {fmtF(f)}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Größe</th>
-                    {colHeads.map((h, k) => (
-                      <th key={h} scope="col">
-                        {h === 'gesamt' ? 'gesamt' : <Sym s={h} />}
-                        {colSub[k] ? <span className={styles.pairHead}> ({colSub[k]})</span> : null}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.head}>
-                      <th scope="row">
-                        {r.head.startsWith('X_C') ? (
-                          <>
-                            <Sym s="X_C" />
-                            {r.head.slice(3)}
-                          </>
-                        ) : (
-                          <>
-                            <i>{r.head[0]}</i>
-                            {r.head.slice(1)}
-                          </>
-                        )}
-                      </th>
-                      {r.cells.map((c, k) => (
-                        <td key={k}>{'text' in c ? c.text : <Blank spoken={c.blank} />}</td>
+              <div className={styles.tableScroll} role="region" aria-label="Messwerttabelle" tabIndex={0}>
+                <table className={styles.table}>
+                  <caption>
+                    {fig === 'ac-series' ? 'Reihenschaltung' : 'Parallelschaltung'} bei {fmtF(f)}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Größe</th>
+                      {colHeads.map((h, k) => (
+                        <th key={h} scope="col">
+                          {h === 'gesamt' ? 'gesamt' : <Sym s={h} />}
+                          {colSub[k] ? <span className={styles.pairHead}> ({colSub[k]})</span> : null}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.head}>
+                        <th scope="row">
+                          {r.head.startsWith('X_C') ? (
+                            <>
+                              <Sym s="X_C" />
+                              {r.head.slice(3)}
+                            </>
+                          ) : (
+                            <>
+                              <i>{r.head[0]}</i>
+                              {r.head.slice(1)}
+                            </>
+                          )}
+                        </th>
+                        {r.cells.map((c, k) => (
+                          <td key={k}>{'text' in c ? c.text : <Blank spoken={c.blank} />}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <p className={styles.note}>
                 Rechne selbst: <i>X</i>
                 <sub className={styles.upright}>C</sub> = <i>U</i> / <i>I</i> und <i>C</i> = 1 / (2π ·{' '}
@@ -673,7 +687,6 @@ export function SupercapAcDiscover({
               className={styles.setupControl}
               onChange={(next) => {
                 onSelect(next);
-                if (isAc(next)) setStatus(`${FIGURES[next].fig}: ${FIGURES[next].title}.`);
               }}
             />
           </div>
@@ -711,7 +724,10 @@ export function SupercapAcDiscover({
                   value={wave}
                   onChange={(w) => {
                     setWave(w);
-                    if (w === 'square') setUss((u) => Math.min(u, 14));
+                    if (w === 'square' && uss > 14) {
+                      setUss(14);
+                      setStatus('Spannung auf 14 V begrenzt (höchstens 7 V Effektivwert).');
+                    }
                   }}
                 />
               </div>
@@ -797,6 +813,10 @@ export function SupercapAcDiscover({
                 largeStep={0.5}
                 onChange={setCursorDiv}
                 format={(d) => fmtTime(d * tb, tb)}
+                formatSpoken={(d) => {
+                  const s = waveFn(d * tb);
+                  return `${fmtTime(d * tb, tb)}: u 1 ${fmtU(s.terminal)}, u C ${fmtU(s.uC)}`;
+                }}
                 hint="Zeit ab dem Trigger (steigende Flanke von Kanal 1)."
               />
             </>

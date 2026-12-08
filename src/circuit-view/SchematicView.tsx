@@ -413,7 +413,7 @@ export function SchematicView({
           const selected = selectedId === c.id;
           const canSelect = interactive && (selectable?.(c.id) ?? true);
           // ohne Werte nur Bauteilart und Name („Widerstand R1“) – der Wert steht nach dem ersten Komma
-          const full = componentAriaLabel(c);
+          const full = p.spokenLabel ?? componentAriaLabel(c);
           const plain = showValues ? full : (full.split(',')[0] ?? c.id);
           // Bedienbare Bauteile: Der Name beginnt mit der sichtbaren Beschriftung (WCAG 2.5.3 „Label in Name“),
           // damit man sie auch per Sprachsteuerung („R₁ antippen“) erreicht. Danach die gesprochene Form.

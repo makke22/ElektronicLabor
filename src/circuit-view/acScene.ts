@@ -63,6 +63,13 @@ export function acScene(p: AcSceneParams): AcScene {
     comps.push(g);
     return g;
   };
+  const num = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  /** Aufdruck sprechen, nicht den tatsächlichen Wert (der ist im Realmodus das Messergebnis) */
+  const capSpoken = (k: number) =>
+    `Kondensator C ${p.fig === 'scope' ? '' : k + 1}, ${num(p.Cnom[k]! * 1e6)} Mikrofarad`.replace(
+      'C ,',
+      'C,',
+    );
   const cap = (k: number, a: string, b: string): Component => {
     const c: Component = { kind: 'capacitor', id: `C${k + 1}`, a, b, C: p.C[k]! };
     comps.push(c);
@@ -89,6 +96,7 @@ export function acScene(p: AcSceneParams): AcScene {
       label: 'Generator',
       labelSide: 'right',
       valueText: `${p.U.toLocaleString('de-DE', { maximumFractionDigits: 2 })}${NNBSP}V~`,
+      spokenLabel: `Funktionsgenerator, Sinus ${num(p.U)} Volt Effektivwert`,
     });
     const [ra, rb] = L.place(rm, {
       at: { x: xR, y: TOP },
@@ -102,18 +110,21 @@ export function acScene(p: AcSceneParams): AcScene {
       rotation: 0,
       labelSide: 'above',
       valueText: microFarad(p.Cnom[0]!),
+      spokenLabel: capSpoken(0),
     });
     const [c2a, c2b] = L.place(c2, {
       at: { x: xC2, y: TOP },
       rotation: 0,
       labelSide: 'above',
       valueText: microFarad(p.Cnom[1]!),
+      spokenLabel: capSpoken(1),
     });
     const [c3a, c3b] = L.place(c3, {
       at: { x: xRight, y: yMid },
       rotation: 90,
       labelSide: 'right',
       valueText: microFarad(p.Cnom[2]!),
+      spokenLabel: capSpoken(2),
     });
     const A = L.point('A', { x: SRC_X, y: TOP });
     const B = L.point('B', { x: (xR + xC1) / 2, y: TOP });
@@ -178,6 +189,7 @@ export function acScene(p: AcSceneParams): AcScene {
       label: 'Generator',
       labelSide: 'right',
       valueText: `${p.U.toLocaleString('de-DE', { maximumFractionDigits: 2 })}${NNBSP}V~`,
+      spokenLabel: `Funktionsgenerator, Sinus ${num(p.U)} Volt Effektivwert`,
     });
     const [ta, tb] = L.place(tot, {
       at: { x: xTot, y: TOP },
@@ -200,6 +212,7 @@ export function acScene(p: AcSceneParams): AcScene {
         rotation: 90,
         labelSide: 'right',
         valueText: microFarad(p.Cnom[k]!),
+        spokenLabel: capSpoken(k),
       });
       L.wire({ from: prevTop, to: top, carries: xs.slice(k).map((_, j) => term(`I${k + j + 1}`)) });
       L.wire({ from: top, to: ma, carries: [term(`I${k + 1}`)] });
@@ -243,6 +256,7 @@ export function acScene(p: AcSceneParams): AcScene {
     label: 'Generator',
     labelSide: 'right',
     valueText: `${p.U.toLocaleString('de-DE', { maximumFractionDigits: 2 })}${NNBSP}V${NNBSP}ss`,
+    spokenLabel: `Funktionsgenerator, ${num(p.U)} Volt Spitze-Spitze`,
   });
   const [ra, rb] = L.place(r, {
     at: { x: xR, y: TOP },
@@ -257,6 +271,7 @@ export function acScene(p: AcSceneParams): AcScene {
     label: 'C',
     labelSide: 'right',
     valueText: microFarad(p.Cnom[0]!),
+    spokenLabel: capSpoken(0),
   });
   const n1 = L.point('1', { x: SRC_X, y: TOP });
   const n2 = L.point('2', { x: xC, y: TOP });

@@ -43,6 +43,8 @@ export interface PartPlacement {
   voltageSymbol?: string | undefined;
   /** Wertangabe statt der aus dem Bauteil gebildeten, z. B. „0,22 µF“ wie im Arbeitsblatt */
   valueText?: string | undefined;
+  /** gesprochener Name passend zu `valueText` („Kondensator C 1, 0,22 Mikrofarad“); Wert nach dem ersten Komma */
+  spokenLabel?: string | undefined;
 }
 
 /** Strombeitrag eines Bauteils zu einem Leiterzug (Strom in Richtung from → to = Σ sign · I(id)) */

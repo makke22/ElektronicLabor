@@ -1,3 +1,7 @@
+.wrap {
+  position: relative;
+}
+
 .screen {
   display: block;
   inline-size: 100%;
@@ -7,8 +11,22 @@
   border: 1px solid var(--color-separator-opaque);
 }
 
+/* Cursor als Overlay: Verschieben zeichnet das Canvas nicht neu */
+.cursor {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 0;
+  border-inline-start: 2px dashed var(--color-orange-fg);
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+
 @media (forced-colors: active) {
   .screen {
     border-color: CanvasText;
+  }
+
+  .cursor {
+    border-color: Highlight;
   }
 }

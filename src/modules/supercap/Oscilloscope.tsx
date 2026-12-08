@@ -1,11 +1,13 @@
 /**
  * Bildschirm eines Zweikanal-Oszilloskops (Canvas, DPR ≤ 2): 10 × 8 Teile, Kanal 1 durchgezogen,
- * Kanal 2 gestrichelt, Nullinie beider Kanäle markiert, senkrechter Cursor. Getriggert wird auf
- * die steigende Flanke von Kanal 1; der Triggerzeitpunkt t = 0 liegt einen Teil rechts vom Rand.
+ * Kanal 2 gestrichelt, Nullinie beider Kanäle markiert. Getriggert wird auf die steigende Flanke
+ * von Kanal 1; der Triggerzeitpunkt t = 0 liegt einen Teil rechts vom Rand.
+ * Der Cursor ist ein Overlay (kein Neuzeichnen beim Verschieben). Bei sehr vielen Perioden auf dem
+ * Schirm wird die Hüllkurve (Min/Max je Pixelspalte) als Band gezeichnet statt eines Zickzacks.
  * Die Darstellung ist ein Bild (role="img"); die Werte gibt es zusätzlich als Tabelle.
  */
 import { useEffect, useRef } from 'react';
-import { readChartTheme } from '../../charts/theme';
+import { readChartTheme, subscribeThemeChange } from '../../charts/theme';
 import { MAX_PIXEL_RATIO } from '../../charts/dpr';
 import styles from './Oscilloscope.module.css';
 
@@ -27,6 +29,8 @@ export interface ScopeChannel {
 export interface OscilloscopeProps {
   /** Sekunden je Teil */
   tPerDiv: number;
+  /** Perioden auf dem Schirm (ab etwa 60: Hüllkurve statt Linie) */
+  periods: number;
   channels: readonly [ScopeChannel, ScopeChannel];
   /** Cursorzeit in s relativ zum Trigger */
   cursor: number;
@@ -36,8 +40,12 @@ export interface OscilloscopeProps {
 }
 
 const SAMPLES = 600;
+/** ab so vielen Perioden auf dem Schirm wird die Hüllkurve gezeichnet */
+const ENVELOPE_PERIODS = 60;
+/** Stützstellen je Pixelspalte für die Hüllkurve */
+const ENVELOPE_SUB = 8;
 
-export function Oscilloscope({ tPerDiv, channels, cursor, label, onCanvas }: OscilloscopeProps) {
+export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanvas }: OscilloscopeProps) {
   const own = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -48,9 +56,13 @@ export function Oscilloscope({ tPerDiv, channels, cursor, label, onCanvas }: Osc
       const cssH = (cssW * DIV_Y) / DIV_X;
       if (cssW === 0) return;
       const dpr = Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
-      canvas.style.height = `${cssH}px`;
+      const w = Math.round(cssW * dpr);
+      const h = Math.round(cssH * dpr);
+      // Puffer nur bei geänderter Größe neu anlegen
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       const theme = readChartTheme(canvas);
@@ -106,8 +118,27 @@ export function Oscilloscope({ tPerDiv, channels, cursor, label, onCanvas }: Osc
       ctx.beginPath();
       ctx.rect(0, 0, cssW, cssH);
       ctx.clip();
+      const envelope = periods > ENVELOPE_PERIODS;
       channels.forEach((ch, k) => {
-        ctx.strokeStyle = k === 0 ? c1 : c2;
+        const color = k === 0 ? c1 : c2;
+        if (envelope) {
+          // Band zwischen Minimum und Maximum je 2-px-Spalte; Kanal 2 halb durchsichtig
+          ctx.fillStyle = color;
+          ctx.globalAlpha = k === 0 ? 1 : 0.6;
+          for (let x = 0; x < cssW; x += 2) {
+            let lo = Infinity;
+            let hi = -Infinity;
+            for (let j = 0; j <= ENVELOPE_SUB; j++) {
+              const y = yOf(ch.at(tOf(x + (2 * j) / ENVELOPE_SUB)), ch);
+              lo = Math.min(lo, y);
+              hi = Math.max(hi, y);
+            }
+            ctx.fillRect(x, lo - 1, 2, hi - lo + 2);
+          }
+          ctx.globalAlpha = 1;
+          return;
+        }
+        ctx.strokeStyle = color;
         ctx.lineWidth = 2;
         ctx.setLineDash(k === 0 ? [] : [7, 4]);
         ctx.beginPath();
@@ -120,7 +151,8 @@ export function Oscilloscope({ tPerDiv, channels, cursor, label, onCanvas }: Osc
         ctx.stroke();
       });
       ctx.setLineDash([]);
-      // Triggermarke oben und Cursor
+      ctx.restore();
+      // Triggermarke oben
       const xt = TRIGGER_DIV * dx;
       ctx.fillStyle = c1;
       ctx.beginPath();
@@ -128,31 +160,30 @@ export function Oscilloscope({ tPerDiv, channels, cursor, label, onCanvas }: Osc
       ctx.lineTo(xt + 6, 0);
       ctx.lineTo(xt, 8);
       ctx.fill();
-      const xc = (cursor / tPerDiv + TRIGGER_DIV) * dx;
-      ctx.strokeStyle = tok('--color-orange-fg', theme.colors.current);
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([2, 3]);
-      ctx.beginPath();
-      ctx.moveTo(xc, 0);
-      ctx.lineTo(xc, cssH);
-      ctx.stroke();
-      ctx.restore();
     };
     draw();
     const ro = new ResizeObserver(draw);
     ro.observe(canvas);
-    return () => ro.disconnect();
-  }, [tPerDiv, channels, cursor]);
+    const unsubscribe = subscribeThemeChange(draw);
+    return () => {
+      ro.disconnect();
+      unsubscribe();
+    };
+  }, [tPerDiv, periods, channels]);
 
+  const cursorPct = ((cursor / tPerDiv + TRIGGER_DIV) / DIV_X) * 100;
   return (
-    <canvas
-      ref={(el) => {
-        own.current = el;
-        onCanvas?.(el);
-      }}
-      className={styles.screen}
-      role="img"
-      aria-label={label}
-    />
+    <div className={styles.wrap}>
+      <canvas
+        ref={(el) => {
+          own.current = el;
+          onCanvas?.(el);
+        }}
+        className={styles.screen}
+        role="img"
+        aria-label={label}
+      />
+      <span className={styles.cursor} style={{ left: `${cursorPct}%` }} aria-hidden="true" />
+    </div>
   );
 }
