@@ -3,7 +3,7 @@
  * Stufe 3a (Abb. 4 Reihe mit Messwiderstand, Abb. 5 parallel) mit Effektivwerten aus der
  * Zeigerrechnung und Bonus (Abb. 8) mit Funktionsgenerator und Oszilloskop.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   acScene as acSceneRaw,
   microFarad,
@@ -186,10 +186,13 @@ export function SupercapAcDiscover({
   }, [focusSetup]);
 
   // ── Abb. 4 / 5: Zeigerrechnung ──
-  const acParams: AcParams | null = fig === 'scope' ? null : { fig, U, f, C: caps, realistic };
+  // Schaltplan und Rechnung folgen dem Regler verzögert (unterbrechbar), damit Ziehen flüssig bleibt
+  const Ud = useDeferredValue(U);
+  const fd = useDeferredValue(f);
+  const acParams: AcParams | null = fig === 'scope' ? null : { fig, U: Ud, f: fd, C: caps, realistic };
   const acScene = useMemo(
-    () => (fig === 'scope' ? null : acSceneOf({ fig, U, f, C: caps, realistic })),
-    [fig, U, f, caps, realistic],
+    () => (fig === 'scope' ? null : acSceneOf({ fig, U: Ud, f: fd, C: caps, realistic })),
+    [fig, Ud, fd, caps, realistic],
   );
   const reading = useMemo(
     () => (acParams && acScene ? acRead(acParams, acScene) : null),
@@ -207,9 +210,11 @@ export function SupercapAcDiscover({
     () => (fig === 'scope' ? acScene_scope(uss, Ri, Cs, KOFFER_C[ck]!, Rs) : null),
     [fig, uss, Ri, Cs, ck, Rs],
   );
+  const ussd = useDeferredValue(uss);
+  const fsd = useDeferredValue(fs);
   const waveFn = useMemo(
-    () => rcWave({ wave, Uss: uss, f: fs, R: Rs, C: Cs, Ri }),
-    [wave, uss, fs, Rs, Cs, Ri],
+    () => rcWave({ wave, Uss: ussd, f: fsd, R: Rs, C: Cs, Ri }),
+    [wave, ussd, fsd, Rs, Cs, Ri],
   );
   const tb = TIMEBASE[tbIdx]!;
   const channels = useMemo<readonly [ScopeChannel, ScopeChannel]>(
@@ -482,7 +487,7 @@ export function SupercapAcDiscover({
             <>
               <Oscilloscope
                 tPerDiv={tb}
-                periods={fs * tb * DIV_X}
+                periods={fsd * tb * DIV_X}
                 channels={channels}
                 cursor={cursorT}
                 onCanvas={(el) => {
