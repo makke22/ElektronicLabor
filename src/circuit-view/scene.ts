@@ -225,6 +225,11 @@ class LayoutBuilder {
     this.wires.push(w);
   }
 
+  /** Lage eines schon angelegten Punkts */
+  pointAt(id: string): Point {
+    return this.nodes[id]!;
+  }
+
   build(): SchematicLayout {
     return { nodes: this.nodes, parts: this.parts, wires: this.wires };
   }
@@ -701,7 +706,7 @@ export function mixedScene({ U, network }: MixedSceneParams): Scene {
   const nodeOf = new Map<ComponentId, readonly [NodeId, NodeId]>();
   for (const c of components) if (c.kind === 'resistor') nodeOf.set(c.id, [c.a, c.b]);
   const ex = mixedExtent(network);
-  const x0 = SRC_X + 4 * GRID;
+  const x0 = SRC_X + 10 * GRID; // Platz für den Zählpfeil I auf der oberen Leitung
   const yAxis = TOP + ex.up - MIX_UP; // erste Leitung oben (Bauteilbeschriftung darüber hat Platz)
   const bottom = yAxis + ex.down + 4 * GRID;
   const B = new LayoutBuilder();
@@ -714,6 +719,7 @@ export function mixedScene({ U, network }: MixedSceneParams): Scene {
     voltageSymbol: 'U',
   });
   let uid = 0;
+  let groundRail: string | null = null;
   /** legt einen Lagepunkt für Knoten `node` an */
   const pt = (node: NodeId, p: Point) => B.point(`${node}#p${++uid}`, p);
 
@@ -766,7 +772,9 @@ export function mixedScene({ U, network }: MixedSceneParams): Scene {
       const Rk = pt(outNode, { x: x + e.w, y: yk });
       B.wire({ from: end, to: Rk, carries: mixedTerms(p) });
       if (k > 0) B.wire({ from: Rk, to: prevR, carries: rest });
-      else firstR = Rk;
+      // rechte Schiene am Masseknoten: Rückleitung beginnt am untersten Zweig (keine doppelte Schiene)
+      if (k === 0) firstR = Rk;
+      if (outNode === '0' && k === n.parts.length - 1) groundRail = Rk;
       prevL = Lk;
       prevR = Rk;
     });
@@ -782,12 +790,13 @@ export function mixedScene({ U, network }: MixedSceneParams): Scene {
   const all = mixedTerms(network);
   B.wire({ from: sp, to: start, via: [{ x: SRC_X, y: yAxis }], carries: all, currentSymbol: 'I' });
   const end = put(network, x0, yAxis, start, '0');
-  const xEnd = x0 + ex.w + 2 * GRID;
+  // Rückleitung: senkrecht unter der rechten Schiene bzw. direkt vom rechten Anschluss nach unten
+  const from = groundRail ?? end;
+  const xEnd = B.pointAt(from).x;
   B.wire({
-    from: end,
+    from,
     to: sn,
     via: [
-      { x: xEnd, y: yAxis },
       { x: xEnd, y: bottom },
       { x: SRC_X, y: bottom },
     ],
