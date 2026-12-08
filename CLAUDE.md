@@ -46,6 +46,8 @@ src/
 e2e/               Playwright (shell.spec.ts, ohm.spec.ts, series.spec.ts)
 docs/              PLAN.md, adr/, reviews/, screenshots/, testing/
 .claude/agents/    10 Subagenten-Rollen
+.claude/skills/    Skill modul-abschluss (/modul-abschluss <modul>)
+.claude/hooks/     after-edit.mjs: Prettier + Regelprüfung nach jeder Dateiänderung
 .github/           ci.yml, deploy.yml, bootstrap.yml, PR-Vorlage
 ```
 
@@ -99,3 +101,12 @@ Kein Login, kein Backend, kein Tracking, keine externen Ressourcen zur Laufzeit 
 ## Subagenten
 
 Definitionen in `.claude/agents/`. Der `physics-reviewer` schreibt nie Engine-Code, er prüft nur. Die Zuständigkeiten stehen in `docs/PLAN.md` § 12.
+
+- **Subagenten nacheinander einsetzen, nie mehrere gleichzeitig** – außer der Nutzer wünscht es ausdrücklich. Grund: Jeder Subagent liest Projekt und Code neu ein, parallele Agenten verbrauchen das Nutzungslimit sehr schnell.
+- Kleine Änderungen (wenige Dateien, klarer Auftrag) direkt erledigen, ohne Subagent.
+- Reviews (`physics-reviewer`, `accessibility`) nur einmal am Ende des Moduls, nicht nach jedem Zwischenschritt.
+
+## Skills und Hooks
+
+- **`/modul-abschluss <modul>`** (`.claude/skills/modul-abschluss/SKILL.md`): Checkliste vom fertigen Modul-Branch bis zum PR – Prüfungen, Reviews, Screenshots, CHANGELOG, § 15, Push, PR-Text, CI. Immer benutzen, wenn ein Modul fertig ist.
+- **Hook nach jeder Dateiänderung** (`.claude/settings.json` → `.claude/hooks/after-edit.mjs`): formatiert mit Prettier und ruft `scripts/check-rules.mjs` auf (keine DIN/VDE in `src/`/`e2e/`, keine Farbwerte in CSS außerhalb von `tokens.css` außer als lokale Custom Property). Meldet der Hook einen Verstoß, die Datei sofort korrigieren. Dieselbe Prüfung läuft in der CI.

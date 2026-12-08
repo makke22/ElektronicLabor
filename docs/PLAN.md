@@ -155,7 +155,7 @@ Jedes Modul-Issue bekommt als Akzeptanzkriterien die Definition of Done (Projekt
 | ------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | 2 Fundament  | `devops-github` (Repo, CI, Pages) ‖ `ui-designer` (Tokens, Komponenten)                       | `architect` richtet Ordner und ESLint-Grenzen ein, `accessibility` prüft die Komponenten |
 | 3 Engine     | `physics-engine` (Solver) ‖ `physics-reviewer` (unabhängige Referenztests aus Lehrbuchwerten) | `qa-tester` prüft die Testabdeckung                                                      |
-| 4–6 je Modul | `circuit-visualizer` ‖ `charts` ‖ `didactics`                                                 | Review: `physics-reviewer` + `accessibility`, danach `qa-tester` (E2E), Merge            |
+| 4–6 je Modul | `physics-engine` → `circuit-visualizer` → `charts` → `didactics` (nacheinander)               | Review: `physics-reviewer` + `accessibility`, danach `qa-tester` (E2E), Merge            |
 
 Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot, Merge erst bei grünem CI und Review.
 
@@ -179,7 +179,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 4. ~~Zielgeräte~~ → festgelegt in § 13 und ADR 0006.
 5. Hosting: siehe § 13.
 
-## 15. Projektstand (zuletzt aktualisiert: 4. Dezember 2026)
+## 15. Projektstand (zuletzt aktualisiert: 6. Dezember 2026)
 
 ### Fertig
 
@@ -220,6 +220,7 @@ Wiederverwendbar: `seriesScene`/`parallelScene` mit Amperemeter (`ammeter`), `me
 
 1. **Spule** (`feat/spule`) – PR öffnen, CI abwarten, mergen.
 2. Danach #4 **Gemischte Schaltungen**; dann Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
+3. Jedes Modul mit `/modul-abschluss <modul>` abschließen (Skill in `.claude/skills/modul-abschluss/`).
 
 ### Offene Punkte
 
@@ -239,4 +240,4 @@ Wiederverwendbar: `seriesScene`/`parallelScene` mit Amperemeter (`ammeter`), `me
 
 ### Arbeitsweise
 
-Branch pro Modul → Subagenten bauen (`circuit-visualizer` ‖ `charts` ‖ `didactics`) → alle Prüfungen lokal grün → Reviews (`physics-reviewer`, `accessibility` inkl. Frame-Messung) → Screenshots Light/Dark/iPad in `docs/screenshots/` → CHANGELOG → push → Nutzer öffnet PR → CI abwarten → Nutzer merged → Pages-Deploy läuft automatisch. Diesen Abschnitt nach jedem Merge aktualisieren.
+Branch pro Modul → Subagenten **nacheinander** bauen (`physics-engine` → `circuit-visualizer` → `charts` → `didactics`; parallel nur, wenn der Nutzer es ausdrücklich wünscht; kleine Änderungen ohne Subagent) → alle Prüfungen lokal grün → Reviews (`physics-reviewer`, `accessibility` inkl. Frame-Messung) → Screenshots Light/Dark/iPad in `docs/screenshots/` → CHANGELOG → push → Nutzer öffnet PR → CI abwarten → Nutzer merged → Pages-Deploy läuft automatisch. Diesen Abschnitt nach jedem Merge aktualisieren.
