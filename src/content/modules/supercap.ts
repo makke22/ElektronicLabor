@@ -153,7 +153,7 @@ export const explain: ExplainSection[] = [
     body: [
       {
         type: 'p',
-        text: 'Am Wechselstrom wird ein Kondensator ständig umgeladen. Es fließt also dauernd ein Strom. Wie stark, sagt der **Blindwiderstand** $X_\\text{C}$: Er ist umso kleiner, je größer die Kapazität und je höher die Frequenz.',
+        text: 'Am Wechselstrom wird ein Kondensator ständig umgeladen, es fließt dauernd Strom. Wie viel, sagt der **Blindwiderstand** $X_\\text{C}$: Er ist umso kleiner, je größer die Kapazität und je höher die Frequenz.',
       },
       {
         type: 'formula',
@@ -163,15 +163,15 @@ export const explain: ExplainSection[] = [
       {
         type: 'list',
         items: [
-          '**In Reihe (Abb. 4):** Durch alle Kondensatoren fließt derselbe Strom. Der kleinste Kondensator hat den größten $X_\\text{C}$ und bekommt die meiste Spannung. $\\frac{1}{C_\\text{ges}} = \\frac{1}{C_1} + \\frac{1}{C_2} + \\frac{1}{C_3}$.',
+          '**In Reihe (Abb. 4):** Durch alle fließt derselbe Strom. Der kleinste Kondensator bekommt die meiste Spannung. $\\frac{1}{C_\\text{ges}} = \\frac{1}{C_1} + \\frac{1}{C_2} + \\frac{1}{C_3}$.',
           '**Parallel (Abb. 5):** An allen liegt dieselbe Spannung. Die Ströme addieren sich, ebenso die Kapazitäten: $C_\\text{ges} = C_1 + C_2 + C_3$.',
           'Das Multimeter zeigt am Wechselstrom **Effektivwerte** (V~, mA~).',
         ],
       },
       {
         type: 'example',
-        title: 'Warum U_R + U_C nicht 3 V ergibt',
-        text: 'In Abb. 4 misst du etwa 1,90 V am Messwiderstand und 2,32 V an den Kondensatoren – zusammen mehr als 3 V. Der Strom im Kondensator eilt seiner Spannung um 90° voraus. Die Spannungen addieren sich deshalb wie die Seiten eines rechtwinkligen Dreiecks: $U = \\sqrt{U_\\text{R}^2 + U_\\text{C}^2} \\approx 3\\,\\mathrm{V}$.',
+        title: 'Warum sich die Spannungen nicht zu 3 V addieren',
+        text: 'In Abb. 4 misst du 1,90 V am Messwiderstand und 2,32 V an den Kondensatoren. Am Widerstand sind Strom und Spannung im Gleichtakt. Am Kondensator eilt der Strom der Spannung um 90° voraus. Deshalb sind $U_\\text{R}$ und $U_\\text{C}$ um 90° gegeneinander verschoben und addieren sich wie die Seiten eines rechtwinkligen Dreiecks: $U = \\sqrt{U_\\text{R}^2 + U_\\text{C}^2} \\approx 3\\,\\mathrm{V}$.',
       },
     ],
   },
@@ -181,13 +181,13 @@ export const explain: ExplainSection[] = [
     body: [
       {
         type: 'p',
-        text: 'Mit dem Supercap dauert ein Ladevorgang Stunden. Mit 4,7 kΩ und 0,22 µF ist $\\tau = R \\cdot C = 1{,}034\\,\\mathrm{ms}$. Ein Rechteck mit 100 Hz lädt und entlädt den Kondensator 100-mal pro Sekunde – das Oszilloskop zeigt die e-Kurven als stehendes Bild.',
+        text: 'Mit dem Supercap dauert ein Ladevorgang Stunden. Mit 4,7 kΩ und 0,22 µF ist $\\tau = R \\cdot C = 1{,}034\\,\\mathrm{ms}$. Ein Rechteck mit 100 Hz lädt und entlädt den Kondensator 100-mal pro Sekunde – das Oszilloskop zeigt ein stehendes Bild.',
       },
       {
         type: 'list',
         items: [
           '**Kanal 1** zeigt den Generator (Rechteck), **Kanal 2** die Spannung am Kondensator.',
-          'Die Zeitbasis gibt an, wie viel Zeit ein Kästchen (Teil) waagrecht bedeutet, z. B. 1 ms/Teil.',
+          'Die Zeitbasis sagt, wie viel Zeit ein Kästchen (Teil) bedeutet, z. B. 1 ms/Teil.',
           'Nach $1\\,\\tau$ hat der Kondensator 63 % der Spannung, nach $5\\,\\tau$ ist er praktisch voll.',
         ],
       },
@@ -199,7 +199,7 @@ export const explain: ExplainSection[] = [
       {
         type: 'example',
         title: 'Ablesen',
-        text: 'Stell den Cursor auf 2 ms nach der steigenden Flanke. Bei 6 V und $\\tau = 1{,}034$ ms liegen am Kondensator etwa 5,13 V.',
+        text: 'Stell den Cursor auf 2 ms nach der steigenden Flanke. Bei 6 V und $\\tau = 1{,}034$ ms liegen dort etwa 5,14 V. Das Arbeitsblatt rechnet ab leerem Kondensator 5,13 V; im stehenden Bild hat er vor der Flanke noch 0,05 V.',
       },
     ],
   },
@@ -281,7 +281,7 @@ export const discoverAc: DiscoverTask[] = [
     id: 'oszi',
     task: '**Bonus (Abb. 8):** Rechteck 6 V, 100 Hz an 4,7 kΩ und 0,22 µF. Stell den Cursor auf 2 ms. Wie groß ist $u_\\text{C}$? Wo hat die Kurve 63 % erreicht?',
     observation:
-      'Etwa 5,13 V nach 2 ms. 63 % (3,8 V) erreicht sie nach rund 1 ms – das ist die Zeitkonstante $\\tau = 1{,}034$ ms.',
+      'Etwa 5,14 V nach 2 ms (das Arbeitsblatt rechnet ab leerem Kondensator 5,13 V; im stehenden Bild bleiben vor der Flanke noch etwa 0,05 V). 63 % (3,8 V) erreicht sie nach rund 1 ms – das ist die Zeitkonstante $\\tau = 1{,}034$ ms.',
   },
 ];
 
@@ -454,6 +454,9 @@ const bridging: ExerciseTemplate = {
   },
 };
 
+/** Kapazität wie auf dem Koffer-Kondensator und im Arbeitsblatt: „0,22 µF“ (nicht „220 nF“) */
+const uF = (c: number) => `${(c * 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 })}\u202fµF`;
+
 /** Koffer-Kondensatoren für die Wechselstrom-Übungen (in F) */
 const C_KOFFER: readonly number[] = [0.22e-6, 0.47e-6, 1e-6];
 
@@ -472,7 +475,7 @@ const reactance: ExerciseTemplate = {
     return {
       id: `supercap-xc-${seed}`,
       seed,
-      prompt: `Ein Kondensator mit ${fmt(C, 'F')} liegt an einem Sinusgenerator mit ${fmt(U, 'V')} und ${fmt(f, 'Hz')}. Wie groß sind der Blindwiderstand und der Strom?`,
+      prompt: `Ein Kondensator mit ${uF(C)} liegt an einem Sinusgenerator mit ${fmt(U, 'V')} und ${fmt(f, 'Hz')}. Wie groß sind der Blindwiderstand und der Strom?`,
       given: [given('C', C, 'F'), given('f', f, 'Hz'), given('U', U, 'V')],
       gaps: [gap('X', 'X_\\text{C}', 'Ω', X), gap('I', 'I', 'A', I)],
       hints: [
@@ -498,8 +501,6 @@ const acSeries: ExerciseTemplate = {
       [0.22e-6, 0.47e-6],
       [0.22e-6, 1e-6],
       [0.47e-6, 1e-6],
-      [1e-6, 1e-6],
-      [0.47e-6, 0.47e-6],
     ] as const);
     const [C1, C2] = pair;
     const f = 1000;
@@ -511,7 +512,7 @@ const acSeries: ExerciseTemplate = {
     return {
       id: `supercap-ac-reihe-${seed}`,
       seed,
-      prompt: `Zwei Kondensatoren ${fmt(C1, 'F')} und ${fmt(C2, 'F')} liegen in Reihe mit dem Messwiderstand ${fmt(R, 'Ω')} am Generator (${fmt(U, 'V')}, ${fmt(f, 'Hz')}). Wie groß sind die Ersatzkapazität und der Strom?`,
+      prompt: `Zwei Kondensatoren ${uF(C1)} und ${uF(C2)} aus dem Koffer liegen in Reihe mit dem Messwiderstand ${fmt(R, 'Ω')} am Generator (${fmt(U, 'V')}, ${fmt(f, 'Hz')}). Wie groß sind die Ersatzkapazität und der Strom?`,
       given: [
         given('C_1', C1, 'F'),
         given('C_2', C2, 'F'),
@@ -550,7 +551,7 @@ const scope: ExerciseTemplate = {
     return {
       id: `supercap-oszi-${seed}`,
       seed,
-      prompt: `Ein Rechteck mit ${fmt(U, 'V')} lädt über ${fmt(R, 'Ω')} einen leeren Kondensator mit ${fmt(C, 'F')}. Wie groß ist die Zeitkonstante? Welche Spannung zeigt Kanal 2 nach ${fmt(t, 's')}?`,
+      prompt: `Ein Rechteck mit ${fmt(U, 'V')} lädt über ${fmt(R, 'Ω')} einen leeren Kondensator mit ${uF(C)}. Wie groß ist die Zeitkonstante? Welche Spannung zeigt Kanal 2 nach ${fmt(t, 's')}?`,
       given: [given('U', U, 'V'), given('R', R, 'Ω'), given('C', C, 'F'), given('t', t, 's')],
       gaps: [gap('tau', '\\tau', 's', tau), gap('u', 'u_\\text{C}', 'V', u)],
       hints: [

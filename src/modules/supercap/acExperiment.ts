@@ -51,16 +51,18 @@ export function acSceneOf(p: AcParams): AcScene {
   });
 }
 
+/** Messpunkt → Knoten: E ist Masse */
+const node = (p: string) => (p === 'E' ? '0' : p);
+
 export function acRead(p: AcParams, scene: AcScene = acSceneOf(p)): AcReading {
   const s = solveAC(scene.circuit, p.f);
   const v = (n: string) => s.nodeVoltages.get(n) ?? { re: 0, im: 0 };
   const u = (a: string, b: string) => cabs(csub(v(a), v(b)));
   const cur = (id: string) => cabs(s.branchCurrents.get(id) ?? { re: 0, im: 0 });
   if (p.fig === 'ac-series') {
-    const pairs = Object.fromEntries(SERIES_PAIRS.map((pair) => [pair, u(pair[0]!, pair[2]!)])) as Record<
-      SeriesPair,
-      number
-    >;
+    const pairs = Object.fromEntries(
+      SERIES_PAIRS.map((pair) => [pair, u(node(pair[0]!), node(pair[2]!))]),
+    ) as Record<SeriesPair, number>;
     return { pairs, i: [], iTotal: cur('RM'), uC: pairs['B–E'], terminal: pairs['A–E'] };
   }
   const empty = Object.fromEntries(SERIES_PAIRS.map((pair) => [pair, NaN])) as Record<SeriesPair, number>;
@@ -79,3 +81,6 @@ export const FREQUENCIES: readonly number[] = (() => {
   for (let d = 10; d <= 1e6; d *= 10) for (const m of [1, 2, 5]) out.push(m * d);
   return out;
 })();
+
+/** zufällige Abweichung je Koffer-Kondensator im Rahmen der Toleranz (fest für die Sitzung) */
+export const randomKofferCaps = () => KOFFER_C.map((c) => c * (1 + (Math.random() * 2 - 1) * C_TOLERANCE));

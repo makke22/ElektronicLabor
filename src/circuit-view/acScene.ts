@@ -76,12 +76,12 @@ export function acScene(p: AcSceneParams): AcScene {
     const xC1 = SRC_X + 30 * GRID;
     const xC2 = SRC_X + 46 * GRID;
     const xRight = SRC_X + 58 * GRID;
-    const g = gen('A', 'E');
+    const g = gen('A', '0');
     const rm: Component = { kind: 'resistor', id: 'RM', a: 'A', b: 'B', R: p.R };
     comps.push(rm);
     const c1 = cap(0, 'B', 'C');
     const c2 = cap(1, 'C', 'D');
-    const c3 = cap(2, 'D', 'E');
+    const c3 = cap(2, 'D', '0');
     const I = [term('RM')];
     const [ga, gb] = L.place(g, {
       at: { x: SRC_X, y: yMid },
@@ -119,7 +119,8 @@ export function acScene(p: AcSceneParams): AcScene {
     const B = L.point('B', { x: (xR + xC1) / 2, y: TOP });
     const C = L.point('C', { x: (xC1 + xC2) / 2, y: TOP });
     const D = L.point('D', { x: xRight, y: TOP });
-    const E = L.point('E', { x: xRight, y: bottom });
+    // Messpunkt E ist der Bezugsknoten (Masse)
+    const E = L.point('0', { x: xRight, y: bottom });
     L.wire({ from: ga, to: A, carries: I });
     L.wire({ from: A, to: ra, carries: I, currentSymbol: 'I' });
     L.wire({ from: rb, to: B, carries: I });

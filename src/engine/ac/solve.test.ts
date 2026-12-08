@@ -62,6 +62,33 @@ describe('solveAC', () => {
     expect(rel(cabs(s.nodeVoltages.get('3')!), I * XL)).toBeLessThan(1e-4);
   });
 
+  it('Quelle mit Innenwiderstand: reeller Abgabestrom mit Vorzeichen wie in solveDC', () => {
+    const c: Circuit = {
+      id: 'ri',
+      components: [
+        { kind: 'vsource', id: 'U1', pos: '1', neg: '0', U: 3, Ri: 50 },
+        { kind: 'resistor', id: 'R1', a: '1', b: '0', R: 100 },
+      ],
+    };
+    const s = solveAC(c, 1000);
+    expect(s.branchCurrents.get('U1')!.re).toBeCloseTo(0.02, 9);
+    expect(s.branchCurrents.get('U1')!.im).toBeCloseTo(0, 9);
+    expect(s.branchCurrents.get('R1')!.re).toBeCloseTo(0.02, 9);
+    expect(s.nodeVoltages.get('1')!.re).toBeCloseTo(2, 9);
+    // ideale Quelle: ebenfalls positiv bei Abgabe
+    const ideal = solveAC(
+      {
+        id: 'ideal',
+        components: [
+          { kind: 'vsource', id: 'U1', pos: '1', neg: '0', U: 3 },
+          { kind: 'resistor', id: 'R1', a: '1', b: '0', R: 100 },
+        ],
+      },
+      1000,
+    );
+    expect(ideal.branchCurrents.get('U1')!.re).toBeCloseTo(0.03, 9);
+  });
+
   it('Stromquelle, offener Schalter, gezogene Brücke, Sicherung und Draht', () => {
     const c: Circuit = {
       id: 'misc',

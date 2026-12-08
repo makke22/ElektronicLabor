@@ -330,13 +330,13 @@ export const glossary: readonly GlossaryEntry[] = [
     id: 'effektivwert',
     de: 'Effektivwert',
     it: 'valore efficace',
-    note: 'Der Wert einer Wechselspannung, der in einem Widerstand dieselbe Wärme erzeugt wie eine gleich große Gleichspannung. Multimeter auf V~ und mA~ zeigen ihn an.',
+    note: 'Der Effektivwert einer Wechselspannung ist die Gleichspannung, die in einem Widerstand dieselbe Wärme erzeugt. Bei Sinus gilt U = Û / √2. Multimeter auf V~ und mA~ zeigen ihn an (bei anderen Kurvenformen nur Geräte mit „True RMS“).',
   },
   {
     id: 'funktionsgenerator',
     de: 'Funktionsgenerator',
     it: 'generatore di funzioni',
-    note: 'Messgerät, das Wechselspannungen mit einstellbarer Kurvenform (Sinus, Rechteck), Frequenz und Spannung liefert. Innenwiderstand meist 50 Ω.',
+    note: 'Signalquelle im Labor, die Wechselspannungen mit einstellbarer Kurvenform (Sinus, Rechteck), Frequenz und Spannung liefert. Innenwiderstand meist 50 Ω.',
   },
   {
     id: 'oszilloskop',

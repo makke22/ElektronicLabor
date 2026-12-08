@@ -25,6 +25,7 @@ import {
   HORIZON,
   indexAt,
   measureMarks,
+  randomSupercaps,
   sceneOf,
   STEP,
   surgeCrossing,
@@ -244,6 +245,9 @@ export interface SupercapDiscoverProps {
   onStage1Change?: (values: readonly (number | null)[]) => void;
   /** nach dem Wechsel von einem Wechselstrom-Versuch die Auswahl „Aufbau“ fokussieren */
   focusSetup?: boolean;
+  /** Kapazitäten der Supercaps im Realmodus (fest je Bauteil, überdauern den Wechsel) */
+  initialCReal?: readonly number[];
+  onCRealChange?: (c: readonly number[]) => void;
 }
 
 /** Entdecken: Versuche aus dem Arbeitsblatt „Der Superkondensator“ (Gleichstrom-Teil) */
@@ -255,6 +259,8 @@ export function SupercapDiscover({
   stage1: stage1Init = [],
   onStage1Change,
   focusSetup = false,
+  initialCReal,
+  onCRealChange,
 }: SupercapDiscoverProps = {}) {
   useEffect(() => {
     if (!focusSetup) return;
@@ -273,9 +279,11 @@ export function SupercapDiscover({
     onRealisticChange?.(r);
   };
   // realistisch: fester Zufallswert je Bauteil, −20 % … +50 % (einstellbar)
-  const [cReal, setCReal] = useState<readonly number[]>(() =>
-    [0, 1].map(() => Math.round(SUPERCAP.C * (0.8 + Math.random() * 0.7))),
-  );
+  const [cReal, setCRealState] = useState<readonly number[]>(initialCReal ?? randomSupercaps);
+  const setCReal = (c: readonly number[]) => {
+    setCRealState(c);
+    onCRealChange?.(c);
+  };
   const [reversed, setReversed] = useState(false);
   const [on, setOn] = useState(false);
 

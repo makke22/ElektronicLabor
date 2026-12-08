@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { randomKofferCaps } from './acExperiment';
+import { randomSupercaps } from './experiment';
 import { SupercapAcDiscover } from './SupercapAcDiscover';
 import { SupercapDiscover } from './SupercapDiscover';
 import { isAc, type Figure } from './figures';
@@ -11,6 +13,9 @@ export function SupercapExperiments() {
   const [fig, setFig] = useState<Figure>('charge');
   const [realistic, setRealistic] = useState(false);
   const [stage1, setStage1] = useState<readonly (number | null)[]>([]);
+  // Toleranzwerte im Realmodus: fest je Bauteil, auch beim Wechsel der Ansicht
+  const [kofferCaps] = useState(randomKofferCaps);
+  const [supercaps, setSupercaps] = useState(randomSupercaps);
   /** nach einem Wechsel zwischen den Ansichten die Auswahl „Aufbau“ wieder fokussieren */
   const [switched, setSwitched] = useState(false);
 
@@ -28,6 +33,7 @@ export function SupercapExperiments() {
         onRealisticChange={setRealistic}
         onSelect={select}
         focusSetup={switched}
+        cReal={kofferCaps}
       />
     );
   }
@@ -40,6 +46,8 @@ export function SupercapExperiments() {
       onSelectAc={select}
       stage1={stage1}
       onStage1Change={setStage1}
+      initialCReal={supercaps}
+      onCRealChange={setSupercaps}
       focusSetup={switched}
     />
   );

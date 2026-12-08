@@ -27,7 +27,6 @@ import { ModuleLayout } from '../shared/ModuleLayout';
 import {
   acRead,
   acSceneOf,
-  C_TOLERANCE,
   FREQUENCIES,
   GEN_RI,
   KOFFER_C,
@@ -48,6 +47,8 @@ export interface SupercapAcDiscoverProps {
   onSelect: (fig: Figure) => void;
   /** nach einem Wechsel des Aufbaus die Auswahl fokussieren (die Ansicht wurde neu aufgebaut) */
   focusSetup?: boolean;
+  /** tatsächliche Kapazitäten der Koffer-Kondensatoren im Realmodus (fest je Sitzung) */
+  cReal: readonly number[];
 }
 
 const MODEL_OPTIONS = [
@@ -71,6 +72,8 @@ const C_OPTIONS = KOFFER_C.map((c, k) => ({
 const TIMEBASE: readonly number[] = [
   10e-6, 20e-6, 50e-6, 100e-6, 200e-6, 500e-6, 1e-3, 2e-3, 5e-3, 10e-3, 20e-3, 50e-3,
 ];
+/** mehr Perioden auf dem Schirm löst die Darstellung (600 Stützstellen) nicht auf */
+const SCOPE_MAX_PERIODS = 150;
 const VOLTS: readonly number[] = [0.2, 0.5, 1, 2, 5];
 const R_SCOPE: readonly number[] = KOFFER_R;
 
@@ -79,15 +82,16 @@ const fmtmA = (i: number) => formatWithUnit(i * 1000, 'mA', 2);
 const tsvNum = (v: number, d: number) => formatWithUnit(v, '', d);
 /** Frequenz: „1 kHz“, „50 Hz“, „2 MHz“ */
 const fmtF = (f: number) =>
-  f >= 1e6 ? `${f / 1e6} MHz` : f >= 1e3 ? `${f / 1e3} kHz`.replace('.', ',') : `${f} Hz`;
+  f >= 1e6
+    ? formatWithUnit(f / 1e6, 'MHz', 0)
+    : f >= 1e3
+      ? formatWithUnit(f / 1e3, 'kHz', 0)
+      : formatWithUnit(f, 'Hz', 0);
 /** Zeit je Teil: „500 µs“, „1 ms“ */
 const fmtT = (t: number) =>
   t >= 1e-3 ? formatWithUnit(t * 1e3, 'ms', t * 1e3 < 1 ? 1 : 0) : formatWithUnit(t * 1e6, 'µs', 0);
 const fmtTime = (t: number, base: number) =>
   base >= 1e-3 || Math.abs(t) >= 1e-3 ? formatWithUnit(t * 1e3, 'ms', 2) : formatWithUnit(t * 1e6, 'µs', 1);
-
-/** zufällige Abweichung je Kondensator im Rahmen der Toleranz (fest für die Sitzung) */
-const randomCaps = () => KOFFER_C.map((c) => c * (1 + (Math.random() * 2 - 1) * C_TOLERANCE));
 
 /** Tabellenkopf mit echtem Index: „C_1“ → C₁ */
 function Sym({ s }: { s: string }) {
@@ -145,9 +149,9 @@ export function SupercapAcDiscover({
   onRealisticChange,
   onSelect,
   focusSetup = false,
+  cReal,
 }: SupercapAcDiscoverProps) {
   const info = FIGURES[fig];
-  const [cReal] = useState<readonly number[]>(randomCaps);
   const caps = realistic ? cReal : KOFFER_C;
   const [status, setStatus] = useState('');
 
@@ -221,15 +225,16 @@ export function SupercapAcDiscover({
 
   const scene = acScene ?? scopeScene!;
 
+  /** Generator oder Rechenmodell geändert: alte Messwerte passen nicht mehr zu den neuen */
+  const clearTable = (what: string) => {
+    if (Object.keys(seriesRec).length === 0 && !parallelRec) return;
+    setSeriesRec({});
+    setParallelRec(null);
+    setStatus(`${what}. Die Tabelle wurde geleert: Miss alle Werte mit derselben Einstellung.`);
+  };
   const changeFrequency = (k: number) => {
     setFIdx(k);
-    if (Object.keys(seriesRec).length > 0 || parallelRec) {
-      setSeriesRec({});
-      setParallelRec(null);
-      setStatus(
-        `Frequenz ${fmtF(FREQUENCIES[k]!)}. Die Tabelle wurde geleert: Miss alle Werte bei derselben Frequenz.`,
-      );
-    }
+    clearTable(`Frequenz ${fmtF(FREQUENCIES[k]!)}`);
   };
 
   // ── Tabellen ──
@@ -473,6 +478,12 @@ export function SupercapAcDiscover({
                 }}
                 label={`Oszilloskop: ${wave === 'square' ? 'Rechteck' : 'Sinus'} ${formatWithUnit(uss, 'V', 1)} Spitze-Spitze, ${fmtF(fs)}. Kanal 1 Generator durchgezogen, Kanal 2 Kondensator gestrichelt. Zeitbasis ${fmtT(tb)} je Teil, Kanal 1 ${formatWithUnit(VOLTS[v1Idx]!, 'V', 1)} je Teil, Kanal 2 ${formatWithUnit(VOLTS[v2Idx]!, 'V', 1)} je Teil.`}
               />
+              {fs * tb * DIV_X > SCOPE_MAX_PERIODS && (
+                <Callout variant="hint" title="Zeitbasis zu langsam">
+                  Auf dem Schirm lägen {formatWithUnit(fs * tb * DIV_X, '', 0)} Perioden. So viele kann das
+                  Bild nicht auflösen, du siehst nur ein Muster. Stell eine kürzere Zeitbasis ein.
+                </Callout>
+              )}
               <p className={styles.note} aria-hidden="true">
                 <span className={styles.scopeKey1}>— Kanal 1: Generator</span> ·{' '}
                 <span className={styles.scopeKey2}>- - Kanal 2: Kondensator</span> · {fmtT(tb)}/Teil · K1{' '}
@@ -674,12 +685,16 @@ export function SupercapAcDiscover({
               label="Rechenmodell"
               options={MODEL_OPTIONS}
               value={realistic ? 'real' : 'ideal'}
-              onChange={(m) => onRealisticChange(m === 'real')}
+              onChange={(m) => {
+                onRealisticChange(m === 'real');
+                clearTable(m === 'real' ? 'Rechenmodell realistisch' : 'Rechenmodell ideal');
+              }}
             />
           </div>
           {realistic && (
             <p className={styles.note}>
-              Generator mit 50 Ω Innenwiderstand, Kondensatoren mit ±10 % Toleranz
+              Generator mit 50 Ω Innenwiderstand, Kondensatoren mit ±10 % Toleranz (Aufdruck K, typisch für
+              Folienkondensatoren)
               {fig === 'ac-parallel' ? ', Amperemeter mit 0,83 Ω' : ''}.
             </p>
           )}
@@ -690,7 +705,15 @@ export function SupercapAcDiscover({
                 <span className={styles.groupLabel} aria-hidden="true">
                   Kurvenform
                 </span>
-                <SegmentedControl label="Kurvenform" options={WAVE_OPTIONS} value={wave} onChange={setWave} />
+                <SegmentedControl
+                  label="Kurvenform"
+                  options={WAVE_OPTIONS}
+                  value={wave}
+                  onChange={(w) => {
+                    setWave(w);
+                    if (w === 'square') setUss((u) => Math.min(u, 14));
+                  }}
+                />
               </div>
               <Slider
                 label="Frequenz f"
@@ -706,12 +729,12 @@ export function SupercapAcDiscover({
                 quantity="voltage"
                 value={uss}
                 min={0}
-                max={20}
+                max={wave === 'square' ? 14 : 19.8}
                 step={0.1}
                 largeStep={1}
                 onChange={setUss}
                 format={(v) => formatWithUnit(v, 'V', 1)}
-                hint="Offset so, dass die Kurve bei 0 V beginnt."
+                hint="Offset so, dass die Kurve bei 0 V beginnt. Höchstens 7 V Effektivwert (Rechteck 14 V, Sinus 19,8 V Spitze-Spitze)."
               />
               <h3 className={styles.subTitle}>RC-Glied</h3>
               <Slider
@@ -797,7 +820,10 @@ export function SupercapAcDiscover({
                 max={7}
                 step={0.01}
                 largeStep={0.1}
-                onChange={setU}
+                onChange={(v) => {
+                  setU(v);
+                  clearTable(`Spannung ${formatWithUnit(v, 'V', 2)}`);
+                }}
                 format={(v) => formatWithUnit(v, 'V', 2)}
                 hint={
                   realistic
