@@ -303,6 +303,12 @@ export const glossary: readonly GlossaryEntry[] = [
     note: 'Widerstand und Kondensator zusammen. Der Widerstand begrenzt den Lade- und Entladestrom und bestimmt mit C die Zeitkonstante τ = R · C.',
   },
   {
+    id: 'rl-glied',
+    de: 'RL-Glied',
+    it: 'circuito RL',
+    note: 'Widerstand und Spule zusammen. Der Widerstand bestimmt den Endstrom und mit L die Zeitkonstante τ = L / R.',
+  },
+  {
     id: 'laden-entladen',
     de: 'Laden / Entladen',
     it: 'carica / scarica',
@@ -325,12 +331,26 @@ export const glossary: readonly GlossaryEntry[] = [
     note: 'Kenngröße einer Spule.',
   },
   {
+    id: 'selbstinduktion',
+    de: 'Selbstinduktion',
+    it: 'autoinduzione',
+    symbol: 'u_\\text{L}',
+    unit: 'V (Volt)',
+    note: 'Vorgang, bei dem eine Spule bei einer Stromänderung selbst eine Spannung erzeugt. Sie wirkt gegen die Änderung. Die dabei entstehende Spannung $u_\\text{L}$ heißt Selbstinduktionsspannung.',
+  },
+  {
+    id: 'freilaufdiode',
+    de: 'Freilaufdiode',
+    it: 'diodo di ricircolo (diodo di libera circolazione)',
+    note: 'Diode parallel zu einer Spule (z. B. Relais), in Sperrrichtung zur Betriebsspannung. Beim Abschalten fließt der Strom über sie weiter. Die Spannung an der Spule bleibt dann bei etwa 0,7 V, es gibt keinen Funken. Dafür klingt der Strom langsamer ab.',
+  },
+  {
     id: 'zeitkonstante',
     de: 'Zeitkonstante',
     it: 'costante di tempo',
     symbol: '\\tau',
     unit: 's (Sekunde)',
-    note: 'Beim Kondensator $\\tau = R \\cdot C$.',
+    note: 'Beim Kondensator $\\tau = R \\cdot C$, bei der Spule $\\tau = \\frac{L}{R}$. Nach 5 τ gilt der Vorgang als beendet.',
   },
   {
     id: 'schwingkreis',

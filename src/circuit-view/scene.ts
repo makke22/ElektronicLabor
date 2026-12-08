@@ -538,6 +538,94 @@ export function rcScene({ U, R, C, arrangement, mode, u0 = [] }: RcSceneParams):
   };
 }
 
+export interface RlSceneParams {
+  U: number;
+  /** Vorwiderstand in Ω (liegt beim Ein- und beim Ausschalten im Kreis) */
+  R: number;
+  /** Induktivität in H */
+  L: number;
+  /** Entladewiderstand in Ω: nimmt beim Ausschalten den Strom der Spule auf */
+  RE: number;
+  /** Schalterstellung: einschalten (S₁ zu, S₂ offen) oder ausschalten (S₁ offen, S₂ zu) */
+  mode: 'on' | 'off';
+  /** Anfangsstrom der Spule in A (Standard 0) */
+  i0?: number | undefined;
+}
+
+/**
+ * RL-Glied mit Umschaltung: Quelle U1, S₁ (einschalten), Vorwiderstand R1, Spule L1. Beim
+ * Ausschalten öffnet S₁ und S₂ schließt: Der Strom der Spule fließt über R1 und den
+ * Entladewiderstand RE weiter, an der Spule entsteht die Spannungsspitze −i·(R + R_E).
+ * Augenblickswerte klein (CEI EN 60027-1): u_R, u_L, i; die Quellenspannung U ist konstant.
+ */
+export function rlScene({ U, R, L, RE, mode, i0 = 0 }: RlSceneParams): Scene {
+  const xK = SRC_X + 20 * GRID; // 256: Umschaltpunkt
+  const xL = SRC_X + 40 * GRID; // 416
+  const bottom = TOP + 24 * GRID; // 256
+  const yMid = (TOP + bottom) / 2;
+  const src: Component = { kind: 'vsource', id: 'U1', pos: '1', neg: '0', U };
+  const s1: Component = { kind: 'switch', id: 'S1', a: '1', b: 'k', closed: mode === 'on' };
+  const s2: Component = { kind: 'switch', id: 'S2', a: 'k', b: 'e', closed: mode === 'off' };
+  const re: Component = { kind: 'resistor', id: 'RE', a: 'e', b: '0', R: RE };
+  const res: Component = { kind: 'resistor', id: 'R1', a: 'k', b: 'a', R };
+  const coil: Component =
+    i0 === 0
+      ? { kind: 'inductor', id: 'L1', a: 'a', b: '0', L }
+      : { kind: 'inductor', id: 'L1', a: 'a', b: '0', L, i0 };
+
+  const B = new LayoutBuilder();
+  const [sp, sn] = B.place(src, {
+    at: { x: SRC_X, y: yMid },
+    rotation: 90,
+    label: '',
+    labelSide: 'right',
+    voltageSymbol: 'U',
+  });
+  const [s1a, s1b] = B.place(s1, { at: { x: (SRC_X + xK) / 2, y: TOP }, rotation: 0, labelSide: 'above' });
+  const k = B.point('k', { x: xK, y: TOP });
+  const [s2a, s2b] = B.place(s2, { at: { x: xK, y: TOP + 7 * GRID }, rotation: 90, labelSide: 'left' });
+  const [rea, reb] = B.place(re, {
+    at: { x: xK, y: TOP + 17 * GRID },
+    rotation: 90,
+    label: 'R_E',
+    labelSide: 'left',
+  });
+  const [ra, rb] = B.place(res, {
+    at: { x: (xK + xL) / 2, y: TOP },
+    rotation: 0,
+    labelSide: 'above',
+    voltageSymbol: 'u_R',
+  });
+  const [la, lb] = B.place(coil, {
+    at: { x: xL, y: yMid },
+    rotation: 90,
+    labelSide: 'right',
+    voltageSymbol: 'u_L',
+  });
+  const g0 = B.point('0', { x: xK, y: bottom });
+  const lBot = B.point('0#l', { x: xL, y: bottom });
+
+  B.wire({ from: sp, to: s1a, via: [{ x: SRC_X, y: TOP }], carries: [term('S1')] });
+  B.wire({ from: s1b, to: k, carries: [term('S1')] });
+  B.wire({ from: k, to: s2a, carries: [term('S2')] });
+  B.wire({ from: s2b, to: rea, carries: [term('RE')] });
+  B.wire({ from: reb, to: g0, carries: [term('RE')] });
+  B.wire({ from: k, to: ra, carries: [term('R1')] });
+  B.wire({ from: rb, to: la, via: [{ x: xL, y: TOP }], carries: [term('L1')] });
+  B.wire({ from: lb, to: lBot, carries: [term('L1')] });
+  // Zählpfeil i auf dem langen unteren Leiter: dort ist Platz, und beim Ein- und Ausschalten
+  // fließt hier derselbe Strom in dieselbe Richtung
+  B.wire({ from: lBot, to: g0, carries: [term('L1')], currentSymbol: 'i', currentLabelSide: 'below' });
+  B.wire({ from: g0, to: sn, via: [{ x: SRC_X, y: bottom }], carries: [term('S1')] });
+
+  return {
+    id: 'rl',
+    title: 'RL-Glied: Quelle, Umschalter, Widerstand, Spule und Entladewiderstand',
+    circuit: { id: 'rl', components: [src, s1, s2, re, res, coil] },
+    schematic: B.build(),
+  };
+}
+
 /**
  * Parallelschaltung mit 2–6 Zweigen nebeneinander, Knotenpunkte nach CEI EN 60617.
  * Mit `ammeter` sitzt ein Amperemeter `A1` in der Hauptleitung (at = 0, Gesamtstrom I) oder im

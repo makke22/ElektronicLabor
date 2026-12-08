@@ -35,6 +35,7 @@ import {
 import {
   BatterySymbol,
   CapacitorSymbol,
+  InductorSymbol,
   FuseSymbol,
   JunctionDot,
   LedSymbol,
@@ -104,6 +105,7 @@ function partValue(c: Component): string | null {
   if (c.kind === 'isource') return formatQuantity(c.I, 'A');
   if (c.kind === 'led') return LED_COLOR[c.color];
   if (c.kind === 'capacitor') return formatQuantity(c.C, 'F');
+  if (c.kind === 'inductor') return formatQuantity(c.L, 'H');
   return null;
 }
 
@@ -137,6 +139,8 @@ function renderSymbol(c: Component, p: PartPlacement, solution?: Solution): Reac
       return <MeterSymbol {...common} letter={meterLetter(c.mode)} />;
     case 'capacitor':
       return <CapacitorSymbol {...common} />;
+    case 'inductor':
+      return <InductorSymbol {...common} />;
     case 'led':
       return (
         <g style={{ '--led-light': LED_LIGHT[c.color] } as CSSProperties}>
@@ -464,7 +468,8 @@ export function SchematicView({
             const ua = na === null ? NaN : solution!.nodeVoltages.get(na);
             const ub = nb === null ? NaN : solution!.nodeVoltages.get(nb);
             if (ua === undefined || ub === undefined || !Number.isFinite(ua - ub)) return null;
-            const U = ua - ub;
+            // Rundungsrest der Differenz zweier großer Knotenspannungen (12 V − 11,9999999875 V) als 0
+            const U = Math.abs(ua - ub) < 1e-6 * Math.max(1, Math.abs(ua), Math.abs(ub)) ? 0 : ua - ub;
             const vertical = isVertical(p);
             const side = opposite[p.labelSide ?? (vertical ? 'right' : 'above')];
             const [ta, tb] = terminalPoints(p);
@@ -488,12 +493,15 @@ export function SchematicView({
             const head = { x: c0.x + dir.x * (half - 6), y: c0.y + dir.y * (half - 6) };
             const text = formatQuantity(Math.abs(U), 'V');
             const lines = vertical ? [p.voltageSymbol, text] : [`${p.voltageSymbol} = ${text}`];
+            // Richtung ansagen: Beim Umpolen (z. B. Spule beim Abschalten) dreht sich der Pfeil
+            const dirWord =
+              dir.y > 0 ? 'nach unten' : dir.y < 0 ? 'nach oben' : dir.x > 0 ? 'nach rechts' : 'nach links';
             return (
               <g
                 key={`u-${c.id}`}
                 className={styles.voltage}
                 role="img"
-                aria-label={`Spannung ${spokenSymbol(p.voltageSymbol)} an ${c.id}: ${spoken(Math.abs(U), 'V')}`}
+                aria-label={`Spannung ${spokenSymbol(p.voltageSymbol)} an ${c.id}: ${spoken(Math.abs(U), 'V')}, Pfeil ${dirWord}`}
               >
                 <path className={styles.arrowLine} d={pathD([start, end])} />
                 <path className={styles.arrowHead} d={arrowHeadPath(head, dir, 6)} />

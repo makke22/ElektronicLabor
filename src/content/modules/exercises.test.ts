@@ -106,6 +106,26 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     const C = givenValue(ex, 'C_1') + givenValue(ex, 'C_2');
     return [C, C * givenValue(ex, 'R')];
   },
+  'inductor-tau': (ex) => {
+    const t = givenValue(ex, 'L') / givenValue(ex, 'R');
+    return [t, 5 * t];
+  },
+  'inductor-strom': (ex) => {
+    const I = givenValue(ex, 'U') / givenValue(ex, 'R');
+    const tau = givenValue(ex, 'L') / givenValue(ex, 'R');
+    return [I, I * (1 - Math.exp(-givenValue(ex, 't') / tau))];
+  },
+  'inductor-spannung': (ex) => {
+    const tau = givenValue(ex, 'L') / givenValue(ex, 'R');
+    return [givenValue(ex, 'U'), givenValue(ex, 'U') * Math.exp(-givenValue(ex, 't') / tau)];
+  },
+  'inductor-induktion': (ex) => [
+    (givenValue(ex, 'L') * givenValue(ex, '\\Delta i')) / givenValue(ex, '\\Delta t'),
+  ],
+  'inductor-spitze': (ex) => {
+    const Rg = givenValue(ex, 'R') + givenValue(ex, 'R_\\text{E}');
+    return [(givenValue(ex, 'U') / givenValue(ex, 'R')) * Rg, givenValue(ex, 'L') / Rg];
+  },
   'capacitor-reihe': (ex) => {
     const [C1, C2] = [givenValue(ex, 'C_1'), givenValue(ex, 'C_2')];
     const C = 1 / (1 / C1 + 1 / C2);
@@ -154,6 +174,11 @@ const NO_CIRCUIT = new Set([
   'capacitor-entladen',
   'capacitor-parallel',
   'capacitor-reihe',
+  'inductor-tau',
+  'inductor-strom',
+  'inductor-spannung',
+  'inductor-induktion',
+  'inductor-spitze',
 ]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);

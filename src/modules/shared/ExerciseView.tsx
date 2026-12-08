@@ -42,6 +42,7 @@ const QUANTITY_OF: Record<BaseUnit, Quantity> = {
   Ω: 'resistance',
   W: 'power',
   F: 'capacitance',
+  H: 'inductance',
   s: 'time',
 };
 

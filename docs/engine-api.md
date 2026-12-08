@@ -82,6 +82,17 @@ nearestE(value: number, series: 'E12' | 'E24'): number
   - Sonderfall: Parallele Kondensatoren mit verschiedenem u0 gleichen sich bei t = 0 sofort aus. Danach stimmt die Rechnung, i(0) ist dann aber bedeutungslos (riesiger Wert durch den Halteleitwert). Die Module erzeugen diesen Fall nicht.
   - Ereignisse werden über alle Schritte gesammelt, jede Art einmal je Bauteil. Sicherungen und LEDs gelten je Schritt (kein Gedächtnis).
 
+## Spule
+
+- `{ kind: 'inductor'; id; a; b; L; i0? }` – L in H, ideale Spule ohne Wicklungswiderstand. Anfangsstrom i0 (Standard 0) fließt von a nach b. Verbraucherzählpfeil: u_L = φ(a) − φ(b), u_L = L · di/dt.
+- `solveDC`: Spule = Kurzschluss (Leitwert 1/R_ON, R_ON = 1 µΩ). Sie zählt für die Kurzschlusserkennung als idealer Leiter, eine Quelle nur über Spulen meldet `short-circuit`.
+- `solveTransient`:
+  - t = 0: Die Spule hält i0 (Begleitmodell mit sehr kleinem Leitwert h/L · 10⁻⁶, Quelle −i0/g); die Spannung springt, z. B. u_L(0) = U beim Einschalten oder −I · (R + R_E) beim Abschalten. Der Zweigstrom bei k = 0 ist genau i0.
+  - Zwei Schritte Euler rückwärts (g = h/L, U = −iₙ/g), danach Trapezregel (g = h/(2L), U = −iₙ/g − uₙ).
+  - Genauigkeit wie beim Kondensator (bezogen auf U/R bzw. U, gegen `analytic/rl.ts`): h = τ/400 → 6 · 10⁻⁶, h = τ/80 → 1,5 · 10⁻⁴. Empfehlung: mindestens 80 Schritte je τ des **schnellsten** Vorgangs.
+  - Grenze: Für h > 2 τ ist der Verstärkungsfaktor der Trapezregel (1 − h/2τ)/(1 + h/2τ) negativ, der Strom wechselt von Schritt zu Schritt das Vorzeichen (h = 4 τ: −1,3 % von i0). Die Module wählen tEnd = 5 τ mit 400 Schritten (h = τ/80). Für Schwingkreis und Schaltungen mit zwei Speichern (Phase 6): nach Schaltereignissen neu mit Euler starten oder h an das kleinste τ anpassen.
+  - Sonderfall: Spule mit i0 ≠ 0 ohne Strompfad (offener Schalter, kein Entladewiderstand). Die Rechnung liefert u(0) ≈ −10⁹ V und danach i = 0, ohne Ereignis. Das Ergebnis ist bedeutungslos (in Wirklichkeit ein Funke). Die Module erzeugen diesen Fall nicht; ein eigenes Ereignis ist offen.
+
 ## Normbezüge und Darstellung
 
 - Messgeräte: CEI EN 61010-1 und CEI EN 61010-2-033 (Handmultimeter, Messkategorien CAT); Gerätesicherungen: CEI EN 60127.

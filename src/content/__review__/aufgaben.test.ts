@@ -161,6 +161,22 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const Cg = (g(ex, 'C_1') * g(ex, 'C_2')) / (g(ex, 'C_1') + g(ex, 'C_2'));
       return { Cg, U1: (Cg * g(ex, 'U')) / g(ex, 'C_1') };
     }
+    case 'inductor-tau': {
+      const tau = g(ex, 'L') / g(ex, 'R');
+      return { tau, t5: 5 * tau };
+    }
+    case 'inductor-strom': {
+      const I = g(ex, 'U') / g(ex, 'R');
+      return { I, i: I * (1 - Math.exp((-g(ex, 't') * g(ex, 'R')) / g(ex, 'L'))) };
+    }
+    case 'inductor-spannung':
+      return { u0: g(ex, 'U'), uL: g(ex, 'U') * Math.exp((-g(ex, 't') * g(ex, 'R')) / g(ex, 'L')) };
+    case 'inductor-induktion':
+      return { u: (g(ex, 'L') * g(ex, '\\Delta i')) / g(ex, '\\Delta t') };
+    case 'inductor-spitze': {
+      const Rg = g(ex, 'R') + g(ex, 'R_\\text{E}');
+      return { peak: (g(ex, 'U') / g(ex, 'R')) * Rg, tau: g(ex, 'L') / Rg };
+    }
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
   }
@@ -177,8 +193,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 35 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(35);
+  it('alle 40 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(40);
   });
 
   for (const tpl of templates) {
@@ -226,6 +242,7 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
           tpl.moduleId === 'meter' ||
           tpl.moduleId === 'led' ||
           tpl.moduleId === 'capacitor' ||
+          tpl.moduleId === 'inductor' ||
           NO_CIRCUIT_BB.has(tpl.id);
         expect(c !== undefined, ex.id).toBe(!noCircuit);
         if (!c) continue;
@@ -283,6 +300,30 @@ describe('Review Phase 5 (Kondensator): Schülerweg mit den Tabellenwerten aus d
       const uc = g(ex, 'U_0') * REST[n]!;
       expect(rel(uc, gapVal(ex, 'uc')), `Seed ${seed}`).toBeLessThan(0.02);
       expect(rel(uc / g(ex, 'R'), gapVal(ex, 'i')), `Seed ${seed}`).toBeLessThan(0.02);
+    }
+  });
+});
+
+describe('Review Phase 5 (Spule): Schülerweg mit den Tabellenwerten aus dem Hinweis', () => {
+  // Hinweise: Strom nach 1/2/3 τ 63/86/95 %, Spannung 36,8/13,5/5,0 % von U
+  const RISE = { 1: 0.63, 2: 0.86, 3: 0.95 } as Record<number, number>;
+  const REST = { 1: 0.368, 2: 0.135, 3: 0.05 } as Record<number, number>;
+  const nOf = (ex: ReturnType<NonNullable<ReturnType<typeof findTemplate>>['generate']>) =>
+    Math.round((g(ex, 't') * g(ex, 'R')) / g(ex, 'L'));
+  it('inductor-strom: 2000 Seeds liegen innerhalb ±2 %', () => {
+    const tpl = findTemplate('inductor-strom')!;
+    for (let seed = 1; seed <= 2000; seed++) {
+      const ex = tpl.generate(seed);
+      const i = (g(ex, 'U') / g(ex, 'R')) * RISE[nOf(ex)]!;
+      expect(rel(i, gapVal(ex, 'i')), `Seed ${seed}`).toBeLessThan(0.02);
+    }
+  });
+  it('inductor-spannung: 2000 Seeds liegen innerhalb ±2 %', () => {
+    const tpl = findTemplate('inductor-spannung')!;
+    for (let seed = 1; seed <= 2000; seed++) {
+      const ex = tpl.generate(seed);
+      const uL = g(ex, 'U') * REST[nOf(ex)]!;
+      expect(rel(uL, gapVal(ex, 'uL')), `Seed ${seed}`).toBeLessThan(0.02);
     }
   });
 });

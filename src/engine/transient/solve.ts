@@ -1,13 +1,20 @@
 /**
- * Zeitverlauf (Transientenrechnung) für Schaltungen mit Kondensatoren, docs/PLAN.md § 4.
+ * Zeitverlauf (Transientenrechnung) für Schaltungen mit Kondensatoren und Spulen, docs/PLAN.md § 4.
  *
- * Jeder Kondensator wird je Zeitschritt h durch ein Begleitmodell ersetzt (Leitwert g mit
- * Ersatzspannung U, i = g · (u − U)), dann löst die MNA aus mna/solve wie im Gleichstromfall:
+ * Jeder Speicher wird je Zeitschritt h durch ein Begleitmodell ersetzt (Leitwert g mit
+ * Ersatzspannung U, i = g · (u − U)), dann löst die MNA aus mna/solve wie im Gleichstromfall.
  *
- * - t = 0: Der Kondensator hält seine Anfangsspannung u0 (sehr großer Leitwert, Ersatzspannung u0).
+ * Kondensator (Zustand: Spannung):
+ * - t = 0: hält seine Anfangsspannung u0 (sehr großer Leitwert, Ersatzspannung u0).
  *   So entsteht der Sprung des Stroms im Einschaltaugenblick, z. B. i(0) = U/R beim Laden.
  * - die ersten zwei Schritte Euler rückwärts: g = C/h, U = u_n (dämpft Schwingen nach dem Sprung)
  * - danach Trapezregel: g = 2C/h, U = u_n + i_n/g (Genauigkeit 2. Ordnung)
+ *
+ * Spule (Zustand: Strom), i = i_n + Δi:
+ * - t = 0: hält ihren Anfangsstrom i0 (sehr kleiner Leitwert, Ersatzstrom i0). So entsteht der
+ *   Sprung der Spannung, z. B. u_L(0) = U beim Einschalten oder die Spitze beim Abschalten.
+ * - Euler rückwärts: i_{n+1} = i_n + (h/L)·u_{n+1} → g = h/L, U = −i_n/g
+ * - Trapezregel: i_{n+1} = i_n + (h/2L)·(u_{n+1} + u_n) → g = h/(2L), U = −i_n/g − u_n
  *
  * Sicherungen und LEDs werden in jedem Schritt wie im Gleichstromfall geprüft; ein Durchbrennen
  * gilt nur für diesen Schritt (die Module der Zeitrechnung enthalten keine solchen Bauteile).
@@ -27,7 +34,7 @@ export interface TransientResult {
   t: Float64Array;
   /** Knotenpotentiale gegen Masse je Zeitpunkt (Knoten ohne Verbindung zur Masse: NaN) */
   nodeVoltages: Map<NodeId, Float64Array>;
-  /** Bauteilströme je Zeitpunkt, Vorzeichen wie bei solveDC (Kondensator: von a nach b) */
+  /** Bauteilströme je Zeitpunkt, Vorzeichen wie bei solveDC (Kondensator, Spule: von a nach b) */
   branchCurrents: Map<ComponentId, Float64Array>;
   /** Ereignisse aller Schritte, jede Art einmal je Bauteil */
   events: SimEvent[];
@@ -75,12 +82,17 @@ export function solveTransient(c: Circuit, { tEnd, steps = 2000 }: TransientOpti
   for (let k = 0; k < n; k++) t[k] = k * h;
 
   const caps = c.components.filter((x) => x.kind === 'capacitor');
+  const coils = c.components.filter((x) => x.kind === 'inductor');
   // Zustand je Kondensator: Spannung und Strom am Ende des letzten Schritts
   const u = new Map<ComponentId, number>();
   const i = new Map<ComponentId, number>();
   for (const cap of caps) {
     u.set(cap.id, cap.u0 ?? 0);
     i.set(cap.id, 0);
+  }
+  for (const coil of coils) {
+    u.set(coil.id, 0);
+    i.set(coil.id, coil.i0 ?? 0);
   }
 
   const seen = new Set<string>();
@@ -94,6 +106,19 @@ export function solveTransient(c: Circuit, { tEnd, steps = 2000 }: TransientOpti
       else {
         const g = (2 * cap.C) / h;
         companions.set(cap.id, { g, U: un + i.get(cap.id)! / g });
+      }
+    }
+    for (const coil of coils) {
+      const in_ = i.get(coil.id)!;
+      if (k === 0) {
+        const g = h / coil.L / HOLD_FACTOR;
+        companions.set(coil.id, { g, U: -in_ / g });
+      } else if (k <= EULER_STEPS) {
+        const g = h / coil.L;
+        companions.set(coil.id, { g, U: -in_ / g });
+      } else {
+        const g = h / (2 * coil.L);
+        companions.set(coil.id, { g, U: -in_ / g - u.get(coil.id)! });
       }
     }
     const r = solveCore(c, companions);
@@ -122,6 +147,13 @@ export function solveTransient(c: Circuit, { tEnd, steps = 2000 }: TransientOpti
       // Bei t = 0 gilt genau u0; danach die berechnete Spannung
       if (k > 0) u.set(cap.id, r.phi[a]! - r.phi[b]!);
       i.set(cap.id, branchCurrents.get(cap.id)![k]!);
+    }
+    for (const coil of coils) {
+      const j = r.nodeIndex;
+      u.set(coil.id, r.phi[j.get(coil.a)!]! - r.phi[j.get(coil.b)!]!);
+      // Bei t = 0 gilt genau i0; danach der berechnete Strom
+      if (k > 0) i.set(coil.id, branchCurrents.get(coil.id)![k]!);
+      else branchCurrents.get(coil.id)![0] = i.get(coil.id)!;
     }
   }
   return { t, nodeVoltages, branchCurrents, events, ok };
