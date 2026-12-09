@@ -4,6 +4,10 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Geändert
+
+- Lizenz: MIT durch „Alle Rechte vorbehalten“ (© Markus Rienzner) ersetzt. Die Live-Version bleibt für den Unterricht kostenlos nutzbar.
+
 ### Hinzugefügt
 
 - Claude-Code-Setup: Skill `/modul-abschluss` (Checkliste vom Modul-Branch bis zum PR), Hook nach jeder Dateiänderung (Prettier + Regelprüfung) und `scripts/check-rules.mjs` (keine DIN/VDE, keine Farbwerte außerhalb der Tokens), auch in der CI.

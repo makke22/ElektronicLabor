@@ -42,4 +42,6 @@ Projektregeln: [`CLAUDE.md`](CLAUDE.md) · Plan: [`docs/PLAN.md`](docs/PLAN.md) 
 
 ## Lizenz
 
-[MIT](LICENSE)
+© 2026 Markus Rienzner. Alle Rechte vorbehalten.
+
+Die Live-Version darf im Unterricht kostenlos genutzt werden. Kopieren, Verändern, Weitergeben und kommerzielle Nutzung des Codes sind ohne schriftliche Zustimmung nicht erlaubt. Details: [LICENSE](LICENSE).

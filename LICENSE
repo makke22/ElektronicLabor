@@ -1,21 +1,40 @@
-MIT License
+ElektroLab – Lizenz
 
-Copyright (c) 2026 ElektroLab-Mitwirkende
+Copyright © 2026 Markus Rienzner. Alle Rechte vorbehalten.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Diese Software (Quellcode, Lerninhalte, Aufgaben, Grafiken, Texte und
+Dokumentation) ist urheberrechtlich geschützt und Eigentum von Markus Rienzner.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Erlaubte Nutzung
+   Die öffentlich bereitgestellte Version von ElektroLab
+   (https://makke22.github.io/ElektronicLabor/) darf von Schülerinnen,
+   Schülern und Lehrkräften kostenlos im Unterricht und zum Lernen
+   verwendet werden.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Nicht erlaubt ohne schriftliche Zustimmung des Rechteinhabers
+   - den Quellcode oder Teile davon zu kopieren, zu verändern oder in
+     andere Projekte zu übernehmen,
+   - die Software oder Teile davon weiterzugeben, zu veröffentlichen,
+     selbst zu betreiben (eigene Kopie oder Instanz) oder zu
+     unterlizenzieren,
+   - die Software oder darauf aufbauende Werke zu verkaufen oder auf
+     andere Weise kommerziell zu nutzen.
+
+   Dass der Quellcode auf GitHub einsehbar ist, räumt keine weiteren
+   Nutzungsrechte ein.
+
+3. Software von Dritten
+   Mitgelieferte Bibliotheken von Dritten (siehe package.json) unterliegen
+   weiterhin ihren eigenen Lizenzen.
+
+4. Frühere Versionen
+   Versionen bis einschließlich Commit 9266663 wurden unter der MIT-Lizenz
+   veröffentlicht. Für alle späteren Versionen gilt ausschließlich diese
+   Lizenz.
+
+5. Gewährleistung
+   Die Software wird ohne Gewähr bereitgestellt. Der Rechteinhaber haftet
+   nicht für Schäden, die aus ihrer Nutzung entstehen, soweit gesetzlich
+   zulässig.
+
+Anfragen zu Lizenzen und Schullizenzen: über GitHub (https://github.com/makke22).
