@@ -50,6 +50,7 @@ const QUANTITY: Readonly<Record<string, string>> = {
   H: 'eine Induktivität',
   s: 'eine Zeit',
   Hz: 'eine Frequenz',
+  VA: 'eine Scheinleistung',
   J: 'eine Energie',
   C: 'eine Ladung',
 };
@@ -66,7 +67,7 @@ const ALIASES: Readonly<Partial<Record<BaseUnit, readonly (readonly [string, num
   ],
 };
 
-const OTHER_UNITS = ['V', 'A', 'Ω', 'W', 'F', 'H', 's', 'Hz', 'J', 'C'] as const;
+const OTHER_UNITS = ['VA', 'V', 'A', 'Ω', 'W', 'F', 'H', 's', 'Hz', 'J', 'C'] as const;
 
 const BARE_NUMBER = /^[+-]?(\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/;
 

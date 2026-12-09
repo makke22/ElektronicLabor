@@ -161,6 +161,25 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     const tau = givenValue(ex, 'R') * givenValue(ex, 'C');
     return [tau, givenValue(ex, 'U') * (1 - Math.exp(-givenValue(ex, 't') / tau))];
   },
+  'transformer-spannung': (ex) => [(givenValue(ex, 'U_1') * givenValue(ex, 'N_2')) / givenValue(ex, 'N_1')],
+  'transformer-strom': (ex) => {
+    const P = givenValue(ex, 'U_2') * givenValue(ex, 'I_2');
+    return [P, P / givenValue(ex, 'U_1')];
+  },
+  'transformer-last': (ex) => {
+    const n = givenValue(ex, 'N_2') / givenValue(ex, 'N_1');
+    const U2 = givenValue(ex, 'U_1') * n;
+    const I2 = U2 / givenValue(ex, 'R_\\text{L}');
+    return [U2, I2, I2 * n];
+  },
+  'transformer-typenschild': (ex) => [
+    givenValue(ex, 'S') / givenValue(ex, 'U_1'),
+    givenValue(ex, 'S') / givenValue(ex, 'U_2'),
+  ],
+  'transformer-wirkungsgrad': (ex) => {
+    const P2 = givenValue(ex, 'U_2') ** 2 / givenValue(ex, 'R_\\text{L}');
+    return [P2, givenValue(ex, 'P_1') - P2];
+  },
   'supercap-ueberbrueckung': (ex) => [
     (givenValue(ex, 'C') * givenValue(ex, '\\Delta U')) / givenValue(ex, 'I'),
     2.5 / givenValue(ex, 'R_\\text{ESR}'),
@@ -246,6 +265,11 @@ const NO_CIRCUIT = new Set([
   'supercap-xc',
   'supercap-ac-reihe',
   'supercap-oszi',
+  'transformer-spannung',
+  'transformer-strom',
+  'transformer-last',
+  'transformer-typenschild',
+  'transformer-wirkungsgrad',
 ]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
@@ -317,19 +341,28 @@ describe.each(templates.map((t) => [t.id, t] as const))('Vorlage %s', (id, tpl) 
         });
       }
 
+      // Transformator: Netz- und Typenschildwerte (Kleinspannung ≤ 50 V, bis 250 VA), keine Schülerschaltung
+      const trafo = id.startsWith('transformer-');
       for (const g of ex.gaps) {
         expect(Number.isFinite(g.expected), where).toBe(true);
         expect(g.expected, `${where}: ${g.id}`).toBeGreaterThan(0);
-        expect(g.tolerance).toBe(0.02);
+        // Ausnahme: Verlustleistung als kleine Differenz, Toleranz auf 1 % der Eingangsleistung bezogen
+        if (g.id === 'Pv') expect(g.tolerance).toBeGreaterThanOrEqual(0.02);
+        else expect(g.tolerance).toBe(0.02);
+        if (trafo) {
+          if (g.unit === 'A') expect(g.expected, where).toBeLessThanOrEqual(15);
+          if (g.unit === 'V') expect(g.expected, where).toBeLessThanOrEqual(50);
+          if (g.unit === 'W') expect(g.expected, where).toBeLessThanOrEqual(250);
+        }
         // Ausnahme: Kurzschlussstrom des Superkondensators (Rechnung, keine Schülerschaltung)
-        if (g.unit === 'A' && g.id !== 'Ik') expect(g.expected, where).toBeLessThanOrEqual(I_MAX);
+        if (g.unit === 'A' && g.id !== 'Ik' && !trafo) expect(g.expected, where).toBeLessThanOrEqual(I_MAX);
         if (g.unit === 'Ω') {
           expect(g.expected, where).toBeGreaterThanOrEqual(1);
           expect(g.expected, where).toBeLessThanOrEqual(100e3);
         }
         // Messbereiche gehen bis 600 V; Schülerschaltungen bleiben bei Kleinspannung
-        if (g.unit === 'V') expect(g.expected, where).toBeLessThanOrEqual((c ? 24 : 600) + 1e-9);
-        if (g.unit === 'W' && !g.id.startsWith('Pges')) {
+        if (g.unit === 'V' && !trafo) expect(g.expected, where).toBeLessThanOrEqual((c ? 24 : 600) + 1e-9);
+        if (g.unit === 'W' && !g.id.startsWith('Pges') && !trafo) {
           expect(g.expected, where).toBeLessThanOrEqual(P_MAX * (1 + 1e-9));
         }
         // Anzeigeeinheit passt und lässt sinnvolle Zahlen zu (0,1 … 9999)

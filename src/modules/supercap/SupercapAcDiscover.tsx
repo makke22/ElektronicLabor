@@ -37,7 +37,7 @@ import {
 } from './acExperiment';
 import { toTsv } from './experiment';
 import { FIGURE_OPTIONS, FIGURES, type Figure } from './figures';
-import { DIV_X, Oscilloscope, TRIGGER_DIV, type ScopeChannel } from './Oscilloscope';
+import { DIV_X, Oscilloscope, TRIGGER_DIV, type ScopeChannel } from '../../charts';
 import styles from './SupercapDiscover.module.css';
 
 export interface SupercapAcDiscoverProps {

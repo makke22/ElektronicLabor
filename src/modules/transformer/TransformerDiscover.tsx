@@ -1,0 +1,301 @@
+/**
+ * Entdecken, Transformator: Versuchstrafo mit Wechselspulen (250/500/1000 Windungen) am Stelltrafo
+ * (Wechsel- oder Gleichspannung), Messgeräte A₁/V₁/A₂/V₂, Last R_L oder Leerlauf, Leistungen und
+ * Wirkungsgrad, dazu u₁ und u₂ auf dem Oszilloskop.
+ */
+import { useDeferredValue, useMemo, useState } from 'react';
+import { SchematicView } from '../../circuit-view';
+import { DIV_X, Oscilloscope, type ScopeChannel } from '../../charts';
+import { transformer } from '../../content';
+import { LAB_TRANSFORMER, type LabCoil } from '../../engine';
+import { Callout } from '../../ui/components/Callout';
+import { Card } from '../../ui/components/Card';
+import { QuantityBadge } from '../../ui/components/QuantityBadge';
+import { SegmentedControl } from '../../ui/components/SegmentedControl';
+import { Slider } from '../../ui/components/Slider';
+import { formatWithUnit } from '../../ui/format';
+import { DiscoverTasks } from '../shared/DiscoverTasks';
+import { ModuleLayout } from '../shared/ModuleLayout';
+import { autoVoltsPerDiv, LOADS, phaseText, readTrafo, sceneOf } from './experiment';
+import styles from './TransformerDiscover.module.css';
+
+const COIL_OPTIONS = LAB_TRANSFORMER.coils.map((n) => ({
+  value: String(n) as `${LabCoil}`,
+  label: String(n),
+}));
+const SUPPLY_OPTIONS = [
+  { value: 'ac' as const, label: 'Wechsel ~', ariaLabel: 'Wechsel' },
+  { value: 'dc' as const, label: 'Gleich' },
+];
+const MODEL_OPTIONS = [
+  { value: 'ideal' as const, label: 'Ideal' },
+  { value: 'real' as const, label: 'Realistisch' },
+];
+const loadKey = (r: number | null) => (r === null ? 'open' : String(r));
+const LOAD_OPTIONS = LOADS.map((r) => ({
+  value: loadKey(r),
+  label: r === null ? 'offen' : String(r),
+  ariaLabel: r === null ? 'offen (Leerlauf)' : `${r} Ohm`,
+}));
+
+/** Zeitbasis: 5 ms je Teil zeigt bei 50 Hz zweieinhalb Perioden */
+const T_PER_DIV = 5e-3;
+const SQRT2 = Math.SQRT2;
+
+/** Strom: unter 1 A in mA */
+const fmtI = (i: number) => (Math.abs(i) < 1 ? formatWithUnit(i * 1e3, 'mA', 1) : formatWithUnit(i, 'A', 2));
+const fmtU = (u: number) => formatWithUnit(u, 'V', 2);
+const fmtP = (p: number) => (Math.abs(p) < 1 ? formatWithUnit(p * 1e3, 'mW', 0) : formatWithUnit(p, 'W', 2));
+/** Rundungsrest als 0 zeigen */
+const clean = (x: number) => (Math.abs(x) < 1e-9 || !Number.isFinite(x) ? 0 : x);
+
+export function TransformerDiscover() {
+  const [U, setU] = useState(6);
+  const [ac, setAc] = useState(true);
+  const [realistic, setRealistic] = useState(false);
+  const [N1, setN1] = useState<LabCoil>(500);
+  const [N2, setN2] = useState<LabCoil>(250);
+  const [RL, setRL] = useState<number | null>(null);
+  const [status, setStatus] = useState('');
+
+  // Schaltplan, Rechnung und Oszilloskop folgen allen Reglern unterbrechbar (flüssiges Ziehen und Umschalten)
+  const live = useMemo(() => ({ U, ac, N1, N2, RL, realistic }), [U, ac, N1, N2, RL, realistic]);
+  const params = useDeferredValue(live);
+  const scene = useMemo(() => sceneOf(params), [params]);
+  const r = useMemo(() => readTrafo(params, scene), [params, scene]);
+  const u = params.N1 / params.N2;
+  const eta = params.ac && params.RL !== null && r.P1 > 1e-6 ? r.P2 / r.P1 : null;
+
+  const U1 = clean(r.U1);
+  const I1 = clean(r.I1);
+  const U2 = clean(r.U2);
+  const I2 = clean(r.I2);
+  const P1 = clean(r.P1);
+  const P2 = clean(r.P2);
+
+  const highVoltage = params.ac && U2 > U1 && U2 >= 23.95;
+
+  const v1 = autoVoltsPerDiv(SQRT2 * U1);
+  const v2 = autoVoltsPerDiv(SQRT2 * U2);
+  const channels = useMemo<readonly [ScopeChannel, ScopeChannel]>(() => {
+    const w = 2 * Math.PI * LAB_TRANSFORMER.f;
+    return [
+      { name: 'Kanal 1: u₁', vPerDiv: v1, at: (t) => SQRT2 * U1 * Math.sin(w * t) },
+      { name: 'Kanal 2: u₂', vPerDiv: v2, at: (t) => SQRT2 * U2 * Math.sin(w * t + r.phase) },
+    ];
+  }, [v1, v2, U1, U2, r.phase]);
+
+  const schematicLabel = `Schaltplan: ${params.ac ? 'Stelltransformator' : 'Netzgerät'} ${formatWithUnit(params.U, 'Volt', 1)}${params.ac ? ' Wechselspannung' : ' Gleichspannung'}, Amperemeter A 1, Voltmeter V 1, Transformator mit ${params.N1} und ${params.N2} Windungen, Amperemeter A 2, Voltmeter V 2, ${params.RL === null ? 'Last offen' : `Lastwiderstand ${formatWithUnit(params.RL, 'Ohm', 0)}`}.`;
+  const schematicEl = useMemo(
+    () => <SchematicView scene={scene} label={schematicLabel} className={styles.schematic} />,
+    // schematicLabel ergibt sich aus denselben Werten wie die Szene
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scene],
+  );
+  const tasksEl = useMemo(() => <DiscoverTasks tasks={transformer.discover} />, []);
+
+  // gleiche Höhe auf dem Schirm und gleiche Phase: Kanal 2 liegt genau auf Kanal 1
+  const overlap = U2 > 0 && Math.abs(U1 / v1 - U2 / v2) < 0.02 && Math.abs(r.phase) < 0.02;
+  const peakText = (x: number) => formatWithUnit(SQRT2 * x, 'Volt', 1);
+  const scopeLabel = `Oszilloskop, 50 Hertz: Kanal 1 u 1 durchgezogen, Kanal 2 u 2 gestrichelt, 5 Millisekunden je Teil. u 1 Scheitelwert ${peakText(U1)} bei ${formatWithUnit(v1, 'Volt', 1)} je Teil, u 2 Scheitelwert ${peakText(U2)} bei ${formatWithUnit(v2, 'Volt', 1)} je Teil. ${U2 > 0 ? phaseText(r.phase) : 'u 2 ist eine Nulllinie.'}${overlap ? ' Die Kurven liegen übereinander.' : ''}`;
+
+  return (
+    <ModuleLayout
+      simulation={
+        <Card as="section" aria-labelledby="tr-circuit-title" className={styles.circuitCard}>
+          <h2 id="tr-circuit-title" className={styles.cardTitle}>
+            Versuchstransformator
+          </h2>
+          {schematicEl}
+          <ul className={styles.results} aria-label="Messwerte">
+            <li>
+              <QuantityBadge quantity="voltage" symbol={<>U₁</>} value={fmtU(U1)} unit="" />
+            </li>
+            <li>
+              <QuantityBadge quantity="current" symbol={<>I₁</>} value={fmtI(I1)} unit="" />
+            </li>
+            <li>
+              <QuantityBadge quantity="voltage" symbol={<>U₂</>} value={fmtU(U2)} unit="" />
+            </li>
+            <li>
+              <QuantityBadge quantity="current" symbol={<>I₂</>} value={fmtI(I2)} unit="" />
+            </li>
+          </ul>
+          <ul className={styles.results} aria-label="Leistung und Übersetzung">
+            <li>
+              <QuantityBadge
+                quantity="count"
+                name="Übersetzungsverhältnis"
+                symbol={<>ü</>}
+                value={formatWithUnit(u, '', 2).trim()}
+                unit=""
+              />
+            </li>
+            <li>
+              <QuantityBadge quantity="power" symbol={<>P₁</>} value={fmtP(P1)} unit="" />
+            </li>
+            <li>
+              <QuantityBadge quantity="power" symbol={<>P₂</>} value={fmtP(P2)} unit="" />
+            </li>
+            {eta !== null && (
+              <li>
+                <QuantityBadge
+                  quantity="count"
+                  name="Wirkungsgrad"
+                  symbol={<>η</>}
+                  value={formatWithUnit(eta * 100, '%', 1)}
+                  unit=""
+                />
+              </li>
+            )}
+          </ul>
+          {/* Live-Region mit festem Text: meldet nur Kurzschluss und Strombegrenzung, nicht jeden Reglerschritt */}
+          <p role="status" className="visually-hidden">
+            {!params.ac && r.short
+              ? 'Achtung: Kurzschluss. Das Netzgerät ist in der Strombegrenzung.'
+              : !params.ac && r.limited
+                ? 'Achtung: Das Netzgerät ist in der Strombegrenzung.'
+                : ''}
+          </p>
+          {!params.ac && (
+            <Callout variant="warning" title={r.short ? 'Kurzschluss' : 'Gleichspannung am Trafo'}>
+              {r.short
+                ? `Eine ideale Wicklung hat keinen Widerstand. An Gleichspannung ist sie ein Kurzschluss. Das Netzgerät geht in die Strombegrenzung (${fmtI(LAB_TRANSFORMER.psuLimit)}), seine Spannung bricht auf fast 0 V ein. Auf der Sekundärseite entsteht keine Spannung.`
+                : `Ohne Änderung des Magnetfelds wird nichts übertragen: U₂ = 0 V. Bei Wechselspannung bremst der Blindwiderstand der Wicklung den Strom. Bei Gleichspannung begrenzt ihn nur der kleine Kupferwiderstand (${fmtI(I1)}). Die Wicklung wird heiß.${r.limited ? ' Das Netzgerät geht in die Strombegrenzung.' : ''}`}
+            </Callout>
+          )}
+        </Card>
+      }
+      secondary={
+        <Card as="section" aria-labelledby="tr-scope-title" className={styles.circuitCard}>
+          <h2 id="tr-scope-title" className={styles.cardTitle}>
+            Oszilloskop
+          </h2>
+          {params.ac ? (
+            <>
+              <Oscilloscope
+                tPerDiv={T_PER_DIV}
+                periods={LAB_TRANSFORMER.f * T_PER_DIV * DIV_X}
+                channels={channels}
+                zeroDiv={4}
+                label={scopeLabel}
+              />
+              <p className={styles.note}>
+                <span className={styles.key1}>
+                  <span aria-hidden="true">— </span>Kanal 1: u₁ ({formatWithUnit(v1, 'V', 1)}/Teil)
+                </span>{' '}
+                ·{' '}
+                <span className={styles.key2}>
+                  <span aria-hidden="true">- - </span>Kanal 2: u₂ ({formatWithUnit(v2, 'V', 1)}/Teil)
+                </span>{' '}
+                · 5 ms/Teil
+              </p>
+            </>
+          ) : (
+            <p className={styles.note}>Bei Gleichspannung zeigt das Oszilloskop nur waagrechte Linien.</p>
+          )}
+        </Card>
+      }
+      inspector={
+        <Card as="section" aria-labelledby="tr-controls-title" className={styles.controls}>
+          <h2 id="tr-controls-title" className={styles.cardTitle}>
+            Versuch
+          </h2>
+          <div className={styles.group}>
+            <span className={styles.groupLabel} aria-hidden="true">
+              Spannung
+            </span>
+            <SegmentedControl
+              label="Spannungsart"
+              options={SUPPLY_OPTIONS}
+              value={ac ? 'ac' : 'dc'}
+              onChange={(v) => {
+                setAc(v === 'ac');
+                setStatus(v === 'ac' ? '' : 'Gleichspannung: Sekundärspannung 0 Volt');
+              }}
+            />
+          </div>
+          <div className={styles.group}>
+            <span className={styles.groupLabel} aria-hidden="true">
+              Rechenmodell
+            </span>
+            <SegmentedControl
+              label="Rechenmodell"
+              options={MODEL_OPTIONS}
+              value={realistic ? 'real' : 'ideal'}
+              onChange={(m) => setRealistic(m === 'real')}
+            />
+          </div>
+          {realistic && (
+            <p className={styles.note}>
+              Wicklungswiderstände 0,6 Ω / 2,5 Ω / 9,5 Ω, Streuung (Kopplung 97 %), Eisenverluste, Amperemeter
+              mit 0,03 Ω, Netzgerät mit Strombegrenzung 5 A.
+            </p>
+          )}
+          <Slider
+            label={ac ? 'Spannung U (Effektivwert)' : 'Spannung U'}
+            quantity="voltage"
+            value={U}
+            min={0}
+            max={LAB_TRANSFORMER.uMax}
+            step={0.5}
+            largeStep={2}
+            onChange={setU}
+            format={(v) => formatWithUnit(v, 'V', 1)}
+            formatSpoken={(v) => `${formatWithUnit(v, 'Volt', 1)}`}
+          />
+          <div className={styles.group}>
+            <span className={styles.groupLabel} aria-hidden="true">
+              Primärspule N₁ (Windungen)
+            </span>
+            <SegmentedControl
+              label="Primärspule N 1, Windungen"
+              options={COIL_OPTIONS}
+              value={String(N1) as `${LabCoil}`}
+              onChange={(v) => setN1(Number(v) as LabCoil)}
+            />
+          </div>
+          <div className={styles.group}>
+            <span className={styles.groupLabel} aria-hidden="true">
+              Sekundärspule N₂ (Windungen)
+            </span>
+            <SegmentedControl
+              label="Sekundärspule N 2, Windungen"
+              options={COIL_OPTIONS}
+              value={String(N2) as `${LabCoil}`}
+              onChange={(v) => setN2(Number(v) as LabCoil)}
+            />
+          </div>
+          <div className={styles.group}>
+            <span className={styles.groupLabel} aria-hidden="true">
+              Last R<sub>L</sub> in Ω
+            </span>
+            <SegmentedControl
+              label="Last R L"
+              options={LOAD_OPTIONS}
+              value={loadKey(RL)}
+              wrap
+              className={styles.loadControl}
+              onChange={(v) => setRL(v === 'open' ? null : Number(v))}
+            />
+          </div>
+          {/* Live-Region mit festem Text: meldet nur das Überschreiten der Schwelle */}
+          <p role="status" className="visually-hidden">
+            {highVoltage ? 'Achtung: Auf der Sekundärseite liegen 24 Volt Wechselspannung oder mehr.' : ''}
+          </p>
+          {highVoltage && (
+            <Callout variant="warning" title="Hohe Spannung">
+              Auf der Sekundärseite liegen 24 V~ oder mehr. Über 25 V~ ist Berühren bei nasser Haut oder in
+              feuchten Räumen nicht mehr sicher, über 50 V~ endet die Kleinspannung.
+            </Callout>
+          )}
+          <p role="status" className="visually-hidden">
+            {status}
+          </p>
+        </Card>
+      }
+    >
+      {tasksEl}
+    </ModuleLayout>
+  );
+}

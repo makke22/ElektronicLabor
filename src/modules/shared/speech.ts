@@ -26,12 +26,21 @@ const SYMBOLS: ReadonlyArray<[RegExp, string]> = [
   [/\\pi\b\s*/g, ' pi '],
   [/\//g, ' durch '],
   [/\\tau/g, 'tau'],
+  [/\\eta/g, 'eta'],
+  [/\\ddot\{u\}/g, 'ü'],
+  [/\\%/g, ' Prozent'],
   [/\\Delta\s*/g, 'Delta '],
   [/\\ln\b/g, ' natürlicher Logarithmus von '],
   [/\\[,;:! ]/g, ' '],
   [/\\(?:left|right)/g, ''],
   [/=/g, ' gleich '],
   [/\+/g, ' plus '],
+  [/\\(?:le|leq)\b/g, ' kleiner oder gleich '],
+  [/\\(?:ge|geq)\b/g, ' größer oder gleich '],
+  [/<|\\lt\b/g, ' kleiner als '],
+  [/>|\\gt\b/g, ' größer als '],
+  // Minus nur als Rechenzeichen zwischen Leerzeichen (nicht im Vorzeichen „−5“)
+  [/ [-−] /g, ' minus '],
 ];
 
 /** texToSpeech('I = \\dfrac{U}{R}') → „I gleich U durch R“ */

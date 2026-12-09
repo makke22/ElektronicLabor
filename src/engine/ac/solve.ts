@@ -10,11 +10,17 @@
  * (ohne: R_ON); Spannungsmesser mit VOLTMETER_R; Stromquelle als Zeiger I. LEDs (nichtlinear)
  * sind nicht vorgesehen: `ok: false`. Anfangswerte (u0, i0) spielen im eingeschwungenen
  * Zustand keine Rolle.
+ *
+ * Transformator: ideal (u1 = ü·u2, N1·i1 + N2·i2 = 0) oder mit L1 als gekoppelte Spulen
+ * (L2 = L1·(N2/N1)², M = k·√(L1·L2)); R1/R2 in Reihe zu den Wicklungen, RFe parallel zur
+ * Primärwicklung. Ergebnis: `branchCurrents.get(id)` = Strom in p1 hinein,
+ * `branchCurrents.get(id + '.2')` = Strom aus s1 heraus (an die Last abgegeben).
  */
 import type { Circuit, ComponentId, NodeId } from '../model/types';
 import { GROUND } from '../model/types';
 import { VOLTMETER_R } from '../meter/spec';
 import { R_ON } from '../mna/solve';
+import { secondaryId } from '../model/transformer';
 import { cabs, cadd, cdiv, cmul, csub, cx, type Complex } from './complex';
 
 export interface ACSolution {
@@ -80,6 +86,19 @@ export function solveAC(circuit: Circuit, f: number): ACSolution {
   type Two = { id: ComponentId; a: number; b: number; y: Complex | null; src?: Complex };
   const twos: Two[] = [];
   const ideal: { id: ComponentId; a: number; b: number; U: number }[] = [];
+  /** Transformatoren: innere Wicklungsanschlüsse x–p2 (primär) und y–s2 (sekundär) */
+  const xfm: {
+    id: ComponentId;
+    x: number;
+    p2: number;
+    y: number;
+    s2: number;
+    N1: number;
+    N2: number;
+    L1: number;
+    k: number;
+    RFe: number;
+  }[] = [];
   let ok = true;
   for (const c of circuit.components) {
     switch (c.kind) {
@@ -124,12 +143,26 @@ export function solveAC(circuit: Circuit, f: number): ACSolution {
       case 'led':
         ok = false;
         break;
+      case 'transformer': {
+        const p1 = idx(c.p1);
+        const p2 = idx(c.p2);
+        const s1 = idx(c.s1);
+        const s2 = idx(c.s2);
+        // Wicklungswiderstände über innere Knoten (Namen mit „#“ erscheinen nicht im Ergebnis)
+        const x = c.R1 ? idx(`${c.id}#x`) : p1;
+        const y = c.R2 ? idx(`${c.id}#y`) : s1;
+        if (c.R1) twos.push({ id: `${c.id}#R1`, a: p1, b: x, y: cx(1 / c.R1) });
+        if (c.R2) twos.push({ id: `${c.id}#R2`, a: y, b: s1, y: cx(1 / c.R2) });
+        if (c.RFe) twos.push({ id: `${c.id}#Fe`, a: x, b: p2, y: cx(1 / c.RFe) });
+        xfm.push({ id: c.id, x, p2, y, s2, N1: c.N1, N2: c.N2, L1: c.L1 ?? 0, k: c.k ?? 1, RFe: c.RFe ?? 0 });
+        break;
+      }
     }
   }
 
   const n = nodes.length;
   const m = ideal.length;
-  const size = n + m;
+  const size = n + m + 2 * xfm.length;
   const A: Complex[][] = Array.from({ length: size }, () => Array.from({ length: size }, () => cx(0)));
   const rhs: Complex[] = Array.from({ length: size }, () => cx(0));
   const add = (r: number, c: number, v: Complex) => {
@@ -158,13 +191,43 @@ export function solveAC(circuit: Circuit, f: number): ACSolution {
     rhs[r] = cx(s.U);
   });
 
+  xfm.forEach((t, j) => {
+    const r1 = n + m + 2 * j;
+    const r2 = r1 + 1;
+    // Unbekannte r1: Strom in den Wicklungsanfang x, r2: Strom in den Wicklungsanfang y
+    add(t.x, r1, cx(1));
+    add(t.p2, r1, cx(-1));
+    add(t.y, r2, cx(1));
+    add(t.s2, r2, cx(-1));
+    add(r1, t.x, cx(1));
+    add(r1, t.p2, cx(-1));
+    if (t.L1 > 0) {
+      const L2 = t.L1 * (t.N2 / t.N1) ** 2;
+      const M = t.k * Math.sqrt(t.L1 * L2);
+      add(r1, r1, cx(0, -w * t.L1));
+      add(r1, r2, cx(0, -w * M));
+      add(r2, t.y, cx(1));
+      add(r2, t.s2, cx(-1));
+      add(r2, r1, cx(0, -w * M));
+      add(r2, r2, cx(0, -w * L2));
+    } else {
+      const u = t.N1 / t.N2;
+      add(r1, t.y, cx(-u));
+      add(r1, t.s2, cx(u));
+      add(r2, r1, cx(t.N1));
+      add(r2, r2, cx(t.N2));
+    }
+  });
+
   const x = size > 0 ? solveLinear(A, rhs) : [];
   const nodeVoltages = new Map<NodeId, Complex>([[GROUND, cx(0)]]);
   const branchCurrents = new Map<ComponentId, Complex>();
   if (!x || x.some((v) => !Number.isFinite(v.re) || !Number.isFinite(v.im))) {
     return { f, nodeVoltages, branchCurrents, ok: false };
   }
-  nodes.forEach((nd, i) => nodeVoltages.set(nd, x[i]!));
+  nodes.forEach((nd, i) => {
+    if (!nd.includes('#')) nodeVoltages.set(nd, x[i]!);
+  });
   const phi = (i: number) => (i < 0 ? cx(0) : x[i]!);
   for (const t of twos) {
     const u = csub(phi(t.a), phi(t.b));
@@ -173,9 +236,16 @@ export function solveAC(circuit: Circuit, f: number): ACSolution {
       // Quelle mit Ri: Abgabe = Ersatzstrom minus Strom im Innenleitwert (a = neg, b = pos)
       i = t.y ? csub(t.src, cmul(t.y, csub(phi(t.b), phi(t.a)))) : t.src;
     }
-    branchCurrents.set(t.id, i);
+    if (!t.id.includes('#')) branchCurrents.set(t.id, i);
   }
   // Stromunbekannte der idealen Quelle: Strom von pos durch die Quelle nach neg → Abgabe = −x
   ideal.forEach((s, k) => branchCurrents.set(s.id, cx(-x[n + k]!.re, -x[n + k]!.im)));
+  xfm.forEach((t, j) => {
+    const i2 = x[n + m + 2 * j + 1]!;
+    // Strom in p1 = Wicklungsstrom + Strom im Eisenverlustwiderstand
+    const fe = t.RFe ? cdiv(csub(phi(t.x), phi(t.p2)), cx(t.RFe)) : cx(0);
+    branchCurrents.set(t.id, cadd(x[n + m + 2 * j]!, fe));
+    branchCurrents.set(secondaryId(t.id), cx(-i2.re, -i2.im));
+  });
   return { f, nodeVoltages, branchCurrents, ok };
 }

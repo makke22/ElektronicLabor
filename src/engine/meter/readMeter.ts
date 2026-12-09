@@ -2,6 +2,7 @@
  * Anzeige des Digitalmultimeters (3½ Stellen). Das Messgerät ist Teil der Schaltung und wird
  * mit seiner Innenschaltung mitgerechnet (docs/engine-api.md, „Multimeter-Modell“).
  */
+import { expandTransformers } from '../model/transformer';
 import type { Circuit, Meter, MeterReading, SimEvent } from '../model/types';
 import { solveCore, type CoreResult } from '../mna/solve';
 import { siPrefix } from '../units/prefix';
@@ -74,7 +75,8 @@ function voltageBetween(r: CoreResult, plus: string, com: string): number {
 /**
  * Liest die Anzeige des Messgeräts `meterId`. Wirft nie; unbekannte Id oder `off` → leeres Display.
  */
-export function readMeter(c: Circuit, meterId: string): MeterReading {
+export function readMeter(circuit: Circuit, meterId: string): MeterReading {
+  const c = expandTransformers(circuit);
   const index = c.components.findIndex((x) => x.id === meterId && x.kind === 'meter');
   if (index < 0) return { ...BLANK, events: [] };
   const meter = c.components[index] as Meter;

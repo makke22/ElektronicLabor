@@ -8,3 +8,5 @@ export { UI_LINE_PATTERNS, buildUIData } from './uiData';
 export type { UIChartLine, UIPoint } from './uiData';
 export { axisTitle, formatDecimal, formatSignificant, formatTicks, niceCeil } from './format';
 export { MAX_PIXEL_RATIO } from './dpr';
+export { Oscilloscope, DIV_X, DIV_Y, TRIGGER_DIV, ZERO_DIV } from './Oscilloscope';
+export type { OscilloscopeProps, ScopeChannel } from './Oscilloscope';

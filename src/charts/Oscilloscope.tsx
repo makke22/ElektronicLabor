@@ -7,8 +7,8 @@
  * Die Darstellung ist ein Bild (role="img"); die Werte gibt es zusätzlich als Tabelle.
  */
 import { useEffect, useRef } from 'react';
-import { readChartTheme, subscribeThemeChange } from '../../charts/theme';
-import { MAX_PIXEL_RATIO } from '../../charts/dpr';
+import { readChartTheme, subscribeThemeChange } from './theme';
+import { MAX_PIXEL_RATIO } from './dpr';
 import styles from './Oscilloscope.module.css';
 
 export const DIV_X = 10;
@@ -32,11 +32,13 @@ export interface OscilloscopeProps {
   /** Perioden auf dem Schirm (ab etwa 60: Hüllkurve statt Linie) */
   periods: number;
   channels: readonly [ScopeChannel, ScopeChannel];
-  /** Cursorzeit in s relativ zum Trigger */
-  cursor: number;
+  /** Cursorzeit in s relativ zum Trigger (ohne: kein Cursor) */
+  cursor?: number | undefined;
   label: string;
   /** Canvas für den PNG-Export */
   onCanvas?: (el: HTMLCanvasElement | null) => void;
+  /** Nullinie in Teilen über dem unteren Rand (Standard ZERO_DIV; 4 = Mitte, für Wechselspannung) */
+  zeroDiv?: number;
 }
 
 const SAMPLES = 600;
@@ -45,8 +47,35 @@ const ENVELOPE_PERIODS = 60;
 /** Stützstellen je Pixelspalte für die Hüllkurve */
 const ENVELOPE_SUB = 8;
 
-export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanvas }: OscilloscopeProps) {
+export function Oscilloscope({
+  tPerDiv,
+  periods,
+  channels,
+  cursor,
+  label,
+  onCanvas,
+  zeroDiv = ZERO_DIV,
+}: OscilloscopeProps) {
   const own = useRef<HTMLCanvasElement | null>(null);
+  // Farben aus den Tokens zwischenspeichern (getComputedStyle nur beim Einhängen und Themewechsel)
+  const colors = useRef<{ theme: ReturnType<typeof readChartTheme>; c1: string; bg: string } | null>(null);
+  const drawRef = useRef<() => void>(() => {});
+
+  // Größe und Theme beobachten: nur beim Einhängen, damit eine Wertänderung nur einmal zeichnet
+  useEffect(() => {
+    const canvas = own.current;
+    if (!canvas) return;
+    const ro = new ResizeObserver(() => drawRef.current());
+    ro.observe(canvas);
+    const unsubscribe = subscribeThemeChange(() => {
+      colors.current = null;
+      drawRef.current();
+    });
+    return () => {
+      ro.disconnect();
+      unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = own.current;
@@ -65,14 +94,21 @@ export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanv
       }
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      const theme = readChartTheme(canvas);
-      const cs = getComputedStyle(canvas);
-      const tok = (n: string, fb: string) => cs.getPropertyValue(n).trim() || fb;
-      const c1 = tok('--color-label', theme.colors.label);
+      if (!colors.current) {
+        const theme = readChartTheme(canvas);
+        const cs = getComputedStyle(canvas);
+        const tok = (n: string, fb: string) => cs.getPropertyValue(n).trim() || fb;
+        colors.current = {
+          theme,
+          c1: tok('--color-label', theme.colors.label),
+          bg: tok('--color-grouped-bg-tertiary', theme.surface),
+        };
+      }
+      const { theme, c1, bg } = colors.current;
       const c2 = theme.colors.voltage;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Hintergrund mitzeichnen, damit das PNG nicht durchsichtig ist
-      ctx.fillStyle = tok('--color-grouped-bg-tertiary', theme.surface);
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, cssW, cssH);
       const dx = cssW / DIV_X;
       const dy = cssH / DIV_Y;
@@ -100,7 +136,7 @@ export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanv
       }
       ctx.stroke();
 
-      const yOf = (u: number, ch: ScopeChannel) => cssH - (ZERO_DIV + u / ch.vPerDiv) * dy;
+      const yOf = (u: number, ch: ScopeChannel) => cssH - (zeroDiv + u / ch.vPerDiv) * dy;
       const tOf = (x: number) => (x / dx - TRIGGER_DIV) * tPerDiv;
       // Nullinie beider Kanäle (gleiche Lage): Marke „1/2▸“ am linken Rand
       ctx.font = `600 ${theme.fontSize}px ${theme.fontFamily}`;
@@ -161,17 +197,11 @@ export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanv
       ctx.lineTo(xt, 8);
       ctx.fill();
     };
+    drawRef.current = draw;
     draw();
-    const ro = new ResizeObserver(draw);
-    ro.observe(canvas);
-    const unsubscribe = subscribeThemeChange(draw);
-    return () => {
-      ro.disconnect();
-      unsubscribe();
-    };
-  }, [tPerDiv, periods, channels]);
+  }, [tPerDiv, periods, channels, zeroDiv]);
 
-  const cursorPct = ((cursor / tPerDiv + TRIGGER_DIV) / DIV_X) * 100;
+  const cursorPct = cursor === undefined ? null : ((cursor / tPerDiv + TRIGGER_DIV) / DIV_X) * 100;
   return (
     <div className={styles.wrap}>
       <canvas
@@ -183,7 +213,9 @@ export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanv
         role="img"
         aria-label={label}
       />
-      <span className={styles.cursor} style={{ left: `${cursorPct}%` }} aria-hidden="true" />
+      {cursorPct !== null && (
+        <span className={styles.cursor} style={{ left: `${cursorPct}%` }} aria-hidden="true" />
+      )}
     </div>
   );
 }

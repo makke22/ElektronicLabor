@@ -18,6 +18,8 @@ export function spokenId(id: string): string {
   if (id === 'RE') return 'R E';
   if (/^[RI]ges$/.test(id)) return `${id[0]} gesamt`;
   if (/^R\d{2,}$/.test(id)) return `R ${id.slice(1).split('').join(' ')}`;
+  // Lastwiderstand und nummerierte Messgeräte: „RL“ → „R L“, „A1“ → „A 1“
+  if (/^R[A-Z]$|^[AV]\d$/.test(id)) return `${id[0]} ${id[1]}`;
   return id;
 }
 
@@ -31,7 +33,7 @@ export function componentAriaLabel(c: Component): string {
       if (c.id === 'Rges' || /^R\d{2,}$/.test(c.id)) {
         return `Ersatzwiderstand ${spokenId(c.id)}, ${spoken(c.R, 'Ω')}`;
       }
-      return `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
+      return `Widerstand ${spokenId(c.id)}, ${spoken(c.R, 'Ω')}`;
     case 'vsource':
       if (c.ac) return `Funktionsgenerator ${c.id}, ${spoken(c.U, 'V')}`;
       return `Spannungsquelle ${c.id}, ${spoken(c.U, 'V')}`;
@@ -52,8 +54,17 @@ export function componentAriaLabel(c: Component): string {
     case 'inductor':
       return `Spule ${c.id}, ${spoken(c.L, 'H')}`;
     case 'meter':
-      return `Messgerät ${spokenId(c.id)}, ${METER_MODE[c.mode]}`;
+      return `${meterName(c.mode)} ${spokenId(c.id)}, ${METER_MODE[c.mode]}`;
+    case 'transformer':
+      return `Transformator ${c.id}, Primärwicklung ${c.N1} Windungen, Sekundärwicklung ${c.N2} Windungen`;
   }
+}
+
+/** Name des Messgeräts nach Betriebsart (wie im Gruppennamen des Schaltplans) */
+function meterName(mode: MeterMode): string {
+  if (mode === 'A_DC_mA' || mode === 'A_DC_10A') return 'Amperemeter';
+  if (mode === 'V_DC') return 'Voltmeter';
+  return 'Messgerät';
 }
 
 /** Kennbuchstabe eines Messgeräts nach Betriebsart */

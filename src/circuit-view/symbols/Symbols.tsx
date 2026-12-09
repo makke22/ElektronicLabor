@@ -149,6 +149,25 @@ export function InductorSymbol(props: SymbolProps) {
   );
 }
 
+/** Wicklung senkrecht von y = −32 bis 32 mit vier Bögen zum Kern hin (sweep 1: nach rechts) */
+const winding = (x: number, sweep: 0 | 1) => `M${x} ${-H}V-20${`a5 5 0 0 ${sweep} 0 10`.repeat(4)}V${H}`;
+
+/**
+ * Transformator (CEI EN 60617, mehrpolige Darstellung): Primärwicklung links, Sekundärwicklung
+ * rechts, dazwischen ein Strich für den magnetischen Kern (wie bei der Spule mit Kern); Punkte an den gleichsinnigen Wicklungsanfängen
+ * (oben). Nur ohne Drehung vorgesehen.
+ */
+export function TransformerSymbol(props: SymbolProps) {
+  return (
+    <SymbolGroup {...props}>
+      <path className={styles.bold} d={`${winding(-16, 1)}${winding(16, 0)}`} />
+      <path className={styles.bold} d="M0 -22V22" />
+      <circle className={styles.dot} cx={-23} cy={-22} r={2.5} />
+      <circle className={styles.dot} cx={23} cy={-22} r={2.5} />
+    </SymbolGroup>
+  );
+}
+
 /** Pfeil von (x1, y1) nach (x2, y2) mit offener Spitze (für die Lichtpfeile der LED) */
 function arrow(x1: number, y1: number, x2: number, y2: number): string {
   const len = Math.hypot(x2 - x1, y2 - y1);
