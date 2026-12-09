@@ -180,6 +180,25 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     const P2 = givenValue(ex, 'U_2') ** 2 / givenValue(ex, 'R_\\text{L}');
     return [P2, givenValue(ex, 'P_1') - P2];
   },
+  'resonance-f0': (ex) => {
+    const f0 = 1 / (2 * Math.PI * Math.sqrt(givenValue(ex, 'L') * givenValue(ex, 'C')));
+    return [f0, 1 / f0];
+  },
+  'resonance-abstimmen': (ex) => [1 / ((2 * Math.PI * givenValue(ex, 'f_0')) ** 2 * givenValue(ex, 'L'))],
+  'resonance-reihe': (ex) => {
+    const L = givenValue(ex, 'L');
+    const C = givenValue(ex, 'C');
+    const I = givenValue(ex, 'U') / givenValue(ex, 'R');
+    return [1 / (2 * Math.PI * Math.sqrt(L * C)), I, I * Math.sqrt(L / C)];
+  },
+  'resonance-energie': (ex) => {
+    const W = 0.5 * givenValue(ex, 'C') * givenValue(ex, 'U_0') ** 2;
+    return [W, Math.sqrt((2 * W) / givenValue(ex, 'L'))];
+  },
+  'resonance-grenzfall': (ex) => [
+    1 / (2 * Math.PI * Math.sqrt(givenValue(ex, 'L') * givenValue(ex, 'C'))),
+    2 * Math.sqrt(givenValue(ex, 'L') / givenValue(ex, 'C')),
+  ],
   'supercap-ueberbrueckung': (ex) => [
     (givenValue(ex, 'C') * givenValue(ex, '\\Delta U')) / givenValue(ex, 'I'),
     2.5 / givenValue(ex, 'R_\\text{ESR}'),
@@ -270,6 +289,11 @@ const NO_CIRCUIT = new Set([
   'transformer-last',
   'transformer-typenschild',
   'transformer-wirkungsgrad',
+  'resonance-f0',
+  'resonance-abstimmen',
+  'resonance-reihe',
+  'resonance-energie',
+  'resonance-grenzfall',
 ]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);

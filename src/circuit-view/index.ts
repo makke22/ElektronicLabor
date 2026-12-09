@@ -3,6 +3,8 @@ export { SchematicView } from './SchematicView';
 export { acScene, microFarad } from './acScene';
 export { transformerScene, TRAFO_NODES } from './transformerScene';
 export type { TransformerSceneParams } from './transformerScene';
+export { lcScene, resonanceScene } from './resonanceScene';
+export type { LcSceneParams, ResonanceKind, ResonanceSceneParams, SwingMode } from './resonanceScene';
 export type { AcFigure, AcScene, AcSceneParams, AcPointLabel } from './acScene';
 export type { SupercapSceneParams, SupercapSetup } from './scene';
 export type { SchematicAnnotate, SchematicViewProps } from './SchematicView';
