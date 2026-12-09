@@ -15,12 +15,16 @@ export const LAB_TRANSFORMER = {
   AL: 1.6e-6,
   /** Kopplungsfaktor (Streuung am Luftspalt zwischen U- und I-Kern) */
   k: 0.97,
-  /** Eisenverlustwiderstand je Windung² in Ω */
-  rhoFe: 1.2e-3,
+  /** Eisenverlustwiderstand je Windung² in Ω (Leerlauf-Leistungsfaktor cos φ₀ ≈ 0,13) */
+  rhoFe: 4e-3,
   /** Netzfrequenz in Hz */
   f: 50,
   /** höchste Ausgangsspannung des Stelltrafos am Versuchsplatz in V (Effektivwert) */
   uMax: 12,
+  /** Innenwiderstand der Amperemeter im 10-A-Bereich in Ω (Shunt und Messleitungen) */
+  ammeterShunt: 0.03,
+  /** Strombegrenzung des Netzgeräts bei Gleichspannung in A */
+  psuLimit: 5,
 } as const;
 
 export type LabCoil = (typeof LAB_TRANSFORMER.coils)[number];

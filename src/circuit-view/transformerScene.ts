@@ -3,7 +3,7 @@
  * Transformator T → Amperemeter A₂ → Voltmeter V₂ → Lastwiderstand R_L (oder Leerlauf).
  * Primär- und Sekundärkreis sind galvanisch getrennt.
  */
-import { AMMETER_SHUNT_REAL, labTransformer, type Component, type LabCoil, type Meter } from '../engine';
+import { LAB_TRANSFORMER, labTransformer, type Component, type LabCoil, type Meter } from '../engine';
 import { GRID, LayoutBuilder, SRC_X, TOP, type Scene } from './scene';
 
 export interface TransformerSceneParams {
@@ -33,7 +33,7 @@ export function transformerScene(p: TransformerSceneParams): Scene {
     mode: 'A_DC_10A',
     range: 10,
     fuse: null,
-    shunt: p.realistic ? AMMETER_SHUNT_REAL : 0,
+    shunt: p.realistic ? LAB_TRANSFORMER.ammeterShunt : 0,
   });
   const volt = (id: string, plus: string, com: string): Meter => ({
     kind: 'meter',

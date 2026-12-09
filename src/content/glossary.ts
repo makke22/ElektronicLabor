@@ -193,7 +193,7 @@ export const glossary: readonly GlossaryEntry[] = [
     id: 'leerlauf',
     de: 'Leerlauf',
     it: 'funzionamento a vuoto (circuito aperto)',
-    note: 'Keine Last angeschlossen, es fließt kein Strom.',
+    note: 'Keine Last angeschlossen, es fließt kein Laststrom. Beim Trafo fließt primär trotzdem ein kleiner Leerlaufstrom.',
   },
   {
     id: 'sicherung',
@@ -419,21 +419,19 @@ export const glossary: readonly GlossaryEntry[] = [
     de: 'Übersetzungsverhältnis',
     it: 'rapporto di trasformazione',
     symbol: '\\ddot{u}',
-    note: '$\\ddot{u} = \\frac{U_1}{U_2} = \\frac{N_1}{N_2}$',
+    note: '$\\ddot{u} = \\frac{N_1}{N_2}$. Beim idealen Trafo gilt auch $\\ddot{u} = \\frac{U_1}{U_2} = \\frac{I_2}{I_1}$.',
   },
   {
     id: 'primaerwicklung',
     de: 'Primärwicklung',
     it: 'avvolgimento primario',
-    symbol: 'N_1',
-    note: 'Wicklung des Transformators, die an der Spannungsquelle hängt.',
+    note: 'Wicklung des Transformators, die an der Spannungsquelle hängt. Windungszahl $N_1$.',
   },
   {
     id: 'sekundaerwicklung',
     de: 'Sekundärwicklung',
     it: 'avvolgimento secondario',
-    symbol: 'N_2',
-    note: 'Wicklung des Transformators, an der der Verbraucher hängt.',
+    note: 'Wicklung des Transformators, an der der Verbraucher hängt. Windungszahl $N_2$.',
   },
   {
     id: 'eisenkern',
@@ -460,7 +458,13 @@ export const glossary: readonly GlossaryEntry[] = [
     id: 'sicherheitstransformator',
     de: 'Sicherheitstransformator',
     it: 'trasformatore di sicurezza',
-    note: 'Trennt den Ausgang sicher vom Netz (CEI EN 61558-2-6); Ausgangsspannung höchstens 50 V~.',
+    note: 'Trennt den Ausgang sicher vom Netz (CEI EN 61558-2-6); Ausgangsspannung höchstens 50 V~. Grundlage für SELV.',
+  },
+  {
+    id: 'selv',
+    de: 'Sicherheitskleinspannung (SELV)',
+    it: 'bassissima tensione di sicurezza (SELV)',
+    note: 'Kleinspannung bis 50 V~ aus einer sicheren Quelle, z. B. einem Sicherheitstransformator (CEI 64-8). Der Stromkreis wird nicht geerdet.',
   },
   { id: 'diode', de: 'Diode', it: 'diodo', note: 'Lässt den Strom nur in eine Richtung durch.' },
   {

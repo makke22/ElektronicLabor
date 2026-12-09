@@ -16,7 +16,7 @@ import { Slider } from '../../ui/components/Slider';
 import { formatWithUnit } from '../../ui/format';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { ModuleLayout } from '../shared/ModuleLayout';
-import { autoVoltsPerDiv, LOADS, readTrafo, sceneOf } from './experiment';
+import { autoVoltsPerDiv, LOADS, phaseText, readTrafo, sceneOf } from './experiment';
 import styles from './TransformerDiscover.module.css';
 
 const COIL_OPTIONS = LAB_TRANSFORMER.coils.map((n) => ({
@@ -93,7 +93,7 @@ export function TransformerDiscover() {
   const tasksEl = useMemo(() => <DiscoverTasks tasks={transformer.discover} />, []);
 
   const peakText = (x: number) => formatWithUnit(SQRT2 * x, 'V', 1);
-  const scopeLabel = `Oszilloskop: Kanal 1 u 1 durchgezogen, Kanal 2 u 2 gestrichelt, 5 Millisekunden je Teil. u 1 Scheitelwert ${peakText(U1)} bei ${formatWithUnit(v1, 'V', 1)} je Teil, u 2 Scheitelwert ${peakText(U2)} bei ${formatWithUnit(v2, 'V', 1)} je Teil. ${Math.abs(r.phase) > 3 ? 'u 2 ist gegenphasig zu u 1.' : 'Beide Kurven sind in Phase.'}`;
+  const scopeLabel = `Oszilloskop: Kanal 1 u 1 durchgezogen, Kanal 2 u 2 gestrichelt, 5 Millisekunden je Teil. u 1 Scheitelwert ${peakText(U1)} bei ${formatWithUnit(v1, 'V', 1)} je Teil, u 2 Scheitelwert ${peakText(U2)} bei ${formatWithUnit(v2, 'V', 1)} je Teil. ${phaseText(r.phase)}`;
 
   return (
     <ModuleLayout
@@ -146,8 +146,8 @@ export function TransformerDiscover() {
           {!ac && (
             <Callout variant="warning" title={r.short ? 'Kurzschluss' : 'Gleichspannung am Trafo'}>
               {r.short
-                ? 'Eine ideale Wicklung hat keinen Widerstand. An Gleichspannung ist sie ein Kurzschluss. Auf der Sekundärseite entsteht keine Spannung.'
-                : `Ohne Änderung des Magnetfelds wird nichts übertragen: U₂ = 0 V. Primär begrenzt nur der Kupferwiderstand den Strom (${fmtI(I1)}). Die Wicklung wird heiß.`}
+                ? `Eine ideale Wicklung hat keinen Widerstand. An Gleichspannung ist sie ein Kurzschluss. Das Netzgerät geht in die Strombegrenzung (${fmtI(LAB_TRANSFORMER.psuLimit)}), seine Spannung bricht auf fast 0 V ein. Auf der Sekundärseite entsteht keine Spannung.`
+                : `Ohne Änderung des Magnetfelds wird nichts übertragen: U₂ = 0 V. Bei Wechselspannung bremst der Blindwiderstand der Wicklung den Strom. Bei Gleichspannung begrenzt ihn nur der kleine Kupferwiderstand (${fmtI(I1)}). Die Wicklung wird heiß.${r.limited ? ' Das Netzgerät geht in die Strombegrenzung.' : ''}`}
             </Callout>
           )}
         </Card>
@@ -210,7 +210,7 @@ export function TransformerDiscover() {
           {realistic && (
             <p className={styles.note}>
               Wicklungswiderstände 0,6 Ω / 2,5 Ω / 9,5 Ω, Streuung (Kopplung 97 %), Eisenverluste, Amperemeter
-              mit 0,83 Ω.
+              mit 0,03 Ω, Netzgerät mit Strombegrenzung 5 A.
             </p>
           )}
           <Slider
@@ -262,8 +262,8 @@ export function TransformerDiscover() {
           </div>
           {ac && U2 > U1 && U2 >= 23.95 && (
             <Callout variant="warning" title="Hohe Spannung">
-              Auf der Sekundärseite liegen 24 V~ oder mehr. Beim Hochsetzen können gefährliche Spannungen
-              entstehen.
+              Auf der Sekundärseite liegen 24 V~ oder mehr. Über 25 V~ ist Berühren bei nasser Haut oder in
+              feuchten Räumen nicht mehr sicher, über 50 V~ endet die Kleinspannung.
             </Callout>
           )}
           <p role="status" className="visually-hidden">

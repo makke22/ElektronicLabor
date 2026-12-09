@@ -162,14 +162,14 @@ export const TRANSFORMER_TERMINALS = {
 
 /**
  * Transformator (CEI EN 60617, mehrpolige Darstellung): Primärwicklung links, Sekundärwicklung
- * rechts, dazwischen zwei Striche für den Eisenkern; Punkte an den gleichsinnigen Wicklungsanfängen
+ * rechts, dazwischen ein Strich für den magnetischen Kern (wie bei der Spule mit Kern); Punkte an den gleichsinnigen Wicklungsanfängen
  * (oben). Nur ohne Drehung vorgesehen.
  */
 export function TransformerSymbol(props: SymbolProps) {
   return (
     <SymbolGroup {...props}>
       <path className={styles.bold} d={`${winding(-16, 1)}${winding(16, 0)}`} />
-      <path className={styles.bold} d="M-3 -22V22M3 -22V22" />
+      <path className={styles.bold} d="M0 -22V22" />
       <circle className={styles.dot} cx={-23} cy={-22} r={2.5} />
       <circle className={styles.dot} cx={23} cy={-22} r={2.5} />
     </SymbolGroup>

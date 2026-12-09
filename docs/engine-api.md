@@ -143,3 +143,14 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 Hilfen in `analytic/ac.ts`: `capacitiveReactance(f, C)`, `capacitanceFromReactance(f, X)`, `seriesImpedance(R, X)` und `rcWave({ wave, Uss, f, R, C, Ri })` – RC-Tiefpass am Generator im eingeschwungenen Zustand für Rechteck (0 … Uss) und Sinus (um Uss/2). `t = 0` ist die steigende Flanke; geliefert werden Leerlauf-, Klemmen- und Kondensatorspannung.
 
 Referenzwerte (Arbeitsblatt Superkondensator, Stufe 3a und Bonus) stehen als Tests in `src/engine/__review__/superkondensator-ac.test.ts`.
+
+## Transformator
+
+`Transformer` (`kind: 'transformer'`) mit Primärwicklung `p1`–`p2` (`N1` Windungen) und Sekundärwicklung `s1`–`s2` (`N2` Windungen). `p1` und `s1` sind die gleichsinnigen Wicklungsanfänge (Punkt im Schaltzeichen).
+
+- **Ideal** (nur `N1`, `N2`): `u₁ = ü · u₂` mit `ü = N1/N2` und `N1 · i₁ = N2 · i₂`. Ein idealer Trafo ohne Last hat im Leerlauf keinen definierten Primärstrom (`I1 = 0`).
+- **Realistisch** (optional `R1`, `R2`, `L1`, `k`, `RFe`): gekoppelte Spulen mit `L2 = L1 · (N2/N1)²` und `M = k · √(L1 · L2)` (`k` Standard 1). `R1`/`R2` liegen in Reihe zu den Wicklungen (innere Knoten `${id}#x`, `${id}#y`, nicht in den Ergebnissen), `RFe` liegt hinter `R1` parallel zur Primärwicklung.
+- **Ergebnisse** (`solveAC`): `branchCurrents.get(id)` ist der Strom in `p1` hinein (Wicklung + Eisenverluststrom), `branchCurrents.get(secondaryId(id))` = `id + '.2'` der Strom aus `s1` heraus.
+- **Gleichstrom und Zeitbereich**: `solveDC`, `solveTransient` und `readMeter` ersetzen den Trafo über `expandTransformers` durch zwei getrennte Widerstände `id` (`R1`, ohne Angabe ein Draht mit `R_ON`) und `id.2` (`R2`). Es gibt keine Kopplung: Einschaltstromstoß und Induktion beim Abschalten werden in `solveTransient` nicht abgebildet.
+- **Referenz**: `transformerAC({ U1, f, N1, N2, RL, R1?, R2?, L1?, k?, RFe? })` in `analytic/transformer.ts` liefert `I1`, `I2`, `U2` als Zeiger über die Eingangsimpedanz (ohne MNA). `turnsRatio(t)` gibt `N1/N2`.
+- **Versuchstransformator** (`devices/transformer.ts`, `LAB_TRANSFORMER`, `labTransformer()`): Modellwerte für Wechselspulen 250/500/1000 Windungen (Kupfer 0,6/2,5/9,5 Ω, `A_L` = 1,6 µH, `k` = 0,97, `R_Fe` = 4·10⁻³ Ω · N², 50 Hz), Amperemeter im 10-A-Bereich 0,03 Ω, Netzgerät mit Strombegrenzung 5 A bei Gleichspannung.

@@ -37,14 +37,21 @@ export function transformerAC(p: TransformerCase): TransformerResult {
   const R2 = p.R2 ?? 0;
   const u = p.N1 / p.N2;
   const open = !Number.isFinite(p.RL);
+  if (open && !(p.L1 && p.L1 > 0)) {
+    // idealer Leerlauf: Wicklung nimmt keinen Strom auf, nur R_Fe (falls angegeben)
+    const I1 = p.RFe ? cx(p.U1 / (R1 + p.RFe)) : cx(0);
+    const Uw1 = p.RFe ? (p.U1 * p.RFe) / (R1 + p.RFe) : p.U1;
+    return { I1, I2: cx(0), U2: cx(Uw1 / u) };
+  }
   const Zs = cx(R2 + (open ? 0 : p.RL));
   // Wicklungsimpedanz Zw = Uw1/Ia und Verhältnis Ib/Ia (Ib fließt in den Sekundäranfang)
   let Zw: Complex;
   let ratio: Complex;
+  let jwM = cx(0);
   if (p.L1 && p.L1 > 0) {
     const L2 = p.L1 * (p.N2 / p.N1) ** 2;
     const M = (p.k ?? 1) * Math.sqrt(p.L1 * L2);
-    const jwM = cx(0, w * M);
+    jwM = cx(0, w * M);
     const Zsec = cadd(cx(0, w * L2), Zs);
     if (open) {
       Zw = cx(0, w * p.L1);
@@ -54,7 +61,6 @@ export function transformerAC(p: TransformerCase): TransformerResult {
       ratio = cdiv(cx(-jwM.re, -jwM.im), Zsec);
     }
   } else {
-    if (open) throw new Error('idealer Transformator im Leerlauf: Primärstrom 0, Zw unendlich');
     Zw = cx(u * u * Zs.re);
     ratio = cx(-u);
   }
@@ -64,9 +70,7 @@ export function transformerAC(p: TransformerCase): TransformerResult {
   const I1 = p.RFe ? cadd(Ia, cdiv(Uw1, cx(p.RFe))) : Ia;
   const Ib = cmul(ratio, Ia);
   const I2 = cx(-Ib.re, -Ib.im);
-  const U2 = open
-    ? // Leerlauf: Sekundärspannung = jωM·Ia
-      cmul(cx(0, w * (p.k ?? 1) * Math.sqrt(p.L1! * p.L1! * (p.N2 / p.N1) ** 2)), Ia)
-    : cmul(I2, cx(p.RL));
+  // Leerlauf: Sekundärspannung = jωM·Ia
+  const U2 = open ? cmul(jwM, Ia) : cmul(I2, cx(p.RL));
   return { I1, I2, U2 };
 }

@@ -346,7 +346,9 @@ describe.each(templates.map((t) => [t.id, t] as const))('Vorlage %s', (id, tpl) 
       for (const g of ex.gaps) {
         expect(Number.isFinite(g.expected), where).toBe(true);
         expect(g.expected, `${where}: ${g.id}`).toBeGreaterThan(0);
-        expect(g.tolerance).toBe(0.02);
+        // Ausnahme: Verlustleistung als kleine Differenz, Toleranz auf 1 % der Eingangsleistung bezogen
+        if (g.id === 'Pv') expect(g.tolerance).toBeGreaterThanOrEqual(0.02);
+        else expect(g.tolerance).toBe(0.02);
         if (trafo) {
           if (g.unit === 'A') expect(g.expected, where).toBeLessThanOrEqual(15);
           if (g.unit === 'V') expect(g.expected, where).toBeLessThanOrEqual(50);

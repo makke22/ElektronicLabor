@@ -52,6 +52,10 @@ const CASES: [string, TransformerCase][] = [
     'realistisch im Leerlauf',
     { U1: 12, f: 50, N1: 500, N2: 1000, RL: Infinity, R1: 2.5, R2: 9.5, L1: 0.5, k: 0.97 },
   ],
+  [
+    'ideal im Leerlauf mit Eisenverlusten',
+    { U1: 6, f: 50, N1: 250, N2: 1000, RL: Infinity, R1: 0.6, RFe: 250 },
+  ],
 ];
 
 describe('solveAC – Transformator gegen geschlossene Formeln', () => {

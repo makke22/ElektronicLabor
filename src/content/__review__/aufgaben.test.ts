@@ -275,7 +275,9 @@ describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () =>
         const ref = studentSolution(ex, tpl.id);
         expect(Object.keys(ref).sort()).toEqual(ex.gaps.map((x) => x.id).sort());
         for (const gp of ex.gaps) {
-          expect(gp.tolerance).toBe(0.02);
+          // Ausnahme: Verlustleistung als kleine Differenz, Toleranz auf 1 % der Eingangsleistung bezogen
+          if (gp.id === 'Pv') expect(gp.tolerance).toBeGreaterThanOrEqual(0.02);
+          else expect(gp.tolerance).toBe(0.02);
           // aus gerundeten Messwerten (3–4 Stellen) höchstens 0,5 % Abweichung, sonst exakt
           expect(rel(ref[gp.id]!, gp.expected), `${ex.id}/${gp.id}`).toBeLessThan(5e-3);
           // Eingabe des Schülers in der Anzeigeeinheit mit 3 signifikanten Stellen → richtig

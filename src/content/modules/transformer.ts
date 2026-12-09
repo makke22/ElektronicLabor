@@ -25,7 +25,7 @@ export const explain: ExplainSection[] = [
         items: [
           'Die beiden Wicklungen sind **nicht leitend verbunden**. Die Energie gelangt nur über das Magnetfeld im Kern auf die andere Seite.',
           'Der Kern besteht aus dünnen, gegeneinander isolierten Blechen. So entstehen weniger Wirbelströme und der Kern wird weniger heiß.',
-          'Im Schaltzeichen (CEI EN 60617) stehen zwei Wicklungen, dazwischen zwei Striche für den Kern. Die Punkte markieren die gleichsinnigen Wicklungsanfänge.',
+          'Im Schaltzeichen (CEI EN 60617) stehen zwei Wicklungen, dazwischen ein Strich für den Eisenkern. Die Punkte markieren die gleichsinnigen Wicklungsanfänge.',
         ],
       },
       {
@@ -45,7 +45,11 @@ export const explain: ExplainSection[] = [
       },
       {
         type: 'p',
-        text: 'Bei **Gleichspannung** ändert sich das Feld nicht. Dann entsteht auf der Sekundärseite keine Spannung. Gleichzeitig begrenzt nur noch der kleine Kupferwiderstand der Primärwicklung den Strom.',
+        text: 'Bei **Gleichspannung** ändert sich das Feld nicht. Dann entsteht auf der Sekundärseite keine Spannung. ',
+      },
+      {
+        type: 'p',
+        text: 'Bei Wechselspannung bremst die Selbstinduktion der Primärwicklung den Strom: Ihr Blindwiderstand $X_\\text{L} = 2\\pi f L$ ist viel größer als der Kupferwiderstand. Bei Gleichspannung fällt diese Bremse weg. Dann begrenzt nur noch der kleine Kupferwiderstand den Strom.',
       },
       {
         type: 'note',
@@ -66,6 +70,10 @@ export const explain: ExplainSection[] = [
         type: 'formula',
         tex: '\\ddot{u} = \\frac{U_1}{U_2} = \\frac{N_1}{N_2}',
         spoken: 'ü gleich U 1 durch U 2 gleich N 1 durch N 2',
+      },
+      {
+        type: 'p',
+        text: 'Genau gilt das beim idealen Trafo. Beim echten Trafo gilt es im Leerlauf recht gut, unter Last ist $U_2$ kleiner.',
       },
       {
         type: 'list',
@@ -91,6 +99,10 @@ export const explain: ExplainSection[] = [
         spoken: 'I 1 durch I 2 gleich N 2 durch N 1 gleich 1 durch ü',
       },
       {
+        type: 'p',
+        text: 'Beim echten Trafo ist $I_1$ etwas größer, weil zusätzlich der Leerlaufstrom fließt. Bei Nennlast fällt das kaum ins Gewicht.',
+      },
+      {
         type: 'list',
         items: [
           'Die Seite mit der **kleineren Spannung** führt den **größeren Strom**. Ihre Wicklung hat deshalb dickeren Draht.',
@@ -114,7 +126,7 @@ export const explain: ExplainSection[] = [
           '**Kupferverluste** in den Wicklungswiderständen. Sie wachsen mit dem Strom.',
           '**Eisenverluste** im Kern durch das ständige Ummagnetisieren und durch Wirbelströme. Sie fallen schon im Leerlauf an.',
           'Auch im Leerlauf fließt ein kleiner **Leerlaufstrom**, der den Kern magnetisiert.',
-          'Unter Last sinkt $U_2$ etwas. Deshalb ist die Leerlaufspannung auf dem Typenschild höher als die Nennspannung.',
+          'Unter Last sinkt $U_2$. Die Spannung auf dem Typenschild gilt bei Nennlast. Im Leerlauf misst du deshalb etwas mehr.',
         ],
       },
       {
@@ -124,7 +136,7 @@ export const explain: ExplainSection[] = [
       },
       {
         type: 'p',
-        text: 'Kleine Trafos erreichen einen Wirkungsgrad $\\eta$ von etwa 80 bis 90 %, große Netztransformatoren über 99 %.',
+        text: 'Kleine Trafos erreichen einen Wirkungsgrad $\\eta$ von etwa 80 bis 90 % bei Nennlast, große Netztransformatoren über 99 %. Bei kleiner Last ist $\\eta$ viel kleiner, weil die Eisenverluste gleich bleiben.',
       },
     ],
   },
@@ -134,7 +146,7 @@ export const explain: ExplainSection[] = [
     body: [
       {
         type: 'p',
-        text: 'Ein **Sicherheitstransformator** nach CEI EN 61558-2-6 trennt den Ausgang sicher vom Netz. Die Ausgangsspannung ist eine Kleinspannung, höchstens 50 V~. Damit lassen sich Stromkreise mit Schutzkleinspannung (SELV) versorgen.',
+        text: 'Ein **Sicherheitstransformator** nach CEI EN 61558-2-6 trennt den Ausgang sicher vom Netz. Die Ausgangsspannung ist eine Kleinspannung, höchstens 50 V~. Damit lassen sich Stromkreise mit **Sicherheitskleinspannung** (SELV, CEI 64-8) versorgen. Der SELV-Stromkreis selbst wird nicht geerdet.',
       },
       {
         type: 'list',
@@ -158,11 +170,11 @@ export const discover: DiscoverTask[] = [
     id: 'hoch',
     task: 'Tausche auf $N_1$ = 250 und $N_2$ = 1000. Was zeigt V₂?',
     observation:
-      'Jetzt wird die Spannung hochgesetzt: viermal so viel wie $U_1$. Aus 6 V werden 24 V. Ein Trafo kann also auch gefährliche Spannungen erzeugen.',
+      'Jetzt wird die Spannung hochgesetzt: viermal so viel wie $U_1$. Aus 6 V werden 24 V. Mit 12 V wären es schon 48 V. Ein Trafo kann also auch gefährliche Spannungen erzeugen.',
   },
   {
     id: 'last',
-    task: 'Zurück auf 500 : 250 und schließ $R_\\text{L}$ = 10 Ω an. Vergleiche $I_1$ mit $I_2$ und $P_1$ mit $P_2$.',
+    task: 'Zurück auf 500 : 250 und schließ im Modell **Ideal** $R_\\text{L}$ = 10 Ω an. Vergleiche $I_1$ mit $I_2$ und $P_1$ mit $P_2$.',
     observation:
       '$I_2$ ist doppelt so groß wie $I_1$: Die Seite mit der kleineren Spannung führt den größeren Strom. Im Idealmodus sind $P_1$ und $P_2$ gleich.',
   },
@@ -170,13 +182,13 @@ export const discover: DiscoverTask[] = [
     id: 'gleich',
     task: 'Schalte auf **Gleichspannung** um, zuerst im Modell **Ideal**, dann **Realistisch**.',
     observation:
-      '$U_2$ ist 0 V: Ohne Änderung des Magnetfelds wird nichts übertragen. Primär begrenzt nur der Kupferwiderstand den Strom (realistisch einige Ampere, ideal ein Kurzschluss).',
+      '$U_2$ ist 0 V: Ohne Änderung des Magnetfelds wird nichts übertragen. Primär begrenzt nur der Kupferwiderstand den Strom (realistisch einige Ampere, ideal ein Kurzschluss). Ist der Strom zu groß, geht das Netzgerät in die Strombegrenzung.',
   },
   {
     id: 'real',
     task: 'Wähle **Realistisch**. Vergleiche $U_2$ im Leerlauf und mit 10 Ω. Wie groß ist der Wirkungsgrad?',
     observation:
-      'Unter Last sinkt $U_2$, weil an den Wicklungswiderständen und an der Streuung Spannung abfällt. Der Wirkungsgrad liegt unter 100 %. Im Leerlauf fließt trotzdem ein kleiner Primärstrom.',
+      'Unter Last sinkt $U_2$ deutlich, weil an den Wicklungswiderständen und an der Streuung Spannung abfällt. Je kleiner $R_\\text{L}$, desto stärker. Der Wirkungsgrad liegt unter 100 %. Im Leerlauf fließt trotzdem ein kleiner Primärstrom.',
   },
 ];
 
@@ -236,7 +248,7 @@ const current: ExerciseTemplate = {
     return {
       id: `transformer-strom-${seed}`,
       seed,
-      prompt: `Ein idealer Trafo setzt ${fmt(U1, 'V')} auf ${fmt(U2, 'V')} herunter. Der Verbraucher auf der Sekundärseite nimmt ${fmt(I2, 'A')} auf. Welche Leistung wird übertragen, und welcher Strom fließt auf der Primärseite?`,
+      prompt: `Ein idealer Trafo setzt ${fmt(U1, 'V')} auf ${fmt(U2, 'V')} herunter. Ein ohmscher Verbraucher (z. B. eine Halogenlampe) auf der Sekundärseite nimmt ${fmt(I2, 'A')} auf. Welche Leistung wird übertragen, und welcher Strom fließt auf der Primärseite?`,
       given: [given('U_1', U1, 'V'), given('U_2', U2, 'V'), given('I_2', I2, 'A')],
       gaps: [gap('P', 'P', 'W', P), gap('I1', 'I_1', 'A', I1)],
       hints: [
@@ -269,8 +281,8 @@ const load: ExerciseTemplate = {
       }),
       ({ U1, N1, N2, RL }) => {
         const u2 = (U1 * N2) / N1;
-        // verschiedene Spulen, Ströme in Schülerbereich (≤ 3 A primär)
-        return N1 !== N2 && (u2 / RL) * (N2 / N1) <= 3 && u2 / RL >= 0.005;
+        // verschiedene Spulen, Ströme im Schülerbereich (≤ 1 A primär), Kleinspannung bis 24 V
+        return N1 !== N2 && (u2 / RL) * (N2 / N1) <= 1 && u2 / RL >= 0.005 && u2 <= 24;
       },
     );
     const u = N1 / N2;
@@ -297,6 +309,7 @@ const load: ExerciseTemplate = {
         `$U_2 = ${tex(U1, 'V')} \\cdot \\dfrac{${N2}}{${N1}} = ${tex(U2, 'V')}$`,
         `$I_2 = \\dfrac{${tex(U2, 'V')}}{${tex(RL, 'Ω')}} = ${tex(I2, 'A')}$`,
         `$I_1 = ${tex(I2, 'A')} \\cdot \\dfrac{${N2}}{${N1}} = ${tex(I1, 'A')}$`,
+        'Am echten Versuchstrafo misst du etwas weniger, besonders bei kleinem $R_\\text{L}$.',
       ],
     };
   },
@@ -324,7 +337,7 @@ const nameplate: ExerciseTemplate = {
       given: [given('U_1', U1, 'V'), given('U_2', U2, 'V'), given('S', S, 'VA')],
       gaps: [gap('I1', 'I_1', 'A', I1), gap('I2', 'I_2', 'A', I2)],
       hints: [
-        'Die Nennleistung $S$ in VA gilt für beide Seiten. Der Nennstrom ist $I = \\dfrac{S}{U}$.',
+        'Die Nennleistung $S$ in VA gilt für beide Seiten (Verluste vernachlässigt). Der Nennstrom ist $I = \\dfrac{S}{U}$.',
         'Volt mal Ampere ergibt Voltampere: Teile die VA durch die Spannung der jeweiligen Seite.',
       ],
       solution: [
@@ -355,10 +368,15 @@ const efficiency: ExerciseTemplate = {
       seed,
       prompt: `An einem Trafo misst du sekundär ${fmt(U2, 'V')} an einem Widerstand von ${fmt(RL, 'Ω')}. Der Leistungsmesser auf der Primärseite zeigt ${fmt(P1, 'W')}. Wie groß sind die abgegebene Leistung und die Verlustleistung?`,
       given: [given('U_2', U2, 'V'), given('R_\\text{L}', RL, 'Ω'), given('P_1', P1, 'W')],
-      gaps: [gap('P2', 'P_2', 'W', P2), gap('Pv', 'P_\\text{V}', 'W', Pv)],
+      // P_V ist eine kleine Differenz: Toleranz auf 1 % von P₁ bezogen, damit ein auf 3 Stellen
+      // gerundetes P₂ nicht abgewiesen wird
+      gaps: [
+        gap('P2', 'P_2', 'W', P2),
+        { ...gap('Pv', 'P_\\text{V}', 'W', Pv), tolerance: Math.max(0.02, (0.01 * P1) / Pv) },
+      ],
       hints: [
         'Abgegebene Leistung am Widerstand: $P_2 = \\dfrac{U_2^2}{R_\\text{L}}$.',
-        'Was primär hineingeht und sekundär nicht herauskommt, wird im Trafo zu Wärme: $P_\\text{V} = P_1 - P_2$.',
+        'Was primär hineingeht und sekundär nicht herauskommt, wird im Trafo zu Wärme: $P_\\text{V} = P_1 - P_2$. Rechne mit dem ungerundeten $P_2$ weiter.',
       ],
       solution: [
         `$P_2 = \\dfrac{U_2^2}{R_\\text{L}} = \\dfrac{(${tex(U2, 'V')})^2}{${tex(RL, 'Ω')}} = ${tex(P2, 'W')}$`,

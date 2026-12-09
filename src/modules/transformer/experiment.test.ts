@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { transformerAC } from '../../engine';
-import { autoVoltsPerDiv, readTrafo, sceneOf, type TrafoParams } from './experiment';
+import { autoVoltsPerDiv, phaseText, readTrafo, sceneOf, type TrafoParams } from './experiment';
 
 const base: TrafoParams = { U: 6, ac: true, N1: 500, N2: 250, RL: null, realistic: false };
 
@@ -35,18 +35,18 @@ describe('Versuch Transformator – Messwerte', () => {
     const eta = load.P2 / load.P1;
     expect(eta).toBeGreaterThan(0.5);
     expect(eta).toBeLessThan(1);
-    // Gegenprobe mit der geschlossenen Formel; A₁ (0,83 Ω) liegt hier zusätzlich in Reihe zu R₁
+    // Gegenprobe mit der geschlossenen Formel; A₁ (0,03 Ω) liegt hier zusätzlich in Reihe zu R₁
     const ref = transformerAC({
       U1: 6,
       f: 50,
       N1: 500,
       N2: 250,
       RL: Infinity,
-      R1: 2.5 + 0.83,
+      R1: 2.5 + 0.03,
       R2: 0.6,
       L1: 0.4,
       k: 0.97,
-      RFe: 300,
+      RFe: 1000,
     });
     expect(Math.abs(open.U2 / Math.hypot(ref.U2.re, ref.U2.im) - 1)).toBeLessThan(1e-3);
   });
@@ -54,11 +54,20 @@ describe('Versuch Transformator – Messwerte', () => {
   it('Gleichspannung: nichts übertragen; ideal Kurzschluss, realistisch nur Kupfer + Amperemeter', () => {
     const ideal = readTrafo({ ...base, ac: false, RL: 10 });
     expect(ideal.short).toBe(true);
+    expect(ideal.limited).toBe(true);
+    // Netzgerät in der Strombegrenzung: Grenzstrom, Klemmenspannung praktisch 0 V
+    expect(ideal.I1).toBeCloseTo(5, 9);
+    expect(Math.abs(ideal.U1)).toBeLessThan(1e-3);
     expect(ideal.U2).toBe(0);
     const real = readTrafo({ ...base, ac: false, RL: 10, realistic: true });
     expect(real.short).toBe(false);
-    expect(real.I1).toBeCloseTo(6 / (2.5 + 0.83), 4);
+    expect(real.limited).toBe(false);
+    expect(real.I1).toBeCloseTo(6 / (2.5 + 0.03), 4);
     expect(real.U2).toBeCloseTo(0, 9);
+    const big = readTrafo({ ...base, U: 12, N1: 250, ac: false, realistic: true });
+    expect(big.limited).toBe(true);
+    expect(big.I1).toBeCloseTo(5, 9);
+    expect(big.U1).toBeCloseTo(5 * 0.6, 6);
   });
 
   it('Szene: galvanisch getrennt, Trafo mit Windungszahlen', () => {
@@ -74,5 +83,15 @@ describe('Versuch Transformator – Messwerte', () => {
     expect(autoVoltsPerDiv(1)).toBe(0.5);
     expect(autoVoltsPerDiv(33.9)).toBe(10);
     expect(autoVoltsPerDiv(1000)).toBe(20);
+  });
+});
+
+describe('phaseText', () => {
+  it('in Phase, nacheilend, voreilend, gegenphasig', () => {
+    expect(phaseText(0.02)).toBe('Beide Kurven sind in Phase.');
+    expect(phaseText((-44.5 * Math.PI) / 180)).toBe('u 2 eilt u 1 um etwa 45 Grad nach.');
+    expect(phaseText((10 * Math.PI) / 180)).toBe('u 2 eilt u 1 um etwa 10 Grad vor.');
+    expect(phaseText(Math.PI)).toBe('u 2 ist gegenphasig zu u 1.');
+    expect(phaseText(-Math.PI + 0.01)).toBe('u 2 ist gegenphasig zu u 1.');
   });
 });
