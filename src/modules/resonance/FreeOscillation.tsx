@@ -43,11 +43,6 @@ const MODES: { value: SwingMode; label: string }[] = [
   { value: 'charge', label: 'Laden' },
   { value: 'swing', label: 'Schwingen' },
 ];
-const L_OPTIONS = L_CHOICES.map((l) => ({
-  value: String(l),
-  label: fmt(l, 'H'),
-  ariaLabel: `${fmt(l, 'H')}: ${spoken(l, 'H')}`,
-}));
 
 const AXIS_T: ChartAxis = { symbol: 't', unit: 's', color: 'label' };
 const AXIS_U: ChartAxis = { symbol: 'u_C', unit: 'V', color: 'voltage' };
@@ -56,7 +51,7 @@ const AXIS_I: ChartAxis = { symbol: 'i', unit: 'A', color: 'current' };
 export function FreeOscillation({ selector }: { selector: ReactNode }) {
   const [U0, setU0] = useState(10);
   const [rIndex, setRIndex] = useState(0);
-  const [L, setL] = useState(1);
+  const [lIndex, setLIndex] = useState(L_CHOICES.length - 1);
   const [cIndex, setCIndex] = useState(C_CHOICES.indexOf(10e-6));
   const [mode, setMode] = useState<SwingMode>('charge');
   const [k, setK] = useState(0);
@@ -66,6 +61,7 @@ export function FreeOscillation({ selector }: { selector: ReactNode }) {
 
   const R = R_CHOICES[rIndex] ?? 0;
   const C = C_CHOICES[cIndex] ?? 10e-6;
+  const L = L_CHOICES[lIndex] ?? 1;
 
   // Rechnung und Diagramme laufen unterbrechbar hinter den Reglern her (Frame-Budget)
   const live = useMemo(() => ({ U0, R, L, C }), [U0, R, L, C]);
@@ -276,7 +272,8 @@ export function FreeOscillation({ selector }: { selector: ReactNode }) {
                 Zeitverlauf
               </h2>
               <p className={styles.cardText}>
-                Die Kreuze markieren 1 T₀ bis 4 T₀. Die Raute zeigt den aktuellen Zeitpunkt.
+                Die Kreuze markieren 1 T₀ bis 4 T₀ (ungedämpft). Mit Dämpfung schwingt der Kreis etwas
+                langsamer. Die Raute zeigt den aktuellen Zeitpunkt.
               </p>
             </div>
             <Chart
@@ -391,20 +388,20 @@ export function FreeOscillation({ selector }: { selector: ReactNode }) {
             format={(i) => fmt(C_CHOICES[i] ?? 0, 'F')}
             formatSpoken={(i) => spoken(C_CHOICES[i] ?? 0, 'F')}
           />
-          <div className={styles.field}>
-            <p className={styles.fieldLabel} aria-hidden="true">
-              Induktivität <i>L</i>
-            </p>
-            <SegmentedControl
-              label="Induktivität L"
-              options={L_OPTIONS}
-              value={String(L)}
-              onChange={(v) => {
-                rebuild();
-                setL(Number(v));
-              }}
-            />
-          </div>
+          <Slider
+            label="Induktivität L"
+            quantity="inductance"
+            value={lIndex}
+            min={0}
+            max={L_CHOICES.length - 1}
+            step={1}
+            onChange={(i) => {
+              rebuild();
+              setLIndex(i);
+            }}
+            format={(i) => fmt(L_CHOICES[i] ?? 1, 'H')}
+            formatSpoken={(i) => spoken(L_CHOICES[i] ?? 1, 'H')}
+          />
         </Card>
       }
     >

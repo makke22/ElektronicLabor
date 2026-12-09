@@ -22,6 +22,8 @@ export const L_CHOICES: readonly number[] = [0.1, 0.22, 0.47, 1];
 export const C_CHOICES: readonly number[] = [1e-6, 2.2e-6, 4.7e-6, 10e-6, 22e-6, 47e-6, 100e-6];
 /** Dämpfungswiderstände in Ω (0 = ohne Widerstand) */
 export const R_CHOICES: readonly number[] = [0, 10, 22, 47, 100, 220, 470, 1000];
+/** Parallelwiderstände R_p in Ω für den Parallelschwingkreis, nach steigender Dämpfung (0 = kein R_p) */
+export const RP_CHOICES: readonly number[] = [0, 10000, 4700, 2200, 1000, 470, 220];
 
 /** Stützstellen der freien Schwingung: 4 Perioden mit je 100 Punkten */
 export const PERIODS = 4;
@@ -128,6 +130,7 @@ export const fAt = (f0: number, k: number) => f0 * (0.2 + k / 100);
 
 export interface ResonanceParams {
   kind: ResonanceKind;
+  /** Reihe: Widerstand im Kreis; parallel: R_p parallel zu L und C (0 = keiner) */
   R: number;
   L: number;
   C: number;
@@ -144,6 +147,8 @@ export interface ResonancePoint {
 
 export interface ResonanceRun {
   f0: number;
+  /** Güte des belasteten Kreises: Reihe √(L/C)/(Ri + R), parallel (R_p ∥ (Ri + RV))·√(C/L) */
+  Q: number;
   points: ResonancePoint[];
 }
 
@@ -160,7 +165,9 @@ export function resonanceRun(p: ResonanceParams): ResonanceRun {
     const f = fAt(f0, k);
     const s = solveAC(scene.circuit, f);
     const v = (n: string) => s.nodeVoltages.get(n) ?? { re: 0, im: 0 };
-    const I = cabs(s.branchCurrents.get(series ? 'L1' : 'RV') ?? { re: 0, im: 0 });
+    const Iraw = cabs(s.branchCurrents.get(series ? 'L1' : 'RV') ?? { re: 0, im: 0 });
+    // ideal sperrender Parallelkreis bei f₀: Rundungsrest (≈ pA) als 0 zeigen
+    const I = Iraw < 1e-9 ? 0 : Iraw;
     if (series) {
       const v3 = v('3');
       const vL = v(nL);
@@ -170,5 +177,9 @@ export function resonanceRun(p: ResonanceParams): ResonanceRun {
       points.push({ f, I, UL: up, UC: up });
     }
   }
-  return { f0, points };
+  const Q = series
+    ? Math.sqrt(p.L / p.C) / (GEN.Ri + p.R)
+    : (p.R > 0 ? (p.R * (GEN.Ri + GEN.RV)) / (p.R + GEN.Ri + GEN.RV) : GEN.Ri + GEN.RV) *
+      Math.sqrt(p.C / p.L);
+  return { f0, Q, points };
 }

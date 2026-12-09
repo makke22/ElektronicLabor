@@ -103,21 +103,21 @@ export const explain: ExplainSection[] = [
     body: [
       {
         type: 'p',
-        text: 'Ein Funktionsgenerator treibt $R$, $L$ und $C$ in Reihe an. Bei $f_0$ heben sich $X_L$ und $X_C$ genau auf. Übrig bleibt nur $R$: Der Strom ist am **größten**.',
+        text: 'Ein Funktionsgenerator treibt $R$, $L$ und $C$ in Reihe an. Bei $f_0$ heben sich $X_L$ und $X_C$ genau auf. Übrig bleiben nur die Widerstände: $R$ im Kreis und der Innenwiderstand $R_\\text{i}$ des Generators. Der Strom ist am **größten**.',
       },
       {
         type: 'formula',
-        tex: 'I_\\text{max} = \\frac{U}{R} \\qquad U_L = U_C = I \\cdot X_L',
-        spoken: 'I max gleich U durch R, U L gleich U C gleich I mal X L',
+        tex: 'I_\\text{max} = \\frac{U}{R_\\text{i} + R} \\qquad U_L = U_C = I \\cdot X_L',
+        spoken: 'I max gleich U durch R i plus R, U L gleich U C gleich I mal X L',
       },
       {
         type: 'note',
         variant: 'warning',
-        text: 'Bei Resonanz können $U_L$ und $U_C$ viel größer sein als die Generatorspannung (**Spannungsüberhöhung**). Kondensator und Spule müssen das aushalten.',
+        text: 'Bei kleiner Dämpfung sind $U_L$ und $U_C$ bei Resonanz viel größer als die Generatorspannung (**Spannungsüberhöhung**). Kondensator und Spule müssen das aushalten.',
       },
       {
         type: 'p',
-        text: 'Je kleiner $R$, desto höher und schmaler ist die Resonanzkurve. Das Maß dafür ist die **Güte** $Q = \\dfrac{1}{R}\\sqrt{L/C} = \\dfrac{U_C}{U}$ bei $f_0$.',
+        text: 'Je kleiner der gesamte Widerstand, desto höher und schmaler ist die Resonanzkurve. Das Maß dafür ist die **Güte** $Q = \\dfrac{1}{R_\\text{i} + R}\\sqrt{L/C} = \\dfrac{U_C}{U}$ bei $f_0$. Nur bei $Q > 1$ gibt es eine Spannungsüberhöhung.',
       },
     ],
   },
@@ -127,14 +127,14 @@ export const explain: ExplainSection[] = [
     body: [
       {
         type: 'p',
-        text: 'Liegen $L$ und $C$ parallel, pendelt bei $f_0$ ein großer Strom zwischen ihnen hin und her. Von außen fließt dagegen fast nichts nach: Der Kreis wirkt wie ein sehr großer Widerstand. Der Generatorstrom ist bei $f_0$ am **kleinsten**, die Spannung am Kreis am größten.',
+        text: 'Liegen $L$ und $C$ parallel, pendelt bei $f_0$ ein großer Strom zwischen ihnen hin und her. Von außen fließt nur so viel nach, wie ein Parallelwiderstand $R_\\text{p}$ verbraucht: Der Kreis wirkt bei $f_0$ wie der Widerstand $R_\\text{p}$, ohne $R_\\text{p}$ wie ein unendlich großer Widerstand. Der Generatorstrom ist bei $f_0$ am **kleinsten**, die Spannung am Kreis am größten.',
       },
       {
         type: 'list',
         items: [
-          'Reihenschwingkreis: lässt $f_0$ durch (Saugkreis).',
-          'Parallelschwingkreis: sperrt $f_0$ (Sperrkreis).',
-          'Anwendungen: Sender im Radio einstellen, Filter in Netzteilen und Frequenzweichen, Oszillatoren.',
+          'Reihenschwingkreis: Bei $f_0$ ist sein Widerstand am **kleinsten**. Quer zur Leitung geschaltet leitet er $f_0$ ab (Saugkreis).',
+          'Parallelschwingkreis: Bei $f_0$ ist sein Widerstand am **größten**. In die Leitung geschaltet sperrt er $f_0$ (Sperrkreis).',
+          'Anwendungen: Sender im Radio einstellen, Oszillatoren, Sperrkreise gegen Störfrequenzen.',
         ],
       },
     ],
@@ -164,13 +164,13 @@ export const discover: DiscoverTask[] = [
     id: 'reihe',
     task: 'Versuch **Resonanz**, **Reihe**, $R$ = 0 Ω. Fahr mit der Frequenz langsam über $f_0$. Stell danach $R$ = 100 Ω.',
     observation:
-      'Bei $f_0$ ist der Strom am größten. $U_C$ und $U_L$ sind dort viel größer als die Generatorspannung von 1 V (Spannungsüberhöhung). Mit 100 Ω wird die Kurve niedriger und breiter: Mehr Dämpfung heißt kleinere Güte.',
+      'Bei $f_0$ ist der Strom am größten: $I = 1\\,\\text{V} / 50\\,\\Omega = 20\\,\\text{mA}$, nur der Innenwiderstand begrenzt. $U_C$ und $U_L$ sind dort gleich groß und viel größer als die Generatorspannung von 1 V (Spannungsüberhöhung, $Q$ ≈ 6,3). Mit 100 Ω wird die Kurve niedriger und breiter: Mehr Dämpfung heißt kleinere Güte.',
   },
   {
     id: 'parallel',
-    task: 'Wechsle auf **Parallel** und fahr wieder über $f_0$.',
+    task: 'Wechsle auf **Parallel**, stell $R_\\text{p}$ auf „kein R“ und fahr wieder über $f_0$. Probier danach $R_\\text{p}$ = 1 kΩ.',
     observation:
-      'Jetzt ist der Generatorstrom bei $f_0$ am kleinsten und die Spannung am Kreis am größten. Der Parallelschwingkreis sperrt die Resonanzfrequenz.',
+      'Jetzt ist der Generatorstrom bei $f_0$ am kleinsten und die Spannung am Kreis am größten. Ohne $R_\\text{p}$ fließt bei $f_0$ gar kein Strom: Der Kreis sperrt. Mit $R_\\text{p}$ fließt bei $f_0$ ein kleiner Strom, die Kurve wird flacher.',
   },
 ];
 
@@ -223,9 +223,12 @@ const tuning: ExerciseTemplate = {
   title: 'Radio abstimmen',
   level: 2,
   generate(seed) {
-    const rng = createRng(seed + 17);
-    const f0 = rng.pick(MW_F);
-    const L = rng.pick(MW_L);
+    // nur Paare, deren Kapazität in den Bereich eines Drehkondensators (20 … 500 pF) fällt
+    const { f0, L } = drawUntil(
+      createRng(seed + 17),
+      (r) => ({ f0: r.pick(MW_F), L: r.pick(MW_L) }),
+      ({ f0, L }) => 1 / ((TWO_PI * f0) ** 2 * L) <= 500e-12,
+    );
     const C = 1 / ((TWO_PI * f0) ** 2 * L);
     return {
       id: `resonance-abstimmen-${seed}`,
@@ -340,7 +343,7 @@ const damping: ExerciseTemplate = {
       seed,
       prompt: `Ein Schwingkreis hat ${fmt(L, 'H')} und ${fmt(C, 'F')}. Mit welcher Frequenz schwingt er ohne Widerstand? Ab welchem Widerstand im Kreis schwingt er nicht mehr (aperiodischer Grenzfall)?`,
       given: [given('L', L, 'H'), given('C', C, 'F')],
-      gaps: [gap('f0', 'f_0', 'Hz', f0), gap('Rc', 'R', 'Ω', Rc)],
+      gaps: [gap('f0', 'f_0', 'Hz', f0), gap('Rc', 'R_\\text{Grenz}', 'Ω', Rc)],
       hints: [
         '$f_0 = \\dfrac{1}{2\\pi\\sqrt{L \\cdot C}}$.',
         'Grenzfall: $R = 2\\sqrt{\\dfrac{L}{C}}$. Rechne $L$ in H und $C$ in F.',

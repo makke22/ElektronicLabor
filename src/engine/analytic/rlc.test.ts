@@ -166,19 +166,24 @@ describe('Resonanzkurven: solveAC gegen geschlossene Formeln', () => {
       components: [
         { kind: 'vsource', id: 'G', pos: '1', neg: '0', U: 1, Ri: 50, ac: true },
         { kind: 'resistor', id: 'RV', a: '1', b: 'p', R: 1000 },
-        { kind: 'resistor', id: 'R1', a: 'p', b: 'q', R: 10 },
-        { kind: 'inductor', id: 'L1', a: 'q', b: '0', L },
+        { kind: 'resistor', id: 'R1', a: 'p', b: '0', R: 2200 },
+        { kind: 'inductor', id: 'L1', a: 'p', b: '0', L },
         { kind: 'capacitor', id: 'C1', a: 'p', b: '0', C },
       ],
     };
     for (const f of [0.5 * f0, f0, 2 * f0]) {
       const s = solveAC(c, f);
-      const ref = parallelResonance({ U: 1, Ri: 50, RV: 1000, R: 10, L, C, f });
+      const ref = parallelResonance({ U: 1, Ri: 50, RV: 1000, R: 2200, L, C, f });
       expect(rel(cabs(s.branchCurrents.get('RV')!), cabs(ref.I))).toBeLessThan(1e-6);
       expect(rel(cabs(s.nodeVoltages.get('p')!), cabs(ref.Up))).toBeLessThan(1e-6);
     }
-    // bei f₀ ist der Kreis fast ein reiner, großer Widerstand: Z ≈ L/(R·C)
-    const at = parallelResonance({ U: 1, RV: 1000, R: 10, L, C, f: f0 });
-    expect(rel(cabs(at.Zp), L / (10 * C))).toBeLessThan(2e-3);
+    // bei f₀ heben sich L und C auf: Z_p = R_p rein ohmsch
+    const at = parallelResonance({ U: 1, RV: 1000, R: 2200, L, C, f: f0 });
+    expect(rel(at.Zp.re, 2200)).toBeLessThan(1e-9);
+    expect(Math.abs(at.Zp.im)).toBeLessThan(1e-6);
+    // ohne R_p sperrt der Kreis bei f₀ vollständig
+    const ideal = parallelResonance({ U: 1, RV: 1000, R: 0, L, C, f: f0 });
+    expect(cabs(ideal.I)).toBe(0);
+    expect(cabs(ideal.Up)).toBe(1);
   });
 });

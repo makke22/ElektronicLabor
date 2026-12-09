@@ -22,6 +22,7 @@ import {
   GEN,
   L_CHOICES,
   R_CHOICES,
+  RP_CHOICES,
   resonanceRun,
   resonanceSceneOf,
 } from './experiment';
@@ -35,11 +36,6 @@ const KINDS: { value: ResonanceKind; label: string }[] = [
   { value: 'series', label: 'Reihe' },
   { value: 'parallel', label: 'Parallel' },
 ];
-const L_OPTIONS = L_CHOICES.map((l) => ({
-  value: String(l),
-  label: fmt(l, 'H'),
-  ariaLabel: `${fmt(l, 'H')}: ${spoken(l, 'H')}`,
-}));
 
 const AXIS_F: ChartAxis = { symbol: 'f', unit: 'Hz', color: 'label' };
 const AXIS_I: ChartAxis = { symbol: 'I', unit: 'A', color: 'current' };
@@ -47,13 +43,18 @@ const AXIS_U: ChartAxis = { symbol: 'U', unit: 'V', color: 'voltage' };
 
 export function ResonanceCurve({ selector }: { selector: ReactNode }) {
   const [kind, setKind] = useState<ResonanceKind>('series');
-  const [rIndex, setRIndex] = useState(0);
-  const [L, setL] = useState(1);
+  const [rsIndex, setRsIndex] = useState(0);
+  const [rpIndex, setRpIndex] = useState(0);
+  const [lIndex, setLIndex] = useState(L_CHOICES.length - 1);
   const [cIndex, setCIndex] = useState(C_CHOICES.indexOf(10e-6));
   const [fk, setFk] = useState(F0_INDEX);
 
-  const R = R_CHOICES[rIndex] ?? 0;
+  const rChoices = kind === 'series' ? R_CHOICES : RP_CHOICES;
+  const rIndex = kind === 'series' ? rsIndex : rpIndex;
+  const setRIndex = kind === 'series' ? setRsIndex : setRpIndex;
+  const R = rChoices[rIndex] ?? 0;
   const C = C_CHOICES[cIndex] ?? 10e-6;
+  const L = L_CHOICES[lIndex] ?? 1;
   const live = useMemo(() => ({ kind, R, L, C }), [kind, R, L, C]);
   const p = useDeferredValue(live);
   const run = useMemo(() => resonanceRun(p), [p]);
@@ -118,7 +119,7 @@ export function ResonanceCurve({ selector }: { selector: ReactNode }) {
 
   const schematicLabel = series
     ? `Reihenschwingkreis am Funktionsgenerator 1 Volt, ${R > 0 ? `Widerstand ${spoken(R, 'Ω')}, ` : ''}Spule ${spoken(L, 'H')}, Kondensator ${spoken(C, 'F')}`
-    : `Parallelschwingkreis hinter Vorwiderstand 1 Kiloohm am Funktionsgenerator 1 Volt, Kondensator ${spoken(C, 'F')} parallel zu Spule ${spoken(L, 'H')}${R > 0 ? ` mit Widerstand ${spoken(R, 'Ω')}` : ''}`;
+    : `Parallelschwingkreis hinter Vorwiderstand 1 Kiloohm am Funktionsgenerator 1 Volt, Kondensator ${spoken(C, 'F')} parallel zu Spule ${spoken(L, 'H')}${R > 0 ? ` und Parallelwiderstand ${spoken(R, 'Ω')}` : ''}`;
   const tasksEl = useMemo(() => <DiscoverTasks tasks={resonance.discover} />, []);
   const sub = (s: string) => <sub className={styles.upright}>{s}</sub>;
 
@@ -172,10 +173,25 @@ export function ResonanceCurve({ selector }: { selector: ReactNode }) {
                 unit=""
               />
             </li>
+            <li>
+              <QuantityBadge
+                quantity="count"
+                symbol="Q"
+                name="Güte"
+                value={formatWithUnit(run.Q, '', 2).trim()}
+                unit=""
+              />
+            </li>
           </ul>
           <p className={styles.note}>
             Funktionsgenerator: {fmt(GEN.U, 'V')}~, Innenwiderstand {fmt(GEN.Ri, 'Ω')}
-            {series ? '.' : `, Vorwiderstand R${' '}V = ${fmt(GEN.RV, 'Ω')}.`}
+            {series ? (
+              '.'
+            ) : (
+              <>
+                , Vorwiderstand R{sub('V')} = {fmt(GEN.RV, 'Ω')}.
+              </>
+            )}
           </p>
         </Card>
       }
@@ -247,15 +263,16 @@ export function ResonanceCurve({ selector }: { selector: ReactNode }) {
             hint="Bild auf/ab springt um 0,1 f₀."
           />
           <Slider
-            label="Widerstand R"
+            label={series ? 'Widerstand R' : 'Parallelwiderstand Rₚ'}
             quantity="resistance"
             value={rIndex}
             min={0}
-            max={R_CHOICES.length - 1}
+            max={rChoices.length - 1}
             step={1}
             onChange={setRIndex}
-            format={(i) => ((R_CHOICES[i] ?? 0) === 0 ? 'kein R' : fmt(R_CHOICES[i]!, 'Ω'))}
-            formatSpoken={(i) => ((R_CHOICES[i] ?? 0) === 0 ? 'kein Widerstand' : spoken(R_CHOICES[i]!, 'Ω'))}
+            format={(i) => ((rChoices[i] ?? 0) === 0 ? 'kein R' : fmt(rChoices[i]!, 'Ω'))}
+            formatSpoken={(i) => ((rChoices[i] ?? 0) === 0 ? 'kein Widerstand' : spoken(rChoices[i]!, 'Ω'))}
+            {...(series ? {} : { hint: 'Kleiner Rₚ dämpft stärker.' })}
           />
           <Slider
             label="Kapazität C"
@@ -268,17 +285,17 @@ export function ResonanceCurve({ selector }: { selector: ReactNode }) {
             format={(i) => fmt(C_CHOICES[i] ?? 0, 'F')}
             formatSpoken={(i) => spoken(C_CHOICES[i] ?? 0, 'F')}
           />
-          <div className={styles.field}>
-            <p className={styles.fieldLabel} aria-hidden="true">
-              Induktivität <i>L</i>
-            </p>
-            <SegmentedControl
-              label="Induktivität L"
-              options={L_OPTIONS}
-              value={String(L)}
-              onChange={(v) => setL(Number(v))}
-            />
-          </div>
+          <Slider
+            label="Induktivität L"
+            quantity="inductance"
+            value={lIndex}
+            min={0}
+            max={L_CHOICES.length - 1}
+            step={1}
+            onChange={setLIndex}
+            format={(i) => fmt(L_CHOICES[i] ?? 1, 'H')}
+            formatSpoken={(i) => spoken(L_CHOICES[i] ?? 1, 'H')}
+          />
         </Card>
       }
     >

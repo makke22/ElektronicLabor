@@ -14,6 +14,7 @@ export function ResonanceDiscover() {
   const [experiment, setExperiment] = useState<Experiment>('free');
   const selector = (
     <SegmentedControl
+      size="small"
       label="Versuch wählen"
       options={EXPERIMENTS}
       value={experiment}

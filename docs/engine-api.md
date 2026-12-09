@@ -154,3 +154,14 @@ Referenzwerte (Arbeitsblatt Superkondensator, Stufe 3a und Bonus) stehen als Tes
 - **Gleichstrom und Zeitbereich**: `solveDC`, `solveTransient` und `readMeter` ersetzen den Trafo über `expandTransformers` durch zwei getrennte Widerstände `id` (`R1`, ohne Angabe ein Draht mit `R_ON`) und `id.2` (`R2`). Es gibt keine Kopplung: Einschaltstromstoß und Induktion beim Abschalten werden in `solveTransient` nicht abgebildet.
 - **Referenz**: `transformerAC({ U1, f, N1, N2, RL, R1?, R2?, L1?, k?, RFe? })` in `analytic/transformer.ts` liefert `I1`, `I2`, `U2` als Zeiger über die Eingangsimpedanz (ohne MNA). `turnsRatio(t)` gibt `N1/N2`.
 - **Versuchstransformator** (`devices/transformer.ts`, `LAB_TRANSFORMER`, `labTransformer()`): Modellwerte für Wechselspulen 250/500/1000 Windungen (Kupfer 0,6/2,5/9,5 Ω, `A_L` = 1,6 µH, `k` = 0,97, `R_Fe` = 4·10⁻³ Ω · N², 50 Hz), Amperemeter im 10-A-Bereich 0,03 Ω, Netzgerät mit Strombegrenzung 5 A bei Gleichspannung.
+
+## Schwingkreis
+
+Kein eigener Bauteiltyp: Schwingkreise sind Netzlisten aus `capacitor`, `inductor` und `resistor`. Freie Schwingung mit `solveTransient` (Kondensator mit `u0`), Resonanzkurven mit `solveAC`. Für die Darstellung und für Tests gibt es geschlossene Lösungen in `analytic/rlc.ts`:
+
+- `resonanceFrequency(L, C)` = 1/(2π√(LC)), `criticalResistance(L, C)` = 2√(L/C), `seriesQuality(R, L, C)` = √(L/C)/R.
+- `dampingOf(R, L, C)` → `'undamped' | 'underdamped' | 'critical' | 'overdamped'` (Grenzfall mit relativer Toleranz 1e-9).
+- `rlcFree(U0, R, L, C, t)` → `{ uC, i }` für den auf `U0` geladenen Kondensator, der sich ab t = 0 über R und L entlädt; `i` fließt aus der Plusplatte. Alle drei Dämpfungsfälle geschlossen. `lcEnergy(L, C, uC, i)` liefert W_C und W_L.
+- `seriesResonance({ U, Ri?, R, L, C, f })` → Zeiger `I`, `UR`, `UL`, `UC`.
+- `parallelResonance({ U, Ri?, RV, R, L, C, f })` → `I`, `Up`, `Zp` für R_p ∥ L ∥ C hinter dem Vorwiderstand `RV` (`R` = 0: kein R_p, bei f₀ dann `I` = 0, `Zp` = ∞).
+- `solveTransient` stimmt mit `rlcFree` überein (Test über 4 Perioden). Im Kriechfall ist das Problem steif: Schrittweite h ≤ L/(80 R).

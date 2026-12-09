@@ -106,7 +106,7 @@ export interface ResonanceSceneParams {
   Ri: number;
   /** Frequenz in Hz (nur Beschriftung) */
   f: number;
-  /** Verlustwiderstand in Ω (Reihe: R₁ im Kreis; parallel: Wicklungswiderstand der Spule) */
+  /** Verlustwiderstand in Ω (Reihe: R₁ im Kreis; parallel: R_p parallel zu L und C), 0 = keiner */
   R: number;
   L: number;
   C: number;
@@ -118,8 +118,8 @@ const hz = (f: number) => `${f.toLocaleString('de-DE', { maximumSignificantDigit
 
 /**
  * Resonanzkreis am Funktionsgenerator G.
- * Reihe: G → R₁ → L₁ → C₁ → Masse (Knoten „1“, „2“, „3“). Parallel: G → R_V → Knoten p; C₁ von p nach
- * Masse; R₁ → L₁ von p über q nach Masse.
+ * Reihe: G → R₁ → L₁ → C₁ → Masse (Knoten „1“, „2“, „3“). Parallel: G → R_V → Knoten p; C₁, L₁ und
+ * R_p jeweils von p nach Masse.
  */
 export function resonanceScene(p: ResonanceSceneParams): Scene {
   const gen: Component = { kind: 'vsource', id: 'G', pos: '1', neg: '0', U: p.U, Ri: p.Ri, ac: true };
@@ -129,7 +129,7 @@ export function resonanceScene(p: ResonanceSceneParams): Scene {
     rotation: 90,
     label: 'G',
     labelSide: 'left',
-    valueText: `${p.U.toLocaleString('de-DE')}${NNBSP}V~ · ${hz(p.f)}`,
+    valueText: hz(p.f),
     spokenLabel: `Funktionsgenerator G, ${p.U.toLocaleString('de-DE')} Volt, ${p.f.toLocaleString('de-DE', { maximumSignificantDigits: 3 })} Hertz`,
   });
 
@@ -186,14 +186,14 @@ export function resonanceScene(p: ResonanceSceneParams): Scene {
   }
 
   const withR = p.R > 0;
-  const nL = withR ? 'q' : 'p';
   const rv: Component = { kind: 'resistor', id: 'RV', a: '1', b: 'p', R: p.RV };
   const cap: Component = { kind: 'capacitor', id: 'C1', a: 'p', b: '0', C: p.C };
-  const res: Component = { kind: 'resistor', id: 'R1', a: 'p', b: 'q', R: p.R };
-  const coil: Component = { kind: 'inductor', id: 'L1', a: nL, b: '0', L: p.L };
+  const coil: Component = { kind: 'inductor', id: 'L1', a: 'p', b: '0', L: p.L };
+  const res: Component = { kind: 'resistor', id: 'R1', a: 'p', b: '0', R: p.R };
   const xV = SRC_X + 14 * GRID; // 208
   const xP = SRC_X + 28 * GRID; // 320
-  const xB = SRC_X + 42 * GRID; // 432
+  const xB = SRC_X + 40 * GRID; // 416
+  const xR = SRC_X + 52 * GRID; // 512
   const [va, vb] = B.place(rv, {
     at: { x: xV, y: TOP },
     rotation: 0,
@@ -208,6 +208,7 @@ export function resonanceScene(p: ResonanceSceneParams): Scene {
     voltageSymbol: 'U_p',
   });
   const g0 = B.point('0', { x: xP, y: BOTTOM });
+  const bTop = B.point('p#b', { x: xB, y: TOP });
   const bBot = B.point('0#b', { x: xB, y: BOTTOM });
   B.wire({
     from: gp,
@@ -220,16 +221,14 @@ export function resonanceScene(p: ResonanceSceneParams): Scene {
   B.wire({ from: vb, to: pTop, carries: [term('RV')] });
   B.wire({ from: pTop, to: ca, carries: [term('C1')] });
   B.wire({ from: cb, to: g0, carries: [term('C1')] });
+  const [la, lb] = B.place(coil, { at: { x: xB, y: MID }, rotation: 90, labelSide: 'right' });
+  B.wire({ from: pTop, to: bTop, carries: [term('L1')] });
+  B.wire({ from: bTop, to: la, carries: [term('L1')] });
+  B.wire({ from: lb, to: bBot, carries: [term('L1')] });
   if (withR) {
-    const [ra, rb] = B.place(res, { at: { x: xB, y: TOP + 7 * GRID }, rotation: 90, labelSide: 'right' });
-    const [la, lb] = B.place(coil, { at: { x: xB, y: TOP + 17 * GRID }, rotation: 90, labelSide: 'right' });
-    B.wire({ from: pTop, to: ra, via: [{ x: xB, y: TOP }], carries: [term('R1')] });
-    B.wire({ from: rb, to: la, carries: [term('L1')] });
-    B.wire({ from: lb, to: bBot, carries: [term('L1')] });
-  } else {
-    const [la, lb] = B.place(coil, { at: { x: xB, y: MID }, rotation: 90, labelSide: 'right' });
-    B.wire({ from: pTop, to: la, via: [{ x: xB, y: TOP }], carries: [term('L1')] });
-    B.wire({ from: lb, to: bBot, carries: [term('L1')] });
+    const [ra, rb] = B.place(res, { at: { x: xR, y: MID }, rotation: 90, label: 'R_p', labelSide: 'right' });
+    B.wire({ from: bTop, to: ra, via: [{ x: xR, y: TOP }], carries: [term('R1')] });
+    B.wire({ from: rb, to: bBot, via: [{ x: xR, y: BOTTOM }], carries: [term('R1')] });
   }
   B.wire({ from: bBot, to: g0, carries: [term('L1')] });
   B.wire({ from: g0, to: gn, via: [{ x: SRC_X, y: BOTTOM }], carries: [term('RV')] });
@@ -238,7 +237,7 @@ export function resonanceScene(p: ResonanceSceneParams): Scene {
     title: 'Parallelschwingkreis hinter einem Vorwiderstand am Funktionsgenerator',
     circuit: {
       id: 'resonance-parallel',
-      components: withR ? [gen, rv, cap, res, coil] : [gen, rv, cap, coil],
+      components: withR ? [gen, rv, cap, coil, res] : [gen, rv, cap, coil],
     },
     schematic: B.build(),
   };

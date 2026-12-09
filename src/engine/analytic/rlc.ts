@@ -12,8 +12,9 @@
  *
  * Resonanzkurven am Generator (Effektivwert U, Innenwiderstand Ri):
  * - Reihenschwingkreis R–L–C: I = U / (Ri + R + j(ωL − 1/(ωC)))
- * - Parallelschwingkreis (Spule mit Verlustwiderstand R parallel zu C) hinter dem Vorwiderstand RV:
- *   I = U / (Ri + RV + Z_p), Z_p = (R + jωL) ∥ 1/(jωC), Spannung am Kreis U_p = I·Z_p
+ * - Parallelschwingkreis (R_p ∥ L ∥ C, R = 0 heißt „kein R_p“) hinter dem Vorwiderstand RV:
+ *   I = U / (Ri + RV + Z_p), 1/Z_p = 1/R_p + jωC + 1/(jωL), Spannung am Kreis U_p = I·Z_p.
+ *   Bei f₀ ist Z_p = R_p rein ohmsch (ohne R_p unendlich groß): Generatorstrom minimal für jedes R_p.
  */
 import { cadd, cdiv, cmul, cx, type Complex } from '../ac/complex';
 
@@ -98,17 +99,21 @@ export function seriesResonance(p: ResonanceCase): { I: Complex; UR: Complex; UL
   return { I, UR: cmul(I, cx(p.R)), UL: cmul(I, cx(0, w * p.L)), UC: cmul(I, cx(0, -1 / (w * p.C))) };
 }
 
-/** Parallelschwingkreis hinter dem Vorwiderstand RV: Generatorstrom I und Spannung U_p am Kreis */
+/**
+ * Parallelschwingkreis R ∥ L ∥ C hinter dem Vorwiderstand RV: Generatorstrom I und Spannung U_p am Kreis.
+ * R ist der Parallelwiderstand R_p (0 = keiner). Ohne R_p ist Z_p bei f₀ unendlich: I = 0, U_p = U.
+ */
 export function parallelResonance(p: ResonanceCase & { RV: number }): {
   I: Complex;
   Up: Complex;
   Zp: Complex;
 } {
   const w = 2 * Math.PI * p.f;
-  const ZL = cx(p.R, w * p.L);
-  const YC = cx(0, w * p.C);
-  // Z_p = Z_L / (1 + Z_L·Y_C)
-  const Zp = cdiv(ZL, cadd(cx(1), cmul(ZL, YC)));
+  const B = w * p.C - 1 / (w * p.L);
+  // Rundungsrest bei f₀ als exakte Resonanz behandeln
+  const Y = cx(p.R > 0 ? 1 / p.R : 0, Math.abs(B) < 1e-12 * w * p.C ? 0 : B);
+  if (Y.re === 0 && Y.im === 0) return { I: cx(0), Up: cx(p.U), Zp: cx(Infinity) };
+  const Zp = cdiv(cx(1), Y);
   const I = cdiv(cx(p.U), cadd(cx((p.Ri ?? 0) + p.RV), Zp));
   return { I, Up: cmul(I, Zp), Zp };
 }

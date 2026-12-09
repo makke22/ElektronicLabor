@@ -64,10 +64,16 @@ describe('resonanceRun', () => {
   });
 
   it('Parallel: Generatorstrom minimal und Spannung maximal bei f₀', () => {
-    const r = resonanceRun({ kind: 'parallel', ...base, R: 10 });
+    const r = resonanceRun({ kind: 'parallel', ...base, R: 220 });
+    expect(r.points[F0_INDEX]!.I).toBeCloseTo(GEN.U / (GEN.Ri + GEN.RV + 220), 9);
     const I = r.points.map((p) => p.I);
     const U = r.points.map((p) => p.UC);
-    expect(Math.abs(I.indexOf(Math.min(...I)) - F0_INDEX)).toBeLessThanOrEqual(1);
-    expect(Math.abs(U.indexOf(Math.max(...U)) - F0_INDEX)).toBeLessThanOrEqual(1);
+    expect(I.indexOf(Math.min(...I))).toBe(F0_INDEX);
+    expect(U.indexOf(Math.max(...U))).toBe(F0_INDEX);
+  });
+
+  it('Güte: Reihe √(L/C)/(Ri + R), parallel ohne R_p (Ri + RV)·√(C/L)', () => {
+    expect(resonanceRun({ kind: 'series', ...base }).Q).toBeCloseTo(Math.sqrt(1 / 10e-6) / 50, 9);
+    expect(resonanceRun({ kind: 'parallel', ...base }).Q).toBeCloseTo(1050 * Math.sqrt(10e-6), 9);
   });
 });

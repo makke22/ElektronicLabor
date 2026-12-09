@@ -472,7 +472,7 @@ export const glossary: readonly GlossaryEntry[] = [
     it: 'frequenza di risonanza',
     symbol: 'f_0',
     unit: 'Hz (Hertz)',
-    note: 'Eigenfrequenz des Schwingkreises: $f_0 = \\frac{1}{2\\pi\\sqrt{LC}}$ (Thomsonsche Formel).',
+    note: 'Frequenz, bei der sich $X_L$ und $X_C$ aufheben; ohne Dämpfung schwingt der Kreis von selbst damit: $f_0 = \\frac{1}{2\\pi\\sqrt{LC}}$ (Thomsonsche Formel).',
   },
   {
     id: 'daempfung',
@@ -491,7 +491,7 @@ export const glossary: readonly GlossaryEntry[] = [
     de: 'Güte',
     it: 'fattore di qualità (fattore di merito)',
     symbol: 'Q',
-    note: 'Wie stark die Resonanz ausgeprägt ist; im Reihenkreis $Q = \\frac{1}{R}\\sqrt{L/C}$.',
+    note: 'Wie stark die Resonanz ausgeprägt ist; im Reihenkreis $Q = \\frac{1}{R_\\text{ges}}\\sqrt{L/C}$ mit dem gesamten Widerstand im Kreis.',
   },
   {
     id: 'periodendauer',

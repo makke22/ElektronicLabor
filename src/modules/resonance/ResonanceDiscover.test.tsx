@@ -19,7 +19,7 @@ describe('Schwingkreis – freie Schwingung', () => {
     render(<ResonanceDiscover />);
     expect(screen.getByRole('list', { name: 'Kennwerte' })).toHaveTextContent(/f0 = 50,3\sHz/);
     expect(energy()).toHaveTextContent(/500\sµJ · 100\s%/);
-    expect(screen.getByText(/ungedämpft/)).toBeInTheDocument();
+    expect(screen.getByText(/^ungedämpft \(ohne Widerstand\)/)).toBeInTheDocument();
   });
 
   it('Schalter auf Schwingen meldet die Entladung; Zeitregler nach T/4 → Energie in der Spule', () => {
@@ -59,6 +59,7 @@ describe('Schwingkreis – Resonanz', () => {
     expect(values()).toHaveTextContent(/I = 20(,0)?\smA/);
     expect(values()).toHaveTextContent(/UL = 6,32\sV/);
     expect(values()).toHaveTextContent(/UC = 6,32\sV/);
+    expect(screen.getByRole('list', { name: 'Kennwerte' })).toHaveTextContent(/Q = 6,32/);
   });
 
   it('Reihe neben f₀: Strom sinkt', () => {
@@ -74,6 +75,10 @@ describe('Schwingkreis – Resonanz', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Resonanz' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Parallel' }));
     expect(screen.getByRole('heading', { name: 'Parallelschwingkreis' })).toBeInTheDocument();
+    expect(values()).toHaveTextContent(/I = 0\sA/);
     expect(values()).toHaveTextContent(/Up = 1\sV/);
+    // R_p = 1 kΩ: bei f₀ wirkt der Kreis wie 1 kΩ → I = 1 V / 2050 Ω
+    fireEvent.change(screen.getByRole('slider', { name: /Parallelwiderstand/ }), { target: { value: '4' } });
+    expect(values()).toHaveTextContent(/I = 488\sµA/);
   });
 });
