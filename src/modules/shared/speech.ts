@@ -4,7 +4,7 @@ const RULES: ReadonlyArray<[RegExp, string]> = [
   [/\{,\}/g, ','],
   [/\\(?:mathrm|text|mathit|mathbf)\{([^{}]*)\}/g, '$1'],
   [/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1 durch $2'],
-  [/\\sqrt\{([^{}]*)\}/g, 'Wurzel aus $1'],
+  [/\\sqrt\{([^{}]*)\}/g, ' Wurzel aus $1 '],
   [/\^2|\^\{2\}/g, ' hoch 2'],
   [/\^\{([^{}]*)\}/g, ' hoch $1'],
   [/\^(\w)/g, ' hoch $1'],
@@ -28,6 +28,8 @@ const SYMBOLS: ReadonlyArray<[RegExp, string]> = [
   [/\\tau/g, 'tau'],
   [/\\eta/g, 'eta'],
   [/\\ddot\{u\}/g, 'ü'],
+  // Scheitelwert: \hat{i} → „i Dach“
+  [/\\hat\{([^{}]*)\}/g, '$1 Dach'],
   [/\\%/g, ' Prozent'],
   [/\\Delta\s*/g, 'Delta '],
   [/\\ln\b/g, ' natürlicher Logarithmus von '],

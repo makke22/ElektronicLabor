@@ -36,6 +36,49 @@ test('Freie Schwingung und Resonanzkurve per Tastatur und Klick', async ({ page 
   await expect(page.getByRole('heading', { name: 'Parallelschwingkreis' })).toBeVisible();
 });
 
+test('Versuch wechseln per Tastatur: Fokus bleibt auf der Auswahl, Einstellungen bleiben erhalten', async ({
+  page,
+}) => {
+  await page.goto('./#/resonance');
+  const c = page.getByRole('slider', { name: /Kapazität C/ });
+  await c.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(kennwerte(page)).toContainText(/f0 = 33,9\sHz/);
+  await page.getByRole('radio', { name: 'Freie Schwingung' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Resonanz' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('radio', { name: 'Freie Schwingung' })).toBeFocused();
+  await expect(kennwerte(page)).toContainText(/f0 = 33,9\sHz/);
+});
+
+test('Energiebalken: alle Spuren gleich lang und innerhalb der Karte', async ({ page }) => {
+  for (const width of [1280, 1180, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('./#/resonance');
+    const list = page.getByRole('list', { name: 'Energie' });
+    await expect(list).toBeVisible();
+    await page.evaluate('document.fonts.ready');
+    const box = (await list.boundingBox())!;
+    const tracks = await list
+      .locator('li > span[aria-hidden="true"]')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+    expect(tracks).toHaveLength(3);
+    expect(Math.min(...tracks)).toBeGreaterThan(100);
+    expect(Math.max(...tracks) - Math.min(...tracks)).toBeLessThan(1);
+    const right = await list
+      .locator('li')
+      .evaluateAll((els) => Math.max(...els.map((e) => e.scrollWidth - e.clientWidth)));
+    expect(right).toBeLessThanOrEqual(0);
+    expect(box.width).toBeGreaterThan(100);
+  }
+});
+
+test('Üben: Scheitelwert î wird als „i Dach“ benannt', async ({ page }) => {
+  await page.goto('./#/resonance?seed=3&t=resonance-energie');
+  await expect(page.getByRole('textbox', { name: /^i Dach/ })).toBeVisible();
+});
+
 test('Reflow: bei 320 px Breite scrollt die Seite nicht seitlich', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#/resonance');

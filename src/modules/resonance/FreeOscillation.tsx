@@ -45,10 +45,11 @@ const MODES: { value: SwingMode; label: string }[] = [
 ];
 
 const AXIS_T: ChartAxis = { symbol: 't', unit: 's', color: 'label' };
-const AXIS_U: ChartAxis = { symbol: 'u_C', unit: 'V', color: 'voltage' };
+const AXIS_U: ChartAxis = { symbol: 'u', unit: 'V', color: 'voltage' };
 const AXIS_I: ChartAxis = { symbol: 'i', unit: 'A', color: 'current' };
 
-export function FreeOscillation({ selector }: { selector: ReactNode }) {
+/** active = false: Versuch ist ausgeblendet (bleibt eingehängt, damit Einstellungen und Fokus erhalten bleiben) */
+export function FreeOscillation({ selector, active = true }: { selector: ReactNode; active?: boolean }) {
   const [U0, setU0] = useState(10);
   const [rIndex, setRIndex] = useState(0);
   const [lIndex, setLIndex] = useState(L_CHOICES.length - 1);
@@ -69,13 +70,15 @@ export function FreeOscillation({ selector }: { selector: ReactNode }) {
   const run = useMemo(() => freeRun(p), [p]);
   const scene = useMemo(() => freeScene(p, mode), [p, mode]);
   const kk = mode === 'charge' ? 0 : k;
-  const snapshot = useMemo(() => freeSnapshot(p, mode, run, kk), [p, mode, run, kk]);
+  // Schaltplan (Stromfluss, Zählpfeile) ist teurer als Raute und Werte: beim Ziehen nachgeordnet aktualisieren
+  const kSchem = useDeferredValue(kk);
+  const snapshot = useMemo(() => freeSnapshot(p, mode, run, kSchem), [p, mode, run, kSchem]);
 
   const curves = useMemo(() => {
     const periodMarks = (v: readonly number[]) => v.map((x, j) => (j > 0 && j % PER_PERIOD === 0 ? x : null));
     const uSeries: ChartSeries[] = [
       {
-        label: 'Kondensatorspannung u_C',
+        label: 'Spannung am Kondensator',
         spokenLabel: 'Spannung am Kondensator',
         color: 'voltage',
         values: run.uC,
@@ -137,6 +140,9 @@ export function FreeOscillation({ selector }: { selector: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, run]);
 
+  // ausgeblendet: Wiedergabe anhalten (Anpassung während des Renderns, kein Effekt nötig)
+  if (!active && playing) setPlaying(false);
+
   /** jede Änderung am Aufbau: Kondensator neu laden, Schalter auf Laden */
   const rebuild = () => {
     setPlaying(false);
@@ -152,7 +158,11 @@ export function FreeOscillation({ selector }: { selector: ReactNode }) {
     setK(0);
     if (m === 'swing') {
       setPlaying(!reduced);
-      setStatus('Schalter auf Schwingen: Der Kondensator entlädt sich über die Spule.');
+      setStatus(
+        reduced
+          ? 'Schalter auf Schwingen. Starte die Wiedergabe mit Abspielen oder stell die Zeit mit dem Regler ein.'
+          : 'Schalter auf Schwingen: Der Kondensator entlädt sich über die Spule.',
+      );
     } else {
       setPlaying(false);
       setStatus(`Schalter auf Laden: Der Kondensator ist auf ${spoken(p.U0, 'V')} geladen.`);
@@ -325,7 +335,13 @@ export function FreeOscillation({ selector }: { selector: ReactNode }) {
             </Button>
           </div>
           {/* Fokus auf dem Zeitregler hält die Wiedergabe an: sonst ändert sich sein Wert 20-mal pro Sekunde */}
-          <div onFocusCapture={() => setPlaying(false)}>
+          <div
+            onFocusCapture={() => {
+              if (!playing) return;
+              setPlaying(false);
+              setStatus(`Wiedergabe angehalten bei ${spoken(run.t[k]!, 's')}.`);
+            }}
+          >
             <Slider
               label="Zeit t"
               quantity="time"

@@ -84,13 +84,13 @@ export function ResonanceCurve({ selector }: { selector: ReactNode }) {
     const uSeries: ChartSeries[] = series
       ? [
           {
-            label: 'U_C am Kondensator',
+            label: 'am Kondensator',
             spokenLabel: 'Spannung am Kondensator',
             color: 'voltage',
             values: run.points.map((q) => q.UC),
           },
           {
-            label: 'U_L an der Spule',
+            label: 'an der Spule (gestrichelt)',
             spokenLabel: 'Spannung an der Spule',
             color: 'voltage',
             pattern: 'dashed',
@@ -99,7 +99,7 @@ export function ResonanceCurve({ selector }: { selector: ReactNode }) {
         ]
       : [
           {
-            label: 'U_p am Kreis',
+            label: 'am Schwingkreis',
             spokenLabel: 'Spannung am Schwingkreis',
             color: 'voltage',
             values: run.points.map((q) => q.UC),
@@ -203,7 +203,7 @@ export function ResonanceCurve({ selector }: { selector: ReactNode }) {
             </h2>
             <p className={styles.cardText}>
               Das Kreuz markiert f₀, die Raute die eingestellte Frequenz.
-              {series ? ' Gestrichelt: U_L an der Spule.' : ''}
+              {series ? <> Gestrichelt: U{sub('L')} an der Spule.</> : ''}
             </p>
           </div>
           <Chart
@@ -258,7 +258,7 @@ export function ResonanceCurve({ selector }: { selector: ReactNode }) {
             onChange={setFk}
             format={(j) => `${fmt(fAt(run.f0, j), 'Hz')} · ${ratio(j)} f₀`}
             formatSpoken={(j) =>
-              `${spoken(fAt(run.f0, j), 'Hz')}, ${ratio(j)} mal f 0, I ${spoken(run.points[j]?.I ?? 0, 'A')}`
+              `${spoken(fAt(run.f0, j), 'Hz')}, ${ratio(j)} mal f 0, Strom ${spoken(run.points[j]?.I ?? 0, 'A')}`
             }
             hint="Bild auf/ab springt um 0,1 f₀."
           />
