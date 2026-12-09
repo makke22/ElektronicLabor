@@ -57,6 +57,25 @@ export function Oscilloscope({
   zeroDiv = ZERO_DIV,
 }: OscilloscopeProps) {
   const own = useRef<HTMLCanvasElement | null>(null);
+  // Farben aus den Tokens zwischenspeichern (getComputedStyle nur beim Einhängen und Themewechsel)
+  const colors = useRef<{ theme: ReturnType<typeof readChartTheme>; c1: string; bg: string } | null>(null);
+  const drawRef = useRef<() => void>(() => {});
+
+  // Größe und Theme beobachten: nur beim Einhängen, damit eine Wertänderung nur einmal zeichnet
+  useEffect(() => {
+    const canvas = own.current;
+    if (!canvas) return;
+    const ro = new ResizeObserver(() => drawRef.current());
+    ro.observe(canvas);
+    const unsubscribe = subscribeThemeChange(() => {
+      colors.current = null;
+      drawRef.current();
+    });
+    return () => {
+      ro.disconnect();
+      unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = own.current;
@@ -75,14 +94,21 @@ export function Oscilloscope({
       }
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      const theme = readChartTheme(canvas);
-      const cs = getComputedStyle(canvas);
-      const tok = (n: string, fb: string) => cs.getPropertyValue(n).trim() || fb;
-      const c1 = tok('--color-label', theme.colors.label);
+      if (!colors.current) {
+        const theme = readChartTheme(canvas);
+        const cs = getComputedStyle(canvas);
+        const tok = (n: string, fb: string) => cs.getPropertyValue(n).trim() || fb;
+        colors.current = {
+          theme,
+          c1: tok('--color-label', theme.colors.label),
+          bg: tok('--color-grouped-bg-tertiary', theme.surface),
+        };
+      }
+      const { theme, c1, bg } = colors.current;
       const c2 = theme.colors.voltage;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Hintergrund mitzeichnen, damit das PNG nicht durchsichtig ist
-      ctx.fillStyle = tok('--color-grouped-bg-tertiary', theme.surface);
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, cssW, cssH);
       const dx = cssW / DIV_X;
       const dy = cssH / DIV_Y;
@@ -171,14 +197,8 @@ export function Oscilloscope({
       ctx.lineTo(xt, 8);
       ctx.fill();
     };
+    drawRef.current = draw;
     draw();
-    const ro = new ResizeObserver(draw);
-    ro.observe(canvas);
-    const unsubscribe = subscribeThemeChange(draw);
-    return () => {
-      ro.disconnect();
-      unsubscribe();
-    };
   }, [tPerDiv, periods, channels, zeroDiv]);
 
   const cursorPct = cursor === undefined ? null : ((cursor / tPerDiv + TRIGGER_DIV) / DIV_X) * 100;

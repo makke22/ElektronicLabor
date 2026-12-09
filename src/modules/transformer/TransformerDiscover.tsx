@@ -24,7 +24,7 @@ const COIL_OPTIONS = LAB_TRANSFORMER.coils.map((n) => ({
   label: String(n),
 }));
 const SUPPLY_OPTIONS = [
-  { value: 'ac' as const, label: 'Wechsel ~' },
+  { value: 'ac' as const, label: 'Wechsel ~', ariaLabel: 'Wechsel' },
   { value: 'dc' as const, label: 'Gleich' },
 ];
 const MODEL_OPTIONS = [
@@ -58,13 +58,13 @@ export function TransformerDiscover() {
   const [RL, setRL] = useState<number | null>(null);
   const [status, setStatus] = useState('');
 
-  // Schaltplan und Rechnung folgen dem Spannungsregler unterbrechbar (flüssiges Ziehen)
-  const Ud = useDeferredValue(U);
-  const params = useMemo(() => ({ U: Ud, ac, N1, N2, RL, realistic }), [Ud, ac, N1, N2, RL, realistic]);
+  // Schaltplan, Rechnung und Oszilloskop folgen allen Reglern unterbrechbar (flüssiges Ziehen und Umschalten)
+  const live = useMemo(() => ({ U, ac, N1, N2, RL, realistic }), [U, ac, N1, N2, RL, realistic]);
+  const params = useDeferredValue(live);
   const scene = useMemo(() => sceneOf(params), [params]);
   const r = useMemo(() => readTrafo(params, scene), [params, scene]);
-  const u = N1 / N2;
-  const eta = ac && RL !== null && r.P1 > 1e-6 ? r.P2 / r.P1 : null;
+  const u = params.N1 / params.N2;
+  const eta = params.ac && params.RL !== null && r.P1 > 1e-6 ? r.P2 / r.P1 : null;
 
   const U1 = clean(r.U1);
   const I1 = clean(r.I1);
@@ -72,6 +72,8 @@ export function TransformerDiscover() {
   const I2 = clean(r.I2);
   const P1 = clean(r.P1);
   const P2 = clean(r.P2);
+
+  const highVoltage = params.ac && U2 > U1 && U2 >= 23.95;
 
   const v1 = autoVoltsPerDiv(SQRT2 * U1);
   const v2 = autoVoltsPerDiv(SQRT2 * U2);
@@ -83,7 +85,7 @@ export function TransformerDiscover() {
     ];
   }, [v1, v2, U1, U2, r.phase]);
 
-  const schematicLabel = `Schaltplan: ${ac ? 'Stelltransformator' : 'Netzgerät'} ${formatWithUnit(Ud, 'V', 1)}${ac ? ' Wechselspannung' : ' Gleichspannung'}, Amperemeter A 1, Voltmeter V 1, Transformator mit ${N1} und ${N2} Windungen, Amperemeter A 2, Voltmeter V 2, ${RL === null ? 'Last offen' : `Lastwiderstand ${formatWithUnit(RL, 'Ω', 0)}`}.`;
+  const schematicLabel = `Schaltplan: ${params.ac ? 'Stelltransformator' : 'Netzgerät'} ${formatWithUnit(params.U, 'Volt', 1)}${params.ac ? ' Wechselspannung' : ' Gleichspannung'}, Amperemeter A 1, Voltmeter V 1, Transformator mit ${params.N1} und ${params.N2} Windungen, Amperemeter A 2, Voltmeter V 2, ${params.RL === null ? 'Last offen' : `Lastwiderstand ${formatWithUnit(params.RL, 'Ohm', 0)}`}.`;
   const schematicEl = useMemo(
     () => <SchematicView scene={scene} label={schematicLabel} className={styles.schematic} />,
     // schematicLabel ergibt sich aus denselben Werten wie die Szene
@@ -92,8 +94,10 @@ export function TransformerDiscover() {
   );
   const tasksEl = useMemo(() => <DiscoverTasks tasks={transformer.discover} />, []);
 
-  const peakText = (x: number) => formatWithUnit(SQRT2 * x, 'V', 1);
-  const scopeLabel = `Oszilloskop: Kanal 1 u 1 durchgezogen, Kanal 2 u 2 gestrichelt, 5 Millisekunden je Teil. u 1 Scheitelwert ${peakText(U1)} bei ${formatWithUnit(v1, 'V', 1)} je Teil, u 2 Scheitelwert ${peakText(U2)} bei ${formatWithUnit(v2, 'V', 1)} je Teil. ${phaseText(r.phase)}`;
+  // gleiche Höhe auf dem Schirm und gleiche Phase: Kanal 2 liegt genau auf Kanal 1
+  const overlap = U2 > 0 && Math.abs(U1 / v1 - U2 / v2) < 0.02 && Math.abs(r.phase) < 0.02;
+  const peakText = (x: number) => formatWithUnit(SQRT2 * x, 'Volt', 1);
+  const scopeLabel = `Oszilloskop, 50 Hertz: Kanal 1 u 1 durchgezogen, Kanal 2 u 2 gestrichelt, 5 Millisekunden je Teil. u 1 Scheitelwert ${peakText(U1)} bei ${formatWithUnit(v1, 'Volt', 1)} je Teil, u 2 Scheitelwert ${peakText(U2)} bei ${formatWithUnit(v2, 'Volt', 1)} je Teil. ${U2 > 0 ? phaseText(r.phase) : 'u 2 ist eine Nulllinie.'}${overlap ? ' Die Kurven liegen übereinander.' : ''}`;
 
   return (
     <ModuleLayout
@@ -121,6 +125,7 @@ export function TransformerDiscover() {
             <li>
               <QuantityBadge
                 quantity="count"
+                name="Übersetzungsverhältnis"
                 symbol={<>ü</>}
                 value={formatWithUnit(u, '', 2).trim()}
                 unit=""
@@ -136,6 +141,7 @@ export function TransformerDiscover() {
               <li>
                 <QuantityBadge
                   quantity="count"
+                  name="Wirkungsgrad"
                   symbol={<>η</>}
                   value={formatWithUnit(eta * 100, '%', 1)}
                   unit=""
@@ -143,7 +149,15 @@ export function TransformerDiscover() {
               </li>
             )}
           </ul>
-          {!ac && (
+          {/* Live-Region mit festem Text: meldet nur Kurzschluss und Strombegrenzung, nicht jeden Reglerschritt */}
+          <p role="status" className="visually-hidden">
+            {!params.ac && r.short
+              ? 'Achtung: Kurzschluss. Das Netzgerät ist in der Strombegrenzung.'
+              : !params.ac && r.limited
+                ? 'Achtung: Das Netzgerät ist in der Strombegrenzung.'
+                : ''}
+          </p>
+          {!params.ac && (
             <Callout variant="warning" title={r.short ? 'Kurzschluss' : 'Gleichspannung am Trafo'}>
               {r.short
                 ? `Eine ideale Wicklung hat keinen Widerstand. An Gleichspannung ist sie ein Kurzschluss. Das Netzgerät geht in die Strombegrenzung (${fmtI(LAB_TRANSFORMER.psuLimit)}), seine Spannung bricht auf fast 0 V ein. Auf der Sekundärseite entsteht keine Spannung.`
@@ -157,7 +171,7 @@ export function TransformerDiscover() {
           <h2 id="tr-scope-title" className={styles.cardTitle}>
             Oszilloskop
           </h2>
-          {ac ? (
+          {params.ac ? (
             <>
               <Oscilloscope
                 tPerDiv={T_PER_DIV}
@@ -167,9 +181,14 @@ export function TransformerDiscover() {
                 label={scopeLabel}
               />
               <p className={styles.note}>
-                <span className={styles.key1}>— Kanal 1: u₁ ({formatWithUnit(v1, 'V', 1)}/Teil)</span> ·{' '}
-                <span className={styles.key2}>- - Kanal 2: u₂ ({formatWithUnit(v2, 'V', 1)}/Teil)</span> · 5
-                ms/Teil
+                <span className={styles.key1}>
+                  <span aria-hidden="true">— </span>Kanal 1: u₁ ({formatWithUnit(v1, 'V', 1)}/Teil)
+                </span>{' '}
+                ·{' '}
+                <span className={styles.key2}>
+                  <span aria-hidden="true">- - </span>Kanal 2: u₂ ({formatWithUnit(v2, 'V', 1)}/Teil)
+                </span>{' '}
+                · 5 ms/Teil
               </p>
             </>
           ) : (
@@ -192,7 +211,7 @@ export function TransformerDiscover() {
               value={ac ? 'ac' : 'dc'}
               onChange={(v) => {
                 setAc(v === 'ac');
-                setStatus(v === 'ac' ? 'Wechselspannung' : 'Gleichspannung: Sekundärspannung 0 Volt');
+                setStatus(v === 'ac' ? '' : 'Gleichspannung: Sekundärspannung 0 Volt');
               }}
             />
           </div>
@@ -260,7 +279,11 @@ export function TransformerDiscover() {
               onChange={(v) => setRL(v === 'open' ? null : Number(v))}
             />
           </div>
-          {ac && U2 > U1 && U2 >= 23.95 && (
+          {/* Live-Region mit festem Text: meldet nur das Überschreiten der Schwelle */}
+          <p role="status" className="visually-hidden">
+            {highVoltage ? 'Achtung: Auf der Sekundärseite liegen 24 Volt Wechselspannung oder mehr.' : ''}
+          </p>
+          {highVoltage && (
             <Callout variant="warning" title="Hohe Spannung">
               Auf der Sekundärseite liegen 24 V~ oder mehr. Über 25 V~ ist Berühren bei nasser Haut oder in
               feuchten Räumen nicht mehr sicher, über 50 V~ endet die Kleinspannung.

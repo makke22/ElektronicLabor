@@ -35,4 +35,11 @@ describe('texToSpeech', () => {
       texToSpeech('I = \\dfrac{4\\,\\mathrm{V}}{\\sqrt{(1\\,\\mathrm{k\\Omega})^2 + (498\\,\\Omega)^2}}'),
     ).toBe('I gleich 4 V durch Wurzel aus (1 kΩ) hoch 2 plus (498 Ω) hoch 2');
   });
+
+  it('Vergleiche und Minus', () => {
+    expect(texToSpeech('N_2 < N_1')).toBe('N 2 kleiner als N 1');
+    expect(texToSpeech('\\ddot{u} > 1')).toBe('ü größer als 1');
+    expect(texToSpeech('P_\\text{V} = P_1 - P_2')).toBe('P V gleich P 1 minus P 2');
+    expect(texToSpeech('U \\le 50')).toBe('U kleiner oder gleich 50');
+  });
 });

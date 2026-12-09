@@ -389,6 +389,8 @@
 
 /* Windows-Kontrastdesigns: Systemfarben statt eigener Palette */
 @media (forced-colors: active) {
+  /* :root:not(…) mit aufnehmen, sonst gewinnt der Dark-Block (höhere Spezifität) */
+  :root:not([data-theme='light']),
   :root,
   [data-theme] {
     --focus-ring-color: Highlight;

@@ -35,8 +35,21 @@ test('Reflow: bei 320 px Breite scrollt die Seite nicht seitlich', async ({ page
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./#/transformer');
   await page.evaluate('document.fonts.ready');
-  const overflow = await page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  const overflow = () => page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  // auch mit Warnung (Hochsetzen), Realistisch-Hinweis und Gleichspannungs-Callout
+  await page
+    .getByRole('radiogroup', { name: /Primärspule/ })
+    .getByRole('radio', { name: '250' })
+    .click();
+  await page
+    .getByRole('radiogroup', { name: /Sekundärspule/ })
+    .getByRole('radio', { name: '1000' })
+    .click();
+  await page.getByRole('radio', { name: 'Realistisch' }).click();
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await page.getByRole('radio', { name: 'Gleich' }).click();
+  expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
 test('Üben: Aufgabe per Seed-Link', async ({ page }) => {

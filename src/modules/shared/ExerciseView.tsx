@@ -59,6 +59,13 @@ const QUANTITY_OF: Record<BaseUnit, Quantity> = {
   VA: 'power',
 };
 
+/** abweichender Name einer Angabe für Screenreader (sonst der Name der Größe) */
+function givenName(symbol: string, unit: string): string | undefined {
+  if (unit === 'VA') return 'Scheinleistung';
+  if (unit === '' && symbol.startsWith('N')) return 'Windungszahl';
+  return undefined;
+}
+
 /** größter Seed in der URL (kurz genug zum Vorlesen: „Aufgabe 4711“) */
 const MAX_SEED = 99_999;
 
@@ -265,6 +272,7 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
                 <li key={g.symbol}>
                   <QuantityBadge
                     quantity={g.unit === '' ? 'count' : QUANTITY_OF[g.unit]}
+                    name={givenName(g.symbol, g.unit)}
                     symbol={
                       <Formula tex={g.symbol} label={texToSpeech(g.symbol)} className={styles.badgeSymbol} />
                     }

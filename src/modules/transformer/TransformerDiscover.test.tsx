@@ -57,4 +57,20 @@ describe('Transformator – Entdecken', () => {
     fireEvent.click(screen.getByRole('radio', { name: '10 Ohm' }));
     expect(more()).toHaveTextContent(/η = \d+,\d\s%/);
   });
+
+  it('Live-Regionen melden Hochsetzen über 24 V und Kurzschluss mit festem Text', () => {
+    render(<TransformerDiscover />);
+    const texts = () => screen.getAllByRole('status').map((e) => e.textContent ?? '');
+    expect(texts().join('')).not.toMatch(/Achtung/);
+    fireEvent.click(
+      within(screen.getByRole('radiogroup', { name: /Primärspule/ })).getByRole('radio', { name: '250' }),
+    );
+    fireEvent.click(
+      within(screen.getByRole('radiogroup', { name: /Sekundärspule/ })).getByRole('radio', { name: '1000' }),
+    );
+    expect(texts()).toContain('Achtung: Auf der Sekundärseite liegen 24 Volt Wechselspannung oder mehr.');
+    fireEvent.click(screen.getByRole('radio', { name: 'Gleich' }));
+    expect(texts()).toContain('Achtung: Kurzschluss. Das Netzgerät ist in der Strombegrenzung.');
+    expect(screen.getByText(/Übersetzungsverhältnis/)).toBeInTheDocument();
+  });
 });

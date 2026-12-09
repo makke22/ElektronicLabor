@@ -1,4 +1,7 @@
 .cardTitle {
+  /* lange Wörter wie „Versuchstransformator“ in schmalen Spalten umbrechen */
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-size: var(--text-title3);
   line-height: var(--leading-title3);
   font-weight: var(--weight-semibold);

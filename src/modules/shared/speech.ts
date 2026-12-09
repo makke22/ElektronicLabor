@@ -35,6 +35,12 @@ const SYMBOLS: ReadonlyArray<[RegExp, string]> = [
   [/\\(?:left|right)/g, ''],
   [/=/g, ' gleich '],
   [/\+/g, ' plus '],
+  [/\\(?:le|leq)\b/g, ' kleiner oder gleich '],
+  [/\\(?:ge|geq)\b/g, ' größer oder gleich '],
+  [/<|\\lt\b/g, ' kleiner als '],
+  [/>|\\gt\b/g, ' größer als '],
+  // Minus nur als Rechenzeichen zwischen Leerzeichen (nicht im Vorzeichen „−5“)
+  [/ [-−] /g, ' minus '],
 ];
 
 /** texToSpeech('I = \\dfrac{U}{R}') → „I gleich U durch R“ */
