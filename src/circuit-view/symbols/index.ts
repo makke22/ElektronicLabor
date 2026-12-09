@@ -10,7 +10,7 @@ export {
   ResistorSymbol,
   SwitchSymbol,
   TransformerSymbol,
-  TRANSFORMER_TERMINALS,
 } from './Symbols';
+export { TRANSFORMER_TERMINALS } from './terminals';
 export type { MeterLetter, SymbolProps } from './Symbols';
 export { componentAriaLabel, meterLetter } from './ariaLabel';

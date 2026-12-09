@@ -18,7 +18,7 @@ import {
   type Network,
   type NodeId,
 } from '../engine';
-import { TRANSFORMER_TERMINALS } from './symbols/Symbols';
+import { TRANSFORMER_TERMINALS } from './symbols/terminals';
 
 export const GRID = 8;
 /** Abstand der beiden Anschlüsse eines Zweipols */

@@ -179,7 +179,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 4. ~~Zielgeräte~~ → festgelegt in § 13 und ADR 0006.
 5. Hosting: siehe § 13.
 
-## 15. Projektstand (zuletzt aktualisiert: 8. Dezember 2026)
+## 15. Projektstand (zuletzt aktualisiert: 9. Dezember 2026)
 
 ### Fertig
 
@@ -200,7 +200,10 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 | 5 Modul **Gemischte Schaltungen**   | Engine: Reihen-Parallel-Netze (`Network`, `reduceNetwork`, `mixedNetwork`). Entdecken (drei Grundschaltungen, U und E12-Widerstände, „Zusammenfassen“ Schritt für Schritt bis R_ges mit markierter Gruppe, Formel und Ansage, Wertetabelle), Erklären, Üben (5 Vorlagen mit Schaltplan)                                                      | gemergt (PR 30), live |
 
 | 5 Modul **Superkondensator** (Arbeitsblatt, Teil 1: Gleichstrom) | Engine: LED mit `uf`, Amperemeter mit `shunt`/`fuse: null`, gepolter Kondensator, `devices/supercap.ts`. Entdecken (vorgebaute Versuche Abb. 1/2/3/6/7, Ideal/Realistisch, Netzgerät mit Strombegrenzung 0,3 A, Stoppuhr und Zeitraffer, Entladestation, Messtabelle als TSV, Diagramme im Arbeitsblatt-Raster mit PNG-Export, Fehler Nennspannung/Stoßspannung/Kurzschluss/Polung/LED), Erklären, Üben (5 Vorlagen) | gemergt (PR 31), live |
-| 5 Modul **Superkondensator** (Teil 2: Wechselstrom und Oszilloskop) | Engine: komplexe MNA `solveAC` (Effektivwert-Zeiger), `rcWave` (eingeschwungenes RC-Glied, Rechteck/Sinus), `capacitiveReactance`. Entdecken: Stufe 3a Abb. 4 (Reihe mit Messwiderstand, Messspitzen A–E) und Abb. 5 (parallel, vier Amperemeter), Messtabellen mit „selbst rechnen“, Bonus Abb. 8 (Funktionsgenerator, RC-Glied, Zweikanal-Oszilloskop mit Zeitbasis, V/Teil, Cursor, Hüllkurve, PNG-Export). Erklären (+2 Abschnitte), Üben (+3 Vorlagen), Glossar (Blindwiderstand, Effektivwert, Funktionsgenerator, Oszilloskop) | `feat/superkondensator-ac`, PR offen |
+| 5 Modul **Superkondensator** (Teil 2: Wechselstrom und Oszilloskop) | Engine: komplexe MNA `solveAC` (Effektivwert-Zeiger), `rcWave` (eingeschwungenes RC-Glied, Rechteck/Sinus), `capacitiveReactance`. Entdecken: Stufe 3a Abb. 4 (Reihe mit Messwiderstand, Messspitzen A–E) und Abb. 5 (parallel, vier Amperemeter), Messtabellen mit „selbst rechnen“, Bonus Abb. 8 (Funktionsgenerator, RC-Glied, Zweikanal-Oszilloskop mit Zeitbasis, V/Teil, Cursor, Hüllkurve, PNG-Export). Erklären (+2 Abschnitte), Üben (+3 Vorlagen), Glossar (Blindwiderstand, Effektivwert, Funktionsgenerator, Oszilloskop) | gemergt (PR 32), live |
+| 6 Modul **Transformator** | Engine: `transformer` in `solveAC` (ideal: ü und Durchflutung; realistisch: R₁/R₂, L₁, k, R_Fe), DC/Transient als Widerstände, `transformerAC`, `LAB_TRANSFORMER`. Entdecken (Versuchstrafo 250/500/1000 Wdg, Wechsel/Gleich, Ideal/Realistisch, Last offen bis 470 Ω, A₁/V₁/A₂/V₂, ü/P₁/P₂/η, Oszilloskop u₁/u₂ mit Phasenlage, Warnung ab 24 V~, Strombegrenzung 5 A bei Gleichspannung), Erklären (6 Abschnitte inkl. Sicherheitstransformator CEI EN 61558-2-6, SELV), Üben (5 Vorlagen), Glossar | `feat/transformator`, PR offen |
+
+Prüfstand `feat/transformator`: 1267 Unit-Tests, 417 E2E-Tests (Chromium-Projekte) grün, Coverage gesamt 98,3 %. Frame-Budget (4×, alle Regler über `useDeferredValue`, Oszilloskop zeichnet einmal je Änderung): Spannungsregler p95 33,3 ms, keine Long Tasks; Spulen/Lasten schnell anklicken p50 16,7 ms, p95 50–67 ms (vorher 83–150 ms). Reviews: `docs/reviews/phase6-transformator-physik.md`, `docs/reviews/phase6-transformator-a11y.md`.
 
 Prüfstand `feat/superkondensator-ac`: 1194 Unit-Tests, 387 E2E-Tests (Chromium-Projekte) grün, Coverage gesamt 98,4 %. Frame-Budget (4×, `useDeferredValue` für Schaltplan und Kurven): Frequenz Abb. 8 p95 16,8–33 ms, 4–6 % Frames > 20 ms, keine Long Tasks (vorher p95 100–167 ms); Frequenz Abb. 5 p95 16,7 ms; Cursor als Overlay p95 16,7–33 ms. Reviews: `docs/reviews/phase5-superkondensator-ac-physik.md`, `docs/reviews/phase5-superkondensator-ac-a11y.md`.
 
@@ -228,14 +231,15 @@ Wiederverwendbar: `seriesScene`/`parallelScene` mit Amperemeter (`ammeter`), `me
 
 ### Als Nächstes (je Modul ein Branch und ein PR)
 
-1. **Superkondensator, Teil 2** (`feat/superkondensator-ac`) – PR öffnen, CI abwarten, mergen.
-2. Danach Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
+1. **Transformator** (`feat/transformator`) – PR öffnen, CI abwarten, mergen.
+2. Danach **Schwingkreis**, dann Lehrer-/Präsentationsmodus (Phase 6 laut § 11).
 3. Jedes Modul mit `/modul-abschluss <modul>` abschließen (Skill in `.claude/skills/modul-abschluss/`).
 
 ### Offene Punkte
 
 - `Stepper`: Wert wird mit Symbol angesagt („270 Ω“); Prop `formatSpoken` wie beim `Slider` ergänzen (alle Module, `docs/reviews/phase5-gemischt-a11y.md`, Befund 12).
 - Superkondensator: Lehrer-Modus (Referenzkurven/-tabellen, Soll-Kurve) kommt mit Phase 6; „Hilfe: Schaltung vorgebaut“ entfällt, weil die Versuche vorgebaut sind (ADR 0003); Fehler „Voltmeter in Reihe / Amperemeter parallel“ sind im Modul Multimeter abgedeckt, nicht im Versuch. Vorgabe widerspricht sich bei „LED aus“ (< 0,5 mA vs. Ende ≈ 3 h bei 2,2 V, das ist 1 mA) – Lehrkraft fragen. Offene Hinweise: Minuten in Sekunden-Lücken (Physik H6), Symbol im `QuantityBadge` immer kursiv (a11y 18), Regler bei laufender Wiedergabe p95 33 ms. Teil 2 (Kondensatortoleranz ±10 % bestätigt): Schaltplanbeschriftungen berühren sich in Abb. 4/5, Rasterkontrast im Oszilloskop, Einheiten in `aria-valuetext` ausschreiben (alle Module), Schaltplantext bei 320 px (a11y-Hinweise 9, 11, 15, 16).
+- Transformator: Schaltzeichen mit einem Kernstrich – gegen das an der Schule verwendete Normblatt CEI EN 60617 prüfen (Physik 15). `--font-scale: 2` bei breiten Fenstern macht die Simulationsspalte zu schmal (alle Module, a11y 12); Rasterkontrast im Oszilloskop (a11y 11); Frame-Budget beim Umschalten p95 50–67 ms (Rastern/Style).
 - Gemischte Schaltungen: Ersatzwiderstand im Schaltplan nennt seine Zusammensetzung nicht (`spokenName`, Befund 14); Glossar ohne R_eq/R_tot (Physik H7); Leistungsspalte in Entdecken (Physik H2).
 
 - ~~`SegmentedControl`: Auswahlmarke per CSS-Transition statt Framer-`layoutId`~~ – erledigt auf `fix/segmented-control`. Rest beim schnellen Klicken (≈ 15/s, 4× Drosselung): Stepper p95 33 ms durch React-Rendering selbst, kein erzwungenes Layout mehr.

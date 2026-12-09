@@ -459,7 +459,9 @@ export function SchematicView({
                 side={side}
                 vertical={vertical}
                 lines={lines}
-                offset={c.kind === 'vsource' ? 28 : c.kind === 'transformer' ? 48 : 16}
+                offset={
+                  c.kind === 'vsource' ? 28 : c.kind === 'transformer' ? 48 : c.kind === 'meter' ? 22 : 16
+                }
                 className={styles.partLabel}
               />
             </g>

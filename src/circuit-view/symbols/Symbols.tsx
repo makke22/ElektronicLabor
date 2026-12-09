@@ -152,14 +152,6 @@ export function InductorSymbol(props: SymbolProps) {
 /** Wicklung senkrecht von y = −32 bis 32 mit vier Bögen zum Kern hin (sweep 1: nach rechts) */
 const winding = (x: number, sweep: 0 | 1) => `M${x} ${-H}V-20${`a5 5 0 0 ${sweep} 0 10`.repeat(4)}V${H}`;
 
-/** Lage der vier Anschlüsse des Transformators relativ zur Mitte */
-export const TRANSFORMER_TERMINALS = {
-  p1: { x: -16, y: -H },
-  p2: { x: -16, y: H },
-  s1: { x: 16, y: -H },
-  s2: { x: 16, y: H },
-} as const;
-
 /**
  * Transformator (CEI EN 60617, mehrpolige Darstellung): Primärwicklung links, Sekundärwicklung
  * rechts, dazwischen ein Strich für den magnetischen Kern (wie bei der Spule mit Kern); Punkte an den gleichsinnigen Wicklungsanfängen

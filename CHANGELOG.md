@@ -45,6 +45,10 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Übungen: Einheiten J und C, auch As/Ah und Ws/Wh werden gelesen.
 - Diagramme: feste Teilung (`ChartAxis.step`) wie im Arbeitsblatt; Bereich und Teilung können sich ändern, ohne dass das Diagramm neu aufgebaut wird.
 - Diagramme: Wertetabelle mit `tableEvery` (nur jede n-te Stützstelle), `markersInTable` und `inTable` je Reihe; Play/Pause-Icons.
+- Engine: Transformator (`transformer`) ideal und realistisch (Wicklungswiderstände, gekoppelte Spulen mit Streuung, Eisenverluste) in `solveAC`; im Gleichstrom und in der Zeitrechnung zwei getrennte Widerstände; analytische Referenz `transformerAC`; Versuchstransformator mit Wechselspulen 250/500/1000 Windungen (`LAB_TRANSFORMER`).
+- Modul **Transformator**: Entdecken mit Versuchstrafo am Stelltrafo oder Netzgerät (Wechsel-/Gleichspannung), Ideal/Realistisch, Spulen 250/500/1000, Last offen oder 10–470 Ω, Messgeräte A₁/V₁/A₂/V₂, ü, P₁, P₂ und η, Oszilloskop mit u₁ und u₂ und Phasenlage, Warnung ab 24 V~, Kurzschluss und Strombegrenzung bei Gleichspannung. Erklären (Aufbau, Wechselspannung, Übersetzung, Ströme, realer Trafo, Sicherheitstransformator nach CEI EN 61558-2-6 und SELV), Üben (5 Vorlagen inkl. Typenschild in VA und Wirkungsgrad), Glossar (Primär-/Sekundärwicklung, Eisenkern, Wirkungsgrad, Scheinleistung, Sicherheitstransformator, SELV).
+- Schaltplan: Schaltzeichen Transformator (CEI EN 60617) mit Wicklungsanfängen; Oszilloskop als gemeinsamer Baustein (`charts`), zeichnet einmal je Änderung.
+- Übungen: Einheit VA und Angaben ohne Einheit (Windungszahlen); `QuantityBadge` mit eigenem Screenreader-Namen; Sprachausgabe für ü, η, Prozent, Vergleiche und Minus.
 
 ### Behoben
 
@@ -58,6 +62,8 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 - Sprachausgabe von Formeln: `\ln` und `\Delta` werden vorgelesen; Zahlen ohne Einheit bekommen keinen Präfix mehr („0,145“ statt „145 m“).
 - Schaltplan: Der Name antippbarer Bauteile beginnt mit der sichtbaren Beschriftung (Sprachsteuerung), ein seitlich verschiebbarer Schaltplan ist per Tastatur erreichbar.
 - Üben: Schaltpläne mit vielen Widerständen brechen in zwei Reihen um.
+- Schaltplan: Beschriftungen von Messgeräten berühren den Kreis nicht mehr; Messgeräte heißen für Screenreader „Amperemeter“/„Voltmeter“, „RL“ wird „R L“ gesprochen.
+- Windows-Kontrastdesign mit dunklem Farbschema: Trennlinien nutzen die Systemfarbe.
 - Buttons: Hover über Transparenz senkte den Textkontrast unter 4,5:1 (in Safari/iPad aufgefallen). Jetzt Rahmen bzw. dunklere Fläche, eigener Token `--color-accent-strong-hover`.
 - CI: E2E-Tests laufen im offiziellen Playwright-Container (die Browser-Installation hing), Jobs mit Zeitlimit.
 - Breite Fenster: Regler und Formeldreieck stehen jetzt rechts neben der Simulation statt alle Karten in einer schmalen Spalte. Die Reglerspalte bleibt nur bei ausreichender Fensterhöhe beim Scrollen stehen.
