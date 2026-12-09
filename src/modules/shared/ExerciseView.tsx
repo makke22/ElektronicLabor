@@ -55,6 +55,8 @@ const QUANTITY_OF: Record<BaseUnit, Quantity> = {
   J: 'power',
   C: 'capacitance',
   Hz: 'frequency',
+  // Scheinleistung gelb wie die Leistung
+  VA: 'power',
 };
 
 /** größter Seed in der URL (kurz genug zum Vorlesen: „Aufgabe 4711“) */
@@ -262,11 +264,16 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
               {exercise.given.map((g) => (
                 <li key={g.symbol}>
                   <QuantityBadge
-                    quantity={QUANTITY_OF[g.unit]}
+                    quantity={g.unit === '' ? 'count' : QUANTITY_OF[g.unit]}
                     symbol={
                       <Formula tex={g.symbol} label={texToSpeech(g.symbol)} className={styles.badgeSymbol} />
                     }
-                    value={formatQuantity(g.value, g.unit, { digits: g.digits ?? 3 })}
+                    value={
+                      g.unit === ''
+                        ? // Zahl ohne Einheit ohne Präfix: 1150 Windungen, nicht „1,15 k“
+                          String(Number(g.value.toPrecision(g.digits ?? 4))).replace('.', ',')
+                        : formatQuantity(g.value, g.unit, { digits: g.digits ?? 3 })
+                    }
                     unit=""
                   />
                 </li>

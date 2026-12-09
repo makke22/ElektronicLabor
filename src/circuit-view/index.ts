@@ -1,6 +1,8 @@
 /** Öffentlicher Einstieg der Schaltungsdarstellung */
 export { SchematicView } from './SchematicView';
 export { acScene, microFarad } from './acScene';
+export { transformerScene, TRAFO_NODES } from './transformerScene';
+export type { TransformerSceneParams } from './transformerScene';
 export type { AcFigure, AcScene, AcSceneParams, AcPointLabel } from './acScene';
 export type { SupercapSceneParams, SupercapSetup } from './scene';
 export type { SchematicAnnotate, SchematicViewProps } from './SchematicView';

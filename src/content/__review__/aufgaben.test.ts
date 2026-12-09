@@ -224,6 +224,24 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const tau = g(ex, 'R') * g(ex, 'C');
       return { tau, u: g(ex, 'U') * (1 - Math.exp(-g(ex, 't') / tau)) };
     }
+    case 'transformer-spannung':
+      return { U2: g(ex, 'U_1') / (g(ex, 'N_1') / g(ex, 'N_2')) };
+    case 'transformer-strom': {
+      const P = g(ex, 'U_2') * g(ex, 'I_2');
+      return { P, I1: P / g(ex, 'U_1') };
+    }
+    case 'transformer-last': {
+      const u = g(ex, 'N_1') / g(ex, 'N_2');
+      const U2 = g(ex, 'U_1') / u;
+      const I2 = U2 / g(ex, 'R_\\text{L}');
+      return { U2, I2, I1: I2 / u };
+    }
+    case 'transformer-typenschild':
+      return { I1: g(ex, 'S') / g(ex, 'U_1'), I2: g(ex, 'S') / g(ex, 'U_2') };
+    case 'transformer-wirkungsgrad': {
+      const P2 = g(ex, 'U_2') ** 2 / g(ex, 'R_\\text{L}');
+      return { P2, Pv: g(ex, 'P_1') - P2 };
+    }
     case 'supercap-ueberbrueckung':
       return { t: (g(ex, 'C') * g(ex, '\\Delta U')) / g(ex, 'I'), Ik: 2.5 / g(ex, 'R_\\text{ESR}') };
     default:
@@ -242,8 +260,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 53 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(53);
+  it('alle 58 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(58);
   });
 
   for (const tpl of templates) {
@@ -312,6 +330,7 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
           tpl.moduleId === 'capacitor' ||
           tpl.moduleId === 'inductor' ||
           tpl.moduleId === 'supercap' ||
+          tpl.moduleId === 'transformer' ||
           NO_CIRCUIT_BB.has(tpl.id);
         expect(c !== undefined, ex.id).toBe(!noCircuit);
         if (!c) continue;

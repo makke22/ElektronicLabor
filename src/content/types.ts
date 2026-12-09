@@ -41,7 +41,7 @@ export interface DiscoverTask {
 }
 
 /** SI-Grundeinheit einer Lücke */
-export type BaseUnit = 'A' | 'V' | 'Ω' | 'W' | 'F' | 'H' | 's' | 'J' | 'C' | 'Hz';
+export type BaseUnit = 'A' | 'V' | 'Ω' | 'W' | 'F' | 'H' | 's' | 'J' | 'C' | 'Hz' | 'VA';
 
 export interface Gap {
   id: string;
@@ -65,8 +65,8 @@ export interface GivenValue {
   symbol: string;
   /** Wert in SI */
   value: number;
-  /** SI-Grundeinheit */
-  unit: BaseUnit;
+  /** SI-Grundeinheit; leer für eine Zahl ohne Einheit (Windungszahl, Übersetzungsverhältnis) */
+  unit: BaseUnit | '';
   /** signifikante Stellen der Anzeige (Standard 3), z. B. 4 für eine Zeit, die im Text genauer steht */
   digits?: number;
 }

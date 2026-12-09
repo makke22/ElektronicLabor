@@ -140,7 +140,7 @@ export function gap(id: string, label: string, unit: BaseUnit, expected: number,
   return g;
 }
 
-export function given(symbol: string, value: number, unit: BaseUnit, digits?: number): GivenValue {
+export function given(symbol: string, value: number, unit: BaseUnit | '', digits?: number): GivenValue {
   return digits === undefined ? { symbol, value, unit } : { symbol, value, unit, digits };
 }
 

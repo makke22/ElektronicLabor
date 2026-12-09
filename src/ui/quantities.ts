@@ -1,9 +1,17 @@
 /**
  * Physikalische Größen mit fester Farbe (Spannung Blau, Strom Rot/Orange, Widerstand Grau, Leistung Gelb).
- * Kapazität, Induktivität, Zeit und Frequenz haben keine eigene Physikfarbe und erscheinen neutral.
+ * Kapazität, Induktivität, Zeit, Frequenz und reine Zahlen haben keine eigene Physikfarbe und erscheinen neutral.
  */
 export type Quantity =
-  'voltage' | 'current' | 'resistance' | 'power' | 'capacitance' | 'inductance' | 'time' | 'frequency';
+  | 'voltage'
+  | 'current'
+  | 'resistance'
+  | 'power'
+  | 'capacitance'
+  | 'inductance'
+  | 'time'
+  | 'frequency'
+  | 'count';
 
 export interface QuantityInfo {
   /** Formelzeichen nach CEI EN 60027 */
@@ -22,6 +30,8 @@ export const QUANTITIES: Readonly<Record<Quantity, QuantityInfo>> = {
   inductance: { symbol: 'L', name: 'Induktivität', unit: 'H', unitName: 'Henry' },
   time: { symbol: 't', name: 'Zeit', unit: 's', unitName: 'Sekunde' },
   frequency: { symbol: 'f', name: 'Frequenz', unit: 'Hz', unitName: 'Hertz' },
+  // Zahl ohne Einheit, z. B. Windungszahl N oder Übersetzungsverhältnis ü
+  count: { symbol: 'N', name: 'Zahl', unit: '', unitName: '' },
 };
 
 export const QUANTITY_ORDER: readonly Quantity[] = ['voltage', 'current', 'resistance', 'power'];

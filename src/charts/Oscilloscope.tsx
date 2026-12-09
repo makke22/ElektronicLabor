@@ -32,11 +32,13 @@ export interface OscilloscopeProps {
   /** Perioden auf dem Schirm (ab etwa 60: Hüllkurve statt Linie) */
   periods: number;
   channels: readonly [ScopeChannel, ScopeChannel];
-  /** Cursorzeit in s relativ zum Trigger */
-  cursor: number;
+  /** Cursorzeit in s relativ zum Trigger (ohne: kein Cursor) */
+  cursor?: number | undefined;
   label: string;
   /** Canvas für den PNG-Export */
   onCanvas?: (el: HTMLCanvasElement | null) => void;
+  /** Nullinie in Teilen über dem unteren Rand (Standard ZERO_DIV; 4 = Mitte, für Wechselspannung) */
+  zeroDiv?: number;
 }
 
 const SAMPLES = 600;
@@ -45,7 +47,15 @@ const ENVELOPE_PERIODS = 60;
 /** Stützstellen je Pixelspalte für die Hüllkurve */
 const ENVELOPE_SUB = 8;
 
-export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanvas }: OscilloscopeProps) {
+export function Oscilloscope({
+  tPerDiv,
+  periods,
+  channels,
+  cursor,
+  label,
+  onCanvas,
+  zeroDiv = ZERO_DIV,
+}: OscilloscopeProps) {
   const own = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -100,7 +110,7 @@ export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanv
       }
       ctx.stroke();
 
-      const yOf = (u: number, ch: ScopeChannel) => cssH - (ZERO_DIV + u / ch.vPerDiv) * dy;
+      const yOf = (u: number, ch: ScopeChannel) => cssH - (zeroDiv + u / ch.vPerDiv) * dy;
       const tOf = (x: number) => (x / dx - TRIGGER_DIV) * tPerDiv;
       // Nullinie beider Kanäle (gleiche Lage): Marke „1/2▸“ am linken Rand
       ctx.font = `600 ${theme.fontSize}px ${theme.fontFamily}`;
@@ -169,9 +179,9 @@ export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanv
       ro.disconnect();
       unsubscribe();
     };
-  }, [tPerDiv, periods, channels]);
+  }, [tPerDiv, periods, channels, zeroDiv]);
 
-  const cursorPct = ((cursor / tPerDiv + TRIGGER_DIV) / DIV_X) * 100;
+  const cursorPct = cursor === undefined ? null : ((cursor / tPerDiv + TRIGGER_DIV) / DIV_X) * 100;
   return (
     <div className={styles.wrap}>
       <canvas
@@ -183,7 +193,9 @@ export function Oscilloscope({ tPerDiv, periods, channels, cursor, label, onCanv
         role="img"
         aria-label={label}
       />
-      <span className={styles.cursor} style={{ left: `${cursorPct}%` }} aria-hidden="true" />
+      {cursorPct !== null && (
+        <span className={styles.cursor} style={{ left: `${cursorPct}%` }} aria-hidden="true" />
+      )}
     </div>
   );
 }

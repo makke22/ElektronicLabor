@@ -17,6 +17,7 @@ const UNIT_NAMES: Readonly<Record<string, string>> = {
   C: 'Coulomb',
   s: 'Sekunde',
   Hz: 'Hertz',
+  VA: 'Voltampere',
 };
 
 export interface FormatOptions {
