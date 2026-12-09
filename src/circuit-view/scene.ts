@@ -18,6 +18,7 @@ import {
   type Network,
   type NodeId,
 } from '../engine';
+import { TRANSFORMER_TERMINALS } from './symbols/Symbols';
 
 export const GRID = 8;
 /** Abstand der beiden Anschlüsse eines Zweipols */
@@ -103,6 +104,9 @@ export function terminalNames(c: Component): readonly [string, string] {
       return ['from', 'to'];
     case 'meter':
       return ['plus', 'com'];
+    case 'transformer':
+      // Primärwicklung; die Sekundärseite liefert transformerPoints
+      return ['p1', 'p2'];
     default:
       return ['a', 'b'];
   }
@@ -117,9 +121,22 @@ export function terminalNodes(c: Component): readonly [NodeId | null, NodeId | n
       return [c.from, c.to];
     case 'meter':
       return [c.plus, c.com];
+    case 'transformer':
+      return [c.p1, c.p2];
     default:
       return [c.a, c.b];
   }
+}
+
+/** Lage der vier Anschlüsse eines Transformators (immer ohne Drehung) */
+export function transformerPoints(p: PartPlacement): Record<'p1' | 'p2' | 's1' | 's2', Point> {
+  const at = (d: Point) => ({ x: p.at.x + d.x, y: p.at.y + d.y });
+  return {
+    p1: at(TRANSFORMER_TERMINALS.p1),
+    p2: at(TRANSFORMER_TERMINALS.p2),
+    s1: at(TRANSFORMER_TERMINALS.s1),
+    s2: at(TRANSFORMER_TERMINALS.s2),
+  };
 }
 
 /** dreht einen Vektor im Bildschirm-Koordinatensystem (y nach unten) im Uhrzeigersinn */
@@ -223,6 +240,12 @@ export class LayoutBuilder {
   /** platziert ein Bauteil und legt für beide Anschlüsse Lagepunkte `${node}#${id}` an */
   place(c: Component, placement: PartPlacement): [string, string] {
     this.parts[c.id] = placement;
+    if (c.kind === 'transformer') {
+      const t = transformerPoints(placement);
+      this.point(`${c.s1}#${c.id}`, t.s1);
+      this.point(`${c.s2}#${c.id}`, t.s2);
+      return [this.point(`${c.p1}#${c.id}`, t.p1), this.point(`${c.p2}#${c.id}`, t.p2)];
+    }
     const [pa, pb] = terminalPoints(placement);
     const [na, nb] = terminalNodes(c);
     return [this.point(`${na}#${c.id}`, pa), this.point(`${nb}#${c.id}`, pb)];

@@ -40,6 +40,15 @@ function invalidValue(c: Component): string | null {
     case 'inductor':
       if (!positive(c.L)) return 'Die Induktivität L muss größer als 0 sein.';
       return c.i0 === undefined || finite(c.i0) ? null : 'Der Anfangsstrom muss eine Zahl sein.';
+    case 'transformer':
+      if (!positive(c.N1) || !positive(c.N2)) return 'Die Windungszahlen N1 und N2 müssen größer als 0 sein.';
+      if (c.k !== undefined && !(c.k > 0 && c.k <= 1))
+        return 'Der Kopplungsfaktor k muss zwischen 0 und 1 liegen.';
+      for (const v of [c.R1, c.R2, c.L1, c.RFe]) {
+        if (v !== undefined && !(finite(v) && v >= 0))
+          return 'Die Werte des Transformators dürfen nicht negativ sein.';
+      }
+      return null;
     case 'meter':
       if (c.mode === 'off') return null;
       return isValidRange(c.mode, c.range) ? null : 'Dieser Messbereich passt nicht zur Messart.';
@@ -56,6 +65,8 @@ function terminalPair(c: Component): [string | null, string | null] {
       return [c.from, c.to];
     case 'meter':
       return [c.plus, c.com];
+    case 'transformer':
+      return [c.p1, c.p2];
     default:
       return [c.a, c.b];
   }

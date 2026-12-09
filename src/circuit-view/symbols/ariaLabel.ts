@@ -53,6 +53,8 @@ export function componentAriaLabel(c: Component): string {
       return `Spule ${c.id}, ${spoken(c.L, 'H')}`;
     case 'meter':
       return `Messgerät ${spokenId(c.id)}, ${METER_MODE[c.mode]}`;
+    case 'transformer':
+      return `Transformator ${c.id}, Primärwicklung ${c.N1} Windungen, Sekundärwicklung ${c.N2} Windungen`;
   }
 }
 

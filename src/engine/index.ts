@@ -35,3 +35,6 @@ export {
   MIXED_COUNT,
 } from './model/network';
 export type { Network, ReductionStep, MixedTopology } from './model/network';
+export { transformerAC } from './analytic/transformer';
+export type { TransformerCase, TransformerResult } from './analytic/transformer';
+export { expandTransformers, secondaryId, turnsRatio } from './model/transformer';

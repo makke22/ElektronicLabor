@@ -21,6 +21,7 @@
  */
 import type { Circuit, ComponentId, NodeId, SimEvent } from '../model/types';
 import { solveCore, type Companion } from '../mna/solve';
+import { expandTransformers } from '../model/transformer';
 
 export interface TransientOptions {
   /** Endzeit in s (> 0) */
@@ -69,7 +70,8 @@ function eventKey(e: SimEvent): string {
  * Zeitverlauf von t = 0 bis tEnd mit festem Zeitschritt. Mutiert die Eingabe nicht und wirft
  * keine Ausnahmen (ungültige Optionen ergeben `ok: false` und leere Reihen).
  */
-export function solveTransient(c: Circuit, { tEnd, steps = 2000 }: TransientOptions): TransientResult {
+export function solveTransient(circuit: Circuit, { tEnd, steps = 2000 }: TransientOptions): TransientResult {
+  const c = expandTransformers(circuit);
   const nodeVoltages = new Map<NodeId, Float64Array>();
   const branchCurrents = new Map<ComponentId, Float64Array>();
   const events: SimEvent[] = [];

@@ -25,6 +25,7 @@ import {
   GRID,
   terminalNodes,
   terminalPoints,
+  transformerPoints,
   wirePoints,
   type LabelSide,
   type PartPlacement,
@@ -43,6 +44,7 @@ import {
   MeterSymbol,
   ResistorSymbol,
   SwitchSymbol,
+  TransformerSymbol,
   componentAriaLabel,
   meterLetter,
 } from './symbols';
@@ -107,6 +109,7 @@ function partValue(c: Component): string | null {
   if (c.kind === 'led') return LED_COLOR[c.color];
   if (c.kind === 'capacitor') return formatQuantity(c.C, 'F');
   if (c.kind === 'inductor') return formatQuantity(c.L, 'H');
+  if (c.kind === 'transformer') return `${c.N1} : ${c.N2}`;
   return null;
 }
 
@@ -142,6 +145,8 @@ function renderSymbol(c: Component, p: PartPlacement, solution?: Solution): Reac
       return <CapacitorSymbol {...common} polarized={c.polarized} />;
     case 'inductor':
       return <InductorSymbol {...common} />;
+    case 'transformer':
+      return <TransformerSymbol x={p.at.x} y={p.at.y} />;
     case 'led':
       return (
         <g style={{ '--led-light': LED_LIGHT[c.color] } as CSSProperties}>
@@ -288,7 +293,7 @@ export function SchematicView({
     for (const c of circuit.components) {
       const p = schematic.parts[c.id];
       if (!p) continue;
-      const t = terminalPoints(p);
+      const t = c.kind === 'transformer' ? Object.values(transformerPoints(p)) : terminalPoints(p);
       all.push(...t);
       t.forEach(bump);
     }
@@ -315,7 +320,7 @@ export function SchematicView({
     }
     for (const c of circuit.components) {
       // durch passive Zweipole (nicht durch die Quelle: dort liegen die Platten im Weg)
-      if (c.kind === 'vsource' || c.kind === 'meter') continue;
+      if (c.kind === 'vsource' || c.kind === 'meter' || c.kind === 'transformer') continue;
       const p = schematic.parts[c.id];
       const I = solution.branchCurrents.get(c.id);
       if (!p || I === undefined) continue;

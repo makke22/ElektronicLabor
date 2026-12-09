@@ -113,6 +113,32 @@ export interface Inductor {
   i0?: number;
 }
 
+/**
+ * Transformator mit Primärwicklung p1–p2 (N1 Windungen) und Sekundärwicklung s1–s2 (N2 Windungen);
+ * p1 und s1 sind die gleichsinnigen Wicklungsanfänge (Punkt im Schaltzeichen).
+ *
+ * Ohne weitere Angaben ideal: u1/u2 = N1/N2 = ü, N1·i1 = N2·i2. Realistisches Ersatzschaltbild:
+ * Wicklungswiderstände R1/R2, Selbstinduktivität L1 der Primärwicklung (L2 = L1·(N2/N1)²),
+ * Kopplungsfaktor k (Streuung, Standard 1) und Eisenverlustwiderstand RFe parallel zur Primärwicklung.
+ * Nur im Wechselstrom (solveAC) koppelt er; im Gleichstrom und in solveTransient sind die beiden
+ * Wicklungen getrennte Widerstände R1 bzw. R2 (ohne Angabe ein Draht), weil sich der Fluss nicht ändert.
+ */
+export interface Transformer {
+  kind: 'transformer';
+  id: ComponentId;
+  p1: NodeId;
+  p2: NodeId;
+  s1: NodeId;
+  s2: NodeId;
+  N1: number;
+  N2: number;
+  R1?: number;
+  R2?: number;
+  L1?: number;
+  k?: number;
+  RFe?: number;
+}
+
 export type MeterMode = 'off' | 'V_DC' | 'A_DC_mA' | 'A_DC_10A' | 'OHM';
 
 /**
@@ -134,7 +160,17 @@ export interface Meter {
 }
 
 export type Component =
-  Resistor | VoltageSource | CurrentSource | Switch | Wire | Fuse | Led | Capacitor | Inductor | Meter;
+  | Resistor
+  | VoltageSource
+  | CurrentSource
+  | Switch
+  | Wire
+  | Fuse
+  | Led
+  | Capacitor
+  | Inductor
+  | Meter
+  | Transformer;
 export type ComponentKind = Component['kind'];
 
 export interface Circuit {

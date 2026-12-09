@@ -19,6 +19,7 @@
  * Spulen sind im Gleichstrom-Arbeitspunkt ein Kurzschluss (wie ein Draht); in der Zeitrechnung
  * ebenfalls ein Begleitmodell (kleiner Leitwert mit Ersatzstrom, ausgedrückt als g und U).
  */
+import { expandTransformers } from '../model/transformer';
 import type { Circuit, Component, ComponentId, NodeId, SimEvent, Solution } from '../model/types';
 import { GROUND } from '../model/types';
 import { luFactor, luSolve } from './lu';
@@ -113,6 +114,9 @@ function terminals(comp: Component): [NodeId | null, NodeId | null] {
       return [comp.from, comp.to];
     case 'meter':
       return [comp.plus, comp.com];
+    case 'transformer':
+      // wird vorher durch expandTransformers ersetzt
+      return [comp.p1, comp.p2];
     default:
       return [comp.a, comp.b];
   }
@@ -159,6 +163,8 @@ function toElement(comp: Component, a: number, b: number, state: CoreState): Ele
       const k = state.companions.get(comp.id);
       return k ? { t: 'N', a, b, g: k.g, U: k.U } : { t: 'G', a, b, g: 1 / R_ON, ron: true };
     }
+    case 'transformer':
+      return null;
     case 'led': {
       if (comp.burnt || state.burnt.has(comp.id) || !(comp.color in LED_UF)) return null;
       // Linearisierung am Arbeitspunkt u0: I ≈ g·(u − u0) + I(u0) = g·(u − U) mit U = u0 − I(u0)/g
@@ -547,7 +553,8 @@ export function solveCore(
  * DC-Arbeitspunkt der Schaltung. Mutiert die Eingabe nie und wirft keine Ausnahmen;
  * Sonderfälle stehen in `events`.
  */
-export function solveDC(c: Circuit): Solution {
+export function solveDC(circuit: Circuit): Solution {
+  const c = expandTransformers(circuit);
   const r = solveCore(c);
   const nodeVoltages = new Map<NodeId, number>();
   r.nodes.forEach((node, i) => {

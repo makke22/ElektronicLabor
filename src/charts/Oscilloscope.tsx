@@ -7,8 +7,8 @@
  * Die Darstellung ist ein Bild (role="img"); die Werte gibt es zusätzlich als Tabelle.
  */
 import { useEffect, useRef } from 'react';
-import { readChartTheme, subscribeThemeChange } from '../../charts/theme';
-import { MAX_PIXEL_RATIO } from '../../charts/dpr';
+import { readChartTheme, subscribeThemeChange } from './theme';
+import { MAX_PIXEL_RATIO } from './dpr';
 import styles from './Oscilloscope.module.css';
 
 export const DIV_X = 10;
