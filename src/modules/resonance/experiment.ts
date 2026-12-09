@@ -28,6 +28,14 @@ export const PERIODS = 4;
 export const PER_PERIOD = 100;
 export const STEPS = PERIODS * PER_PERIOD;
 
+/** Art der freien Schwingung als Text */
+export const DAMPING_TEXT: Readonly<Record<Damping, string>> = {
+  undamped: 'ungedämpft (ohne Widerstand)',
+  underdamped: 'gedämpfte Schwingung',
+  critical: 'aperiodischer Grenzfall',
+  overdamped: 'Kriechfall: keine Schwingung',
+};
+
 export interface FreeParams {
   U0: number;
   R: number;

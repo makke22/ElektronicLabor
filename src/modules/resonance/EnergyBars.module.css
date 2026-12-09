@@ -1,0 +1,84 @@
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(calc(150px * var(--font-scale)), max-content) 1fr max-content;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.label {
+  color: var(--color-label);
+}
+
+.name {
+  color: var(--color-label-secondary);
+}
+
+.upright {
+  font-style: normal;
+}
+
+.track {
+  display: block;
+  block-size: var(--space-16);
+  border-radius: var(--radius-full);
+  background: var(--color-fill-tertiary);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--radius-full);
+}
+
+/* Physikfarben: elektrisches Feld wie die Spannung, Magnetfeld wie der Strom, Wärme wie die Leistung */
+.c {
+  background: var(--q-voltage-vivid);
+}
+
+.l {
+  background: var(--q-current-vivid);
+}
+
+.r {
+  background: var(--q-power-vivid);
+}
+
+.value {
+  color: var(--color-label-secondary);
+  text-align: end;
+}
+
+/* schmale Spalte: Balken unter den Namen */
+@container (max-width: 420px) {
+  .row {
+    grid-template-columns: 1fr max-content;
+  }
+
+  .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (forced-colors: active) {
+  .track {
+    border: 1px solid CanvasText;
+  }
+
+  .fill {
+    background: CanvasText;
+  }
+}
