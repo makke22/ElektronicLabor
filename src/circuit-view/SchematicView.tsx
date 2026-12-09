@@ -33,6 +33,7 @@ import {
   type SchematicWire,
 } from './scene';
 import {
+  AcSourceSymbol,
   BatterySymbol,
   CapacitorSymbol,
   InductorSymbol,
@@ -130,7 +131,7 @@ function renderSymbol(c: Component, p: PartPlacement, solution?: Solution): Reac
     case 'resistor':
       return <ResistorSymbol {...common} />;
     case 'vsource':
-      return <BatterySymbol {...common} />;
+      return c.ac ? <AcSourceSymbol {...common} /> : <BatterySymbol {...common} />;
     case 'switch':
       return <SwitchSymbol {...common} closed={c.closed} />;
     case 'fuse':
@@ -407,12 +408,12 @@ export function SchematicView({
           const vertical = isVertical(p);
           const side: LabelSide = p.labelSide ?? (vertical ? 'right' : 'above');
           const name = p.label ?? defaultLabel(c.id);
-          const value = showValues ? partValue(c) : null;
+          const value = showValues ? (p.valueText ?? partValue(c)) : null;
           const lines = [name, value].filter((s): s is string => !!s);
           const selected = selectedId === c.id;
           const canSelect = interactive && (selectable?.(c.id) ?? true);
           // ohne Werte nur Bauteilart und Name („Widerstand R1“) – der Wert steht nach dem ersten Komma
-          const full = componentAriaLabel(c);
+          const full = p.spokenLabel ?? componentAriaLabel(c);
           const plain = showValues ? full : (full.split(',')[0] ?? c.id);
           // Bedienbare Bauteile: Der Name beginnt mit der sichtbaren Beschriftung (WCAG 2.5.3 „Label in Name“),
           // damit man sie auch per Sprachsteuerung („R₁ antippen“) erreicht. Danach die gesprochene Form.

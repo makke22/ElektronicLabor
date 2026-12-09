@@ -1,6 +1,7 @@
 /**
  * Versuch „Der Superkondensator“ (Arbeitsblatt 2. Klasse, Lernfeld 2.1), docs/aufgaben/superkondensator-anweisung.md.
  * Gleichstrom-Teil: Stufe 1 (Laden, Abb. 1), 2A (LED, Abb. 3), 2B (Entladen, Abb. 2), 3b (Abb. 6/7), Bonus.
+ * Wechselstrom-Teil: Stufe 3a (Abb. 4 Reihe, Abb. 5 parallel) und Oszilloskop (Abb. 8).
  */
 import { BASE_ERRORS } from '../errors';
 import { createRng } from '../exercise/rng';
@@ -31,6 +32,10 @@ export const SUPERCAP_REFERENCE = {
     { t: 10, uc: 1.903, i: 0.0865 },
   ],
   nach5min: { einzel: 0.319, parallel: 0.165, reihe: 0.597, reiheJe: 0.298 },
+  /** Stufe 3a bei 1 kHz und 3 V: Spannungen in V, Strom in A */
+  reihe: { uR: 1.9, uC1: 1.37, uC2: 0.64, uC3: 0.3, uCges: 2.32, i: 1.9e-3 },
+  parallel: { i1: 4.15e-3, i2: 8.86e-3, i3: 18.85e-3, iges: 31.86e-3 },
+  oszi: { tau: 1.034e-3, uc2ms: 5.13 },
 } as const;
 
 export const explain: ExplainSection[] = [
@@ -143,6 +148,62 @@ export const explain: ExplainSection[] = [
     ],
   },
   {
+    id: 'wechsel',
+    title: 'Kondensatoren am Wechselstrom',
+    body: [
+      {
+        type: 'p',
+        text: 'Am Wechselstrom wird ein Kondensator ständig umgeladen, es fließt dauernd Strom. Wie viel, sagt der **Blindwiderstand** $X_\\text{C}$: Er ist umso kleiner, je größer die Kapazität und je höher die Frequenz.',
+      },
+      {
+        type: 'formula',
+        tex: 'X_\\text{C} = \\frac{1}{2\\pi \\cdot f \\cdot C} = \\frac{U}{I}',
+        spoken: 'X C gleich 1 durch 2 pi mal f mal C gleich U durch I',
+      },
+      {
+        type: 'list',
+        items: [
+          '**In Reihe (Abb. 4):** Durch alle fließt derselbe Strom. Der kleinste Kondensator bekommt die meiste Spannung. $\\frac{1}{C_\\text{ges}} = \\frac{1}{C_1} + \\frac{1}{C_2} + \\frac{1}{C_3}$.',
+          '**Parallel (Abb. 5):** An allen liegt dieselbe Spannung. Die Ströme addieren sich, ebenso die Kapazitäten: $C_\\text{ges} = C_1 + C_2 + C_3$.',
+          'Das Multimeter zeigt am Wechselstrom **Effektivwerte** (V~, mA~).',
+        ],
+      },
+      {
+        type: 'example',
+        title: 'Warum sich die Spannungen nicht zu 3 V addieren',
+        text: 'In Abb. 4 misst du 1,90 V am Messwiderstand und 2,32 V an den Kondensatoren. Am Widerstand sind Strom und Spannung im Gleichtakt. Am Kondensator eilt der Strom der Spannung um 90° voraus. Deshalb sind $U_\\text{R}$ und $U_\\text{C}$ um 90° gegeneinander verschoben und addieren sich wie die Seiten eines rechtwinkligen Dreiecks: $U = \\sqrt{U_\\text{R}^2 + U_\\text{C}^2} \\approx 3\\,\\mathrm{V}$.',
+      },
+    ],
+  },
+  {
+    id: 'oszi',
+    title: 'Laden und Entladen am Oszilloskop',
+    body: [
+      {
+        type: 'p',
+        text: 'Mit dem Supercap dauert ein Ladevorgang Stunden. Mit 4,7 kΩ und 0,22 µF ist $\\tau = R \\cdot C = 1{,}034\\,\\mathrm{ms}$. Ein Rechteck mit 100 Hz lädt und entlädt den Kondensator 100-mal pro Sekunde – das Oszilloskop zeigt ein stehendes Bild.',
+      },
+      {
+        type: 'list',
+        items: [
+          '**Kanal 1** zeigt den Generator (Rechteck), **Kanal 2** die Spannung am Kondensator.',
+          'Die Zeitbasis sagt, wie viel Zeit ein Kästchen (Teil) bedeutet, z. B. 1 ms/Teil.',
+          'Nach $1\\,\\tau$ hat der Kondensator 63 % der Spannung, nach $5\\,\\tau$ ist er praktisch voll.',
+        ],
+      },
+      {
+        type: 'formula',
+        tex: 'u_\\text{C} = U \\cdot \\left(1 - e^{-t/\\tau}\\right)',
+        spoken: 'u C gleich U mal Klammer 1 minus e hoch minus t durch tau',
+      },
+      {
+        type: 'example',
+        title: 'Ablesen',
+        text: 'Stell den Cursor auf 2 ms nach der steigenden Flanke. Bei 6 V und $\\tau = 1{,}034$ ms liegen dort etwa 5,14 V. Das Arbeitsblatt rechnet ab leerem Kondensator 5,13 V; im stehenden Bild hat er vor der Flanke noch 0,05 V.',
+      },
+    ],
+  },
+  {
     id: 'sicherheit',
     title: 'Sicherheitsregeln',
     body: [
@@ -189,6 +250,38 @@ export const discover: DiscoverTask[] = [
     task: 'Stell das Netzgerät auf 3 V und lade weiter. Was passiert, wenn $U_\\text{C}$ über 2,5 V und über 2,7 V steigt?',
     observation:
       'Ab 2,5 V erscheint eine Warnung, ab 2,7 V ist der Supercap beschädigt. Darum gilt: Netzgerät höchstens auf die Nennspannung einstellen.',
+  },
+];
+
+export const discoverAc: DiscoverTask[] = [
+  {
+    id: 'stufe3a-reihe',
+    task: '**Stufe 3a (Abb. 4):** Stell den Generator auf 1 kHz und 3 V. Miss die Spannungen A–B, B–C, C–D, D–E und B–E und übernimm sie in die Tabelle.',
+    observation:
+      'Etwa 1,90 V am Messwiderstand, 1,37 V an $C_1$, 0,64 V an $C_2$ und 0,30 V an $C_3$. Der Strom ist überall $I = 1{,}90$ V / 1 kΩ = 1,90 mA. Der kleinste Kondensator bekommt die größte Spannung.',
+  },
+  {
+    id: 'stufe3a-summe',
+    task: 'Zähle $U_\\text{R}$ (A–B) und $U_\\text{C ges}$ (B–E) zusammen. Ergibt das die 3 V vom Generator?',
+    observation:
+      'Nein, 1,90 V + 2,32 V = 4,22 V. Die beiden Spannungen sind um 90° verschoben: $\\sqrt{1{,}90^2 + 2{,}32^2} \\approx 3{,}0$ V.',
+  },
+  {
+    id: 'stufe3a-parallel',
+    task: '**Stufe 3a (Abb. 5):** Miss bei 3 V und 1 kHz die Ströme $I_1$, $I_2$, $I_3$ und $I_\\text{ges}$. Berechne $X_\\text{C}$ und $C$.',
+    observation:
+      '4,15 mA, 8,86 mA und 18,85 mA, zusammen 31,86 mA. $X_\\text{C}$ = 723 Ω, 339 Ω und 159 Ω; parallel addieren sich die Kapazitäten zu 1,69 µF.',
+  },
+  {
+    id: 'stufe3a-frequenz',
+    task: 'Verdopple die Frequenz auf 2 kHz. Was passiert mit den Strömen in Abb. 5?',
+    observation: 'Sie verdoppeln sich, denn $X_\\text{C}$ halbiert sich bei doppelter Frequenz.',
+  },
+  {
+    id: 'oszi',
+    task: '**Bonus (Abb. 8):** Rechteck 6 V, 100 Hz an 4,7 kΩ und 0,22 µF. Stell den Cursor auf 2 ms. Wie groß ist $u_\\text{C}$? Wo hat die Kurve 63 % erreicht?',
+    observation:
+      'Etwa 5,14 V nach 2 ms (das Arbeitsblatt rechnet ab leerem Kondensator 5,13 V; im stehenden Bild bleiben vor der Flanke noch etwa 0,05 V). 63 % (3,8 V) erreicht sie nach rund 1 ms – das ist die Zeitkonstante $\\tau = 1{,}034$ ms.',
   },
 ];
 
@@ -361,7 +454,128 @@ const bridging: ExerciseTemplate = {
   },
 };
 
-export const exercises: ExerciseTemplate[] = [charge, energy, uc, tauFromMeasurement, bridging];
+/** Kapazität wie auf dem Koffer-Kondensator und im Arbeitsblatt: „0,22 µF“ (nicht „220 nF“) */
+const uF = (c: number) => `${(c * 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 })}\u202fµF`;
+
+/** Koffer-Kondensatoren für die Wechselstrom-Übungen (in F) */
+const C_KOFFER: readonly number[] = [0.22e-6, 0.47e-6, 1e-6];
+
+const reactance: ExerciseTemplate = {
+  id: 'supercap-xc',
+  moduleId: MODULE_ID,
+  title: 'Blindwiderstand und Strom',
+  level: 1,
+  generate(seed) {
+    const rng = createRng(seed + 211);
+    const C = rng.pick(C_KOFFER);
+    const f = rng.pick([500, 1000, 2000]);
+    const U = rng.pick([2, 3, 5]);
+    const X = 1 / (2 * Math.PI * f * C);
+    const I = U / X;
+    return {
+      id: `supercap-xc-${seed}`,
+      seed,
+      prompt: `Ein Kondensator mit ${uF(C)} liegt an einem Sinusgenerator mit ${fmt(U, 'V')} und ${fmt(f, 'Hz')}. Wie groß sind der Blindwiderstand und der Strom?`,
+      given: [given('C', C, 'F'), given('f', f, 'Hz'), given('U', U, 'V')],
+      gaps: [gap('X', 'X_\\text{C}', 'Ω', X), gap('I', 'I', 'A', I)],
+      hints: [
+        '$X_\\text{C} = \\dfrac{1}{2\\pi \\cdot f \\cdot C}$. Rechne µF in F um: 1 µF = $10^{-6}\\,\\mathrm{F}$.',
+        'Dann wie beim Ohmschen Gesetz: $I = \\dfrac{U}{X_\\text{C}}$.',
+      ],
+      solution: [
+        `$X_\\text{C} = \\dfrac{1}{2\\pi \\cdot ${tex(f, 'Hz')} \\cdot ${tex(C, 'F')}} = ${tex(X, 'Ω')}$`,
+        `$I = \\dfrac{${tex(U, 'V')}}{${tex(X, 'Ω')}} = ${tex(I, 'A')}$`,
+      ],
+    };
+  },
+};
+
+const acSeries: ExerciseTemplate = {
+  id: 'supercap-ac-reihe',
+  moduleId: MODULE_ID,
+  title: 'Kondensatoren in Reihe mit Messwiderstand',
+  level: 2,
+  generate(seed) {
+    const rng = createRng(seed + 263);
+    const pair = rng.pick([
+      [0.22e-6, 0.47e-6],
+      [0.22e-6, 1e-6],
+      [0.47e-6, 1e-6],
+    ] as const);
+    const [C1, C2] = pair;
+    const f = 1000;
+    const U = rng.pick([2, 3, 4]);
+    const R = 1000;
+    const Cg = 1 / (1 / C1 + 1 / C2);
+    const X = 1 / (2 * Math.PI * f * Cg);
+    const I = U / Math.hypot(R, X);
+    return {
+      id: `supercap-ac-reihe-${seed}`,
+      seed,
+      prompt: `Zwei Kondensatoren ${uF(C1)} und ${uF(C2)} aus dem Koffer liegen in Reihe mit dem Messwiderstand ${fmt(R, 'Ω')} am Generator (${fmt(U, 'V')}, ${fmt(f, 'Hz')}). Wie groß sind die Ersatzkapazität und der Strom?`,
+      given: [
+        given('C_1', C1, 'F'),
+        given('C_2', C2, 'F'),
+        given('R_\\text{M}', R, 'Ω'),
+        given('U', U, 'V'),
+        given('f', f, 'Hz'),
+      ],
+      gaps: [gap('Cg', 'C_\\text{ges}', 'F', Cg), gap('I', 'I', 'A', I)],
+      hints: [
+        'In Reihe: $\\dfrac{1}{C_\\text{ges}} = \\dfrac{1}{C_1} + \\dfrac{1}{C_2}$. Der Wert ist kleiner als der kleinste Kondensator.',
+        'Dann $X_\\text{C} = \\dfrac{1}{2\\pi f C_\\text{ges}}$ und $I = \\dfrac{U}{\\sqrt{R_\\text{M}^2 + X_\\text{C}^2}}$ – die Spannungen an R und C sind um 90° verschoben.',
+      ],
+      solution: [
+        `$C_\\text{ges} = \\dfrac{1}{1/${tex(C1, 'F')} + 1/${tex(C2, 'F')}} = ${tex(Cg, 'F')}$`,
+        `$X_\\text{C} = \\dfrac{1}{2\\pi \\cdot ${tex(f, 'Hz')} \\cdot ${tex(Cg, 'F')}} = ${tex(X, 'Ω')}$`,
+        `$I = \\dfrac{${tex(U, 'V')}}{\\sqrt{(${tex(R, 'Ω')})^2 + (${tex(X, 'Ω')})^2}} = ${tex(I, 'A')}$`,
+      ],
+    };
+  },
+};
+
+const scope: ExerciseTemplate = {
+  id: 'supercap-oszi',
+  moduleId: MODULE_ID,
+  title: 'Zeitkonstante am Oszilloskop',
+  level: 3,
+  generate(seed) {
+    const rng = createRng(seed + 307);
+    const R = rng.pick([1000, 4700, 10000]);
+    const C = rng.pick(C_KOFFER);
+    const U = 6;
+    const tau = R * C;
+    const tMs = rng.pick([0.5, 1, 2, 3]);
+    const t = Math.min(tMs * 1e-3, 3 * tau);
+    const u = U * (1 - Math.exp(-t / tau));
+    return {
+      id: `supercap-oszi-${seed}`,
+      seed,
+      prompt: `Ein Rechteck mit ${fmt(U, 'V')} lädt über ${fmt(R, 'Ω')} einen leeren Kondensator mit ${uF(C)}. Wie groß ist die Zeitkonstante? Welche Spannung zeigt Kanal 2 nach ${fmt(t, 's')}?`,
+      given: [given('U', U, 'V'), given('R', R, 'Ω'), given('C', C, 'F'), given('t', t, 's')],
+      gaps: [gap('tau', '\\tau', 's', tau), gap('u', 'u_\\text{C}', 'V', u)],
+      hints: [
+        '$\\tau = R \\cdot C$. Kilo-Ohm mal Mikrofarad ergibt Millisekunden.',
+        'Laden: $u_\\text{C} = U \\cdot (1 - e^{-t/\\tau})$.',
+      ],
+      solution: [
+        `$\\tau = ${tex(R, 'Ω')} \\cdot ${tex(C, 'F')} = ${tex(tau, 's')}$`,
+        `$u_\\text{C} = ${tex(U, 'V')} \\cdot (1 - e^{-${tex(t / tau, '')}}) = ${tex(u, 'V')}$`,
+      ],
+    };
+  },
+};
+
+export const exercises: ExerciseTemplate[] = [
+  charge,
+  energy,
+  uc,
+  tauFromMeasurement,
+  bridging,
+  reactance,
+  acSeries,
+  scope,
+];
 
 export const errors = { ...BASE_ERRORS };
 

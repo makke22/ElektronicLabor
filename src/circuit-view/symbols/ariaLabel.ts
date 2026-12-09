@@ -16,7 +16,7 @@ const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: tr
 /** gesprochene Kennung: „RE“ → „R E“, „R23“ → „R 2 3“, „Rges“ → „R gesamt“, sonst unverändert */
 export function spokenId(id: string): string {
   if (id === 'RE') return 'R E';
-  if (id === 'Rges') return 'R gesamt';
+  if (/^[RI]ges$/.test(id)) return `${id[0]} gesamt`;
   if (/^R\d{2,}$/.test(id)) return `R ${id.slice(1).split('').join(' ')}`;
   return id;
 }
@@ -33,6 +33,7 @@ export function componentAriaLabel(c: Component): string {
       }
       return `Widerstand ${c.id}, ${spoken(c.R, 'Ω')}`;
     case 'vsource':
+      if (c.ac) return `Funktionsgenerator ${c.id}, ${spoken(c.U, 'V')}`;
       return `Spannungsquelle ${c.id}, ${spoken(c.U, 'V')}`;
     case 'isource':
       return `Stromquelle ${c.id}, ${spoken(c.I, 'A')}`;
@@ -51,7 +52,7 @@ export function componentAriaLabel(c: Component): string {
     case 'inductor':
       return `Spule ${c.id}, ${spoken(c.L, 'H')}`;
     case 'meter':
-      return `Messgerät ${c.id}, ${METER_MODE[c.mode]}`;
+      return `Messgerät ${spokenId(c.id)}, ${METER_MODE[c.mode]}`;
   }
 }
 

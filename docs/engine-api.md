@@ -129,3 +129,17 @@ nearestE(value: number, series: 'E12' | 'E24'): number
 - Ideale Spannungsquelle (Ri = 0) kurzgeschlossen: kein Absturz. Ergebnis `ok: false` oder Event `short-circuit` mit sehr großem Strom; Implementierung modelliert Wire/Switch/Fuse als 1 µΩ, damit die Matrix regulär bleibt.
 - Knoten ohne Pfad zur Masse: Event `floating-node`, Potential NaN, übrige Schaltung wird trotzdem gelöst.
 - Leere Schaltung oder keine Quelle: alle Potentiale 0, ok.
+
+## Wechselstrom (Zeigerrechnung)
+
+`solveAC(circuit, f): ACSolution` rechnet den eingeschwungenen Zustand bei der Frequenz `f` (Hz) mit komplexer Knotenpotentialanalyse (`src/engine/ac/solve.ts`).
+
+- Jede `vsource` ist eine Sinusquelle mit dem **Effektivwert** `U` und Nullphase 0, Innenwiderstand `Ri` wie im Gleichstrom. Beträge der Ergebnis-Zeiger sind Effektivwerte (Anzeige V~ / mA~).
+- Bauteile: Widerstand `1/R`, Kondensator `jωC`, Spule `1/(jωL)`, Draht/geschlossener Schalter/intakte Sicherung `R_ON`, Strommesser mit `shunt` (ohne: `R_ON`), Spannungsmesser mit `VOLTMETER_R`, Stromquelle als Zeiger. `u0`/`i0` spielen keine Rolle. LEDs werden nicht unterstützt (`ok: false`).
+- `nodeVoltages: Map<NodeId, Complex>`, `branchCurrents: Map<ComponentId, Complex>` mit denselben Richtungen wie in `solveDC` (Spannungsquelle positiv bei Abgabe). Jeder Knoten hat 10⁻¹² S gegen Masse, offene Knoten liegen deshalb bei 0 V statt NaN.
+- `VoltageSource.ac: true` ist nur für die Darstellung (Funktionsgenerator-Symbol).
+- Messarten: `solveAC` behandelt `V_DC` als Spannungsmesser und `A_DC_mA`/`A_DC_10A` als Strommesser derselben Bürde; die Anzeige als V~/mA~ übernimmt die Oberfläche. Eigene AC-Messarten folgen mit dem Multimeter im Wechselstrom-Modul.
+
+Hilfen in `analytic/ac.ts`: `capacitiveReactance(f, C)`, `capacitanceFromReactance(f, X)`, `seriesImpedance(R, X)` und `rcWave({ wave, Uss, f, R, C, Ri })` – RC-Tiefpass am Generator im eingeschwungenen Zustand für Rechteck (0 … Uss) und Sinus (um Uss/2). `t = 0` ist die steigende Flanke; geliefert werden Leerlauf-, Klemmen- und Kondensatorspannung.
+
+Referenzwerte (Arbeitsblatt Superkondensator, Stufe 3a und Bonus) stehen als Tests in `src/engine/__review__/superkondensator-ac.test.ts`.

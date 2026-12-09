@@ -199,7 +199,10 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 | 5 Modul **Spule**                   | Engine: Spule (DC-Kurzschluss, Begleitmodell in `solveTransient`), `analytic/rl.ts`. Entdecken (RL-Glied mit Umschalter Ein/Aus, Entladewiderstand R_E 100 Ω/1 kΩ/10 kΩ, Spannungsspitze −I·(R + R_E), Wiedergabe und Zeitregler, i(t) und u_L(t), τ-Tabelle), Erklären, Üben (5 Vorlagen)                                                   | gemergt (PR 29), live |
 | 5 Modul **Gemischte Schaltungen**   | Engine: Reihen-Parallel-Netze (`Network`, `reduceNetwork`, `mixedNetwork`). Entdecken (drei Grundschaltungen, U und E12-Widerstände, „Zusammenfassen“ Schritt für Schritt bis R_ges mit markierter Gruppe, Formel und Ansage, Wertetabelle), Erklären, Üben (5 Vorlagen mit Schaltplan)                                                      | gemergt (PR 30), live |
 
-| 5 Modul **Superkondensator** (Arbeitsblatt, Teil 1: Gleichstrom) | Engine: LED mit `uf`, Amperemeter mit `shunt`/`fuse: null`, gepolter Kondensator, `devices/supercap.ts`. Entdecken (vorgebaute Versuche Abb. 1/2/3/6/7, Ideal/Realistisch, Netzgerät mit Strombegrenzung 0,3 A, Stoppuhr und Zeitraffer, Entladestation, Messtabelle als TSV, Diagramme im Arbeitsblatt-Raster mit PNG-Export, Fehler Nennspannung/Stoßspannung/Kurzschluss/Polung/LED), Erklären, Üben (5 Vorlagen) | `feat/superkondensator`, PR offen |
+| 5 Modul **Superkondensator** (Arbeitsblatt, Teil 1: Gleichstrom) | Engine: LED mit `uf`, Amperemeter mit `shunt`/`fuse: null`, gepolter Kondensator, `devices/supercap.ts`. Entdecken (vorgebaute Versuche Abb. 1/2/3/6/7, Ideal/Realistisch, Netzgerät mit Strombegrenzung 0,3 A, Stoppuhr und Zeitraffer, Entladestation, Messtabelle als TSV, Diagramme im Arbeitsblatt-Raster mit PNG-Export, Fehler Nennspannung/Stoßspannung/Kurzschluss/Polung/LED), Erklären, Üben (5 Vorlagen) | gemergt (PR 31), live |
+| 5 Modul **Superkondensator** (Teil 2: Wechselstrom und Oszilloskop) | Engine: komplexe MNA `solveAC` (Effektivwert-Zeiger), `rcWave` (eingeschwungenes RC-Glied, Rechteck/Sinus), `capacitiveReactance`. Entdecken: Stufe 3a Abb. 4 (Reihe mit Messwiderstand, Messspitzen A–E) und Abb. 5 (parallel, vier Amperemeter), Messtabellen mit „selbst rechnen“, Bonus Abb. 8 (Funktionsgenerator, RC-Glied, Zweikanal-Oszilloskop mit Zeitbasis, V/Teil, Cursor, Hüllkurve, PNG-Export). Erklären (+2 Abschnitte), Üben (+3 Vorlagen), Glossar (Blindwiderstand, Effektivwert, Funktionsgenerator, Oszilloskop) | `feat/superkondensator-ac`, PR offen |
+
+Prüfstand `feat/superkondensator-ac`: 1194 Unit-Tests, 387 E2E-Tests (Chromium-Projekte) grün, Coverage gesamt 98,4 %. Frame-Budget (4×, `useDeferredValue` für Schaltplan und Kurven): Frequenz Abb. 8 p95 16,8–33 ms, 4–6 % Frames > 20 ms, keine Long Tasks (vorher p95 100–167 ms); Frequenz Abb. 5 p95 16,7 ms; Cursor als Overlay p95 16,7–33 ms. Reviews: `docs/reviews/phase5-superkondensator-ac-physik.md`, `docs/reviews/phase5-superkondensator-ac-a11y.md`.
 
 Prüfstand `feat/superkondensator`: 1147 Unit-Tests, 360 E2E-Tests (Chromium-Projekte) grün. Alle Referenzwerte aus Abschnitt 6 der Anweisung als Tests (≤ 2 mV / 0,1 mA). Frame-Budget (4×): Wiedergabe ×600 p95 16,7–16,8 ms; Regler ziehen (aus) p95 16,7–33 ms, während der Wiedergabe 33 ms; einmalige Rechnung nach Stillstand des Reglers bis ≈ 200 ms. Reviews: `docs/reviews/phase5-superkondensator-physik.md`, `docs/reviews/phase5-superkondensator-a11y.md`.
 
@@ -225,15 +228,14 @@ Wiederverwendbar: `seriesScene`/`parallelScene` mit Amperemeter (`ammeter`), `me
 
 ### Als Nächstes (je Modul ein Branch und ein PR)
 
-1. **Superkondensator, Teil 1** (`feat/superkondensator`) – PR öffnen, CI abwarten, mergen.
-2. **Superkondensator, Teil 2**: Wechselstrom-Engine, Stufe 3a (Supercap am Funktionsgenerator) und Oszilloskop.
-3. Danach Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
-4. Jedes Modul mit `/modul-abschluss <modul>` abschließen (Skill in `.claude/skills/modul-abschluss/`).
+1. **Superkondensator, Teil 2** (`feat/superkondensator-ac`) – PR öffnen, CI abwarten, mergen.
+2. Danach Phase 6 (Trafo, Schwingkreis, Lehrer-/Präsentationsmodus) laut § 11.
+3. Jedes Modul mit `/modul-abschluss <modul>` abschließen (Skill in `.claude/skills/modul-abschluss/`).
 
 ### Offene Punkte
 
 - `Stepper`: Wert wird mit Symbol angesagt („270 Ω“); Prop `formatSpoken` wie beim `Slider` ergänzen (alle Module, `docs/reviews/phase5-gemischt-a11y.md`, Befund 12).
-- Superkondensator: Lehrer-Modus (Referenzkurven/-tabellen, Soll-Kurve) kommt mit Phase 6; „Hilfe: Schaltung vorgebaut“ entfällt, weil die Versuche vorgebaut sind (ADR 0003); Fehler „Voltmeter in Reihe / Amperemeter parallel“ sind im Modul Multimeter abgedeckt, nicht im Versuch. Vorgabe widerspricht sich bei „LED aus“ (< 0,5 mA vs. Ende ≈ 3 h bei 2,2 V, das ist 1 mA) – Lehrkraft fragen. Offene Hinweise: Minuten in Sekunden-Lücken (Physik H6), Symbol im `QuantityBadge` immer kursiv (a11y 18), Regler bei laufender Wiedergabe p95 33 ms.
+- Superkondensator: Lehrer-Modus (Referenzkurven/-tabellen, Soll-Kurve) kommt mit Phase 6; „Hilfe: Schaltung vorgebaut“ entfällt, weil die Versuche vorgebaut sind (ADR 0003); Fehler „Voltmeter in Reihe / Amperemeter parallel“ sind im Modul Multimeter abgedeckt, nicht im Versuch. Vorgabe widerspricht sich bei „LED aus“ (< 0,5 mA vs. Ende ≈ 3 h bei 2,2 V, das ist 1 mA) – Lehrkraft fragen. Offene Hinweise: Minuten in Sekunden-Lücken (Physik H6), Symbol im `QuantityBadge` immer kursiv (a11y 18), Regler bei laufender Wiedergabe p95 33 ms. Teil 2 (Kondensatortoleranz ±10 % bestätigt): Schaltplanbeschriftungen berühren sich in Abb. 4/5, Rasterkontrast im Oszilloskop, Einheiten in `aria-valuetext` ausschreiben (alle Module), Schaltplantext bei 320 px (a11y-Hinweise 9, 11, 15, 16).
 - Gemischte Schaltungen: Ersatzwiderstand im Schaltplan nennt seine Zusammensetzung nicht (`spokenName`, Befund 14); Glossar ohne R_eq/R_tot (Physik H7); Leistungsspalte in Entdecken (Physik H2).
 
 - ~~`SegmentedControl`: Auswahlmarke per CSS-Transition statt Framer-`layoutId`~~ – erledigt auf `fix/segmented-control`. Rest beim schnellen Klicken (≈ 15/s, 4× Drosselung): Stepper p95 33 ms durch React-Rendering selbst, kein erzwungenes Layout mehr.

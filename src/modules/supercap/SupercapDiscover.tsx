@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type uPlot from 'uplot';
 import { Chart, type ChartAxis, type ChartMarker, type ChartSeries } from '../../charts';
-import { SchematicView, type Scene, type SupercapSetup } from '../../circuit-view';
+import { SchematicView, type AcFigure, type Scene, type SupercapSetup } from '../../circuit-view';
 import { KOFFER_R, supercap } from '../../content';
 import { SUPERCAP } from '../../engine';
 import { Button } from '../../ui/components/Button';
@@ -14,6 +14,7 @@ import { cx } from '../../ui/cx';
 import { formatWithUnit } from '../../ui/format';
 import { PauseIcon, PlayIcon, RefreshIcon } from '../../ui/icons';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
+import { FIGURE_OPTIONS, isAc, type Figure } from './figures';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import {
   capCount,
@@ -24,6 +25,7 @@ import {
   HORIZON,
   indexAt,
   measureMarks,
+  randomSupercaps,
   sceneOf,
   STEP,
   surgeCrossing,
@@ -108,13 +110,6 @@ const SETUPS: Readonly<Record<SupercapSetup, SetupInfo>> = {
     R: 22,
   },
 };
-const SETUP_ORDER: readonly SupercapSetup[] = ['charge', 'discharge', 'led', 'parallel', 'series'];
-const SETUP_OPTIONS = SETUP_ORDER.map((value) => ({
-  value,
-  label: SETUPS[value].fig,
-  // zugänglicher Name beginnt mit der sichtbaren Beschriftung (WCAG 2.5.3)
-  ariaLabel: `${SETUPS[value].fig}: ${SETUPS[value].stage}, ${SETUPS[value].title}`,
-}));
 const MODEL_OPTIONS = [
   { value: 'ideal' as const, label: 'Ideal' },
   { value: 'real' as const, label: 'Realistisch' },
@@ -237,17 +232,58 @@ function PointLabels({ scene }: { scene: Scene }) {
   );
 }
 
+export interface SupercapDiscoverProps {
+  /** Versuch beim Öffnen */
+  initialSetup?: SupercapSetup;
+  /** Rechenmodell beim Öffnen (bleibt beim Wechsel zwischen Gleich- und Wechselstrom erhalten) */
+  initialRealistic?: boolean;
+  onRealisticChange?: (realistic: boolean) => void;
+  /** Wechsel zu einem Wechselstrom-Versuch (Abb. 4, 5, 8) */
+  onSelectAc?: (fig: AcFigure) => void;
+  /** Messwerte U_C aus Stufe 1 für die Summenspalte in Stufe 2B (überdauern den Wechsel) */
+  stage1?: readonly (number | null)[];
+  onStage1Change?: (values: readonly (number | null)[]) => void;
+  /** nach dem Wechsel von einem Wechselstrom-Versuch die Auswahl „Aufbau“ fokussieren */
+  focusSetup?: boolean;
+  /** Kapazitäten der Supercaps im Realmodus (fest je Bauteil, überdauern den Wechsel) */
+  initialCReal?: readonly number[];
+  onCRealChange?: (c: readonly number[]) => void;
+}
+
 /** Entdecken: Versuche aus dem Arbeitsblatt „Der Superkondensator“ (Gleichstrom-Teil) */
-export function SupercapDiscover() {
-  const [setup, setSetup] = useState<SupercapSetup>('charge');
+export function SupercapDiscover({
+  initialSetup = 'charge',
+  initialRealistic = false,
+  onRealisticChange,
+  onSelectAc,
+  stage1: stage1Init = [],
+  onStage1Change,
+  focusSetup = false,
+  initialCReal,
+  onCRealChange,
+}: SupercapDiscoverProps = {}) {
+  useEffect(() => {
+    if (!focusSetup) return;
+    document
+      .getElementById('sc-controls')
+      ?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
+      ?.focus();
+  }, [focusSetup]);
+  const [setup, setSetup] = useState<SupercapSetup>(initialSetup);
   const [U, setU] = useState(2.5);
-  const [R, setR] = useState(22);
+  const [R, setR] = useState(SETUPS[initialSetup].R);
   const [uf, setUf] = useState(2.3);
-  const [realistic, setRealistic] = useState(false);
+  const [realistic, setRealisticState] = useState(initialRealistic);
+  const setRealistic = (r: boolean) => {
+    setRealisticState(r);
+    onRealisticChange?.(r);
+  };
   // realistisch: fester Zufallswert je Bauteil, −20 % … +50 % (einstellbar)
-  const [cReal, setCReal] = useState<readonly number[]>(() =>
-    [0, 1].map(() => Math.round(SUPERCAP.C * (0.8 + Math.random() * 0.7))),
-  );
+  const [cReal, setCRealState] = useState<readonly number[]>(initialCReal ?? randomSupercaps);
+  const setCReal = (c: readonly number[]) => {
+    setCRealState(c);
+    onCRealChange?.(c);
+  };
   const [reversed, setReversed] = useState(false);
   const [on, setOn] = useState(false);
 
@@ -272,19 +308,24 @@ export function SupercapDiscover() {
 
   const [hist, setHist] = useState<readonly Entry[]>(() => {
     const p: ExperimentParams = {
-      setup: 'charge',
+      setup: initialSetup,
       U: 2.5,
-      R: 22,
-      C: [SUPERCAP.C, SUPERCAP.C],
-      realistic: false,
+      R: SETUPS[initialSetup].R,
+      C: initialRealistic ? cReal : [SUPERCAP.C, SUPERCAP.C],
+      realistic: initialRealistic,
       reversed: false,
       uf: 2.3,
+    };
+    const seg: Segment = {
+      t0: 0,
+      u0: Array.from({ length: capCount(initialSetup) }, () => SETUPS[initialSetup].u0),
+      on: false,
     };
     return [
       {
         p,
-        seg: { t0: 0, u0: [0], on: false },
-        run: computeRun(p, { t0: 0, u0: [0], on: false }),
+        seg,
+        run: computeRun(p, seg),
         station: false,
       },
     ];
@@ -299,9 +340,13 @@ export function SupercapDiscover() {
   const [ledBurnt, setLedBurnt] = useState(false);
   const [status, setStatus] = useState('');
   /** Messwerte U_C aus Stufe 1 für die Summenspalte in Stufe 2B */
-  const [stage1, setStage1] = useState<readonly (number | null)[]>([]);
+  const [stage1, setStage1State] = useState<readonly (number | null)[]>(stage1Init);
+  const setStage1 = (v: readonly (number | null)[]) => {
+    setStage1State(v);
+    onStage1Change?.(v);
+  };
   /** gewählter Startzustand (vorgeladen oder leer) */
-  const [startFull, setStartFull] = useState(false);
+  const [startFull, setStartFull] = useState(SETUPS[initialSetup].u0 > EMPTY_U);
 
   const info = SETUPS[setup];
   const current = hist[hist.length - 1]!;
@@ -954,11 +999,17 @@ export function SupercapDiscover() {
             </span>
             <SegmentedControl
               label="Aufbau"
-              options={SETUP_OPTIONS}
-              value={setup}
+              options={FIGURE_OPTIONS}
+              value={setup as Figure}
               wrap
               className={styles.setupControl}
-              onChange={(s) => {
+              onChange={(f) => {
+                if (isAc(f)) {
+                  if (setup === 'charge' && tOn !== null) setStage1(tableRows.map((r) => r.uc));
+                  onSelectAc?.(f);
+                  return;
+                }
+                const s = f;
                 setSetup(s);
                 setR(SETUPS[s].R);
                 setReversed(false);

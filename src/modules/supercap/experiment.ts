@@ -282,3 +282,7 @@ export function measureMarks(setup: SupercapSetup): number[] {
 export function toTsv(head: readonly string[], rows: readonly (readonly string[])[]): string {
   return [head, ...rows].map((r) => r.join('\t')).join('\n');
 }
+
+/** realistisch: fester Zufallswert je Supercap, −20 % … +50 % */
+export const randomSupercaps = (): readonly number[] =>
+  [0, 1].map(() => Math.round(SUPERCAP.C * (0.8 + Math.random() * 0.7)));

@@ -19,6 +19,12 @@ export {
   PSU_CURRENT_LIMIT,
 } from './devices/supercap';
 export type { TransientOptions, TransientResult } from './transient/solve';
+export { solveAC } from './ac/solve';
+export type { ACSolution } from './ac/solve';
+export { cx, cadd, csub, cmul, cdiv, cabs, carg } from './ac/complex';
+export type { Complex } from './ac/complex';
+export { capacitiveReactance, capacitanceFromReactance, seriesImpedance, rcWave } from './analytic/ac';
+export type { Waveform, RcWaveParams, RcWaveSample } from './analytic/ac';
 export {
   networkResistance,
   networkLeaves,

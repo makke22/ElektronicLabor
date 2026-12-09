@@ -319,6 +319,32 @@ export const glossary: readonly GlossaryEntry[] = [
     note: 'Kleiner Strom, mit dem sich ein geladener Kondensator von selbst entlädt. Beim Supercap höchstens 0,3 mA (nach 72 h, laut Datenblatt).',
   },
   {
+    id: 'blindwiderstand',
+    de: 'kapazitiver Blindwiderstand',
+    it: 'reattanza capacitiva',
+    symbol: 'X_\\text{C}',
+    unit: 'Ω (Ohm)',
+    note: 'Widerstand eines Kondensators gegen Wechselstrom: $X_\\text{C} = 1/(2\\pi f C)$. Je höher die Frequenz und je größer C, desto kleiner ist er.',
+  },
+  {
+    id: 'effektivwert',
+    de: 'Effektivwert',
+    it: 'valore efficace',
+    note: 'Der Effektivwert einer Wechselspannung ist die Gleichspannung, die in einem Widerstand dieselbe Wärme erzeugt. Bei Sinus gilt U = Û / √2. Multimeter auf V~ und mA~ zeigen ihn an (bei anderen Kurvenformen nur Geräte mit „True RMS“).',
+  },
+  {
+    id: 'funktionsgenerator',
+    de: 'Funktionsgenerator',
+    it: 'generatore di funzioni',
+    note: 'Signalquelle im Labor, die Wechselspannungen mit einstellbarer Kurvenform (Sinus, Rechteck), Frequenz und Spannung liefert. Innenwiderstand meist 50 Ω.',
+  },
+  {
+    id: 'oszilloskop',
+    de: 'Oszilloskop',
+    it: 'oscilloscopio',
+    note: 'Zeigt den zeitlichen Verlauf von Spannungen als Kurve. Ein Kästchen (Teil) entspricht waagrecht einer Zeit (Zeitbasis, z. B. 1 ms/Teil) und senkrecht einer Spannung (z. B. 1 V/Teil).',
+  },
+  {
     id: 'rc-glied',
     de: 'RC-Glied',
     it: 'circuito RC',

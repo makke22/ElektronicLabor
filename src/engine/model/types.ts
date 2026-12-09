@@ -27,6 +27,8 @@ export interface VoltageSource {
   U: number;
   /** Innenwiderstand in Ω, Standard 0 (ideal) */
   Ri?: number;
+  /** Wechselspannungsquelle (Funktionsgenerator): nur für die Darstellung, U als Effektivwert in solveAC */
+  ac?: boolean;
 }
 
 /** Ideale Stromquelle: I fließt innerhalb der Quelle von `from` nach `to` (außen also aus `to` heraus). */

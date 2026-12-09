@@ -23,4 +23,16 @@ describe('texToSpeech', () => {
     expect(texToSpeech('R_\\text{ges} = R_{12} + R_{34}')).toBe('R gesamt gleich R 1 2 plus R 3 4');
     expect(texToSpeech('U_{23} = R_{23} \\cdot I')).toBe('U 2 3 gleich R 2 3 mal I');
   });
+
+  it('liest pi, µ, Schrägstrich und Wurzel im Nenner', () => {
+    expect(texToSpeech('X_C = \\dfrac{1}{2\\pi f C}')).toBe('X C gleich 1 durch 2 pi f C');
+    expect(texToSpeech('1\\,\\mu\\mathrm{F}')).toBe('1 µF');
+    expect(texToSpeech('\\dfrac{1}{1/470 + 1/1000}')).toBe('1 durch 1 durch 470 plus 1 durch 1000');
+    expect(texToSpeech('I = \\dfrac{U}{\\sqrt{R_M^2 + X_C^2}}')).toBe(
+      'I gleich U durch Wurzel aus R M hoch 2 plus X C hoch 2',
+    );
+    expect(
+      texToSpeech('I = \\dfrac{4\\,\\mathrm{V}}{\\sqrt{(1\\,\\mathrm{k\\Omega})^2 + (498\\,\\Omega)^2}}'),
+    ).toBe('I gleich 4 V durch Wurzel aus (1 kΩ) hoch 2 plus (498 Ω) hoch 2');
+  });
 });
