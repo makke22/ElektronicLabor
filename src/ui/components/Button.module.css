@@ -80,6 +80,14 @@
     border-color: ButtonText;
   }
 
+  /* Umschalt-Knopf an (z. B. Präsentationsmodus): im Kontrastdesign als markiert erkennbar */
+  .button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
   .button:disabled {
     color: GrayText;
     border-color: GrayText;

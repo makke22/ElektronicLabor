@@ -25,9 +25,12 @@ import { Formula } from '../../ui/components/Formula';
 import { GapInput, type GapStatus } from '../../ui/components/GapInput';
 import { QuantityBadge } from '../../ui/components/QuantityBadge';
 import { cx } from '../../ui/cx';
-import { RefreshIcon } from '../../ui/icons';
+import { RefreshIcon, ShareIcon } from '../../ui/icons';
 import type { Quantity } from '../../ui/quantities';
 import { useModuleParams } from './moduleParams';
+import { SOLUTION_LOCKED } from './shareLink';
+import { ShareSheet } from './ShareSheet';
+import { useSettings } from '../../store/settings';
 import { RichText } from './RichText';
 import { texToSpeech } from './speech';
 import styles from './ExerciseView.module.css';
@@ -182,6 +185,8 @@ export function ExerciseView({ templates, moduleId }: ExerciseViewProps) {
           exercise={exercise}
           title={template.title}
           level={template.level}
+          templateId={template.id}
+          locked={params.loesung === SOLUTION_LOCKED}
           onNewValues={() => select(template.id, newSeed())}
         />
       </div>
@@ -193,11 +198,18 @@ interface ExerciseCardProps {
   exercise: Exercise;
   title: string;
   level: Level;
+  templateId: string;
+  /** Link mit `loesung=aus`: Lösungsweg erst nach richtiger Antwort (Lehrkraft sieht ihn immer) */
+  locked: boolean;
   onNewValues: () => void;
 }
 
-function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps) {
+function ExerciseCard({ exercise, title, level, templateId, locked, onNewValues }: ExerciseCardProps) {
   const id = useId();
+  const teacher = useSettings((s) => s.teacher);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [solved, setSolved] = useState(false);
+  const canShowSolution = teacher || !locked || solved;
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, CheckResult>>({});
   const [hints, setHints] = useState(0);
@@ -214,6 +226,7 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
     const total = exercise.gaps.length;
     const correct = exercise.gaps.filter((g) => next[g.id]?.status === 'correct').length;
     if (correct === total) {
+      setSolved(true);
       setSolution(true);
       setAnnouncement(
         total === 1
@@ -255,10 +268,32 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
             {title}
           </h2>
         </div>
-        <Button variant="tinted" icon={<RefreshIcon size="var(--icon-size-small)" />} onClick={onNewValues}>
-          Neue Werte
-        </Button>
+        <div className={styles.headerActions}>
+          {teacher && (
+            <Button
+              variant="tinted"
+              icon={<ShareIcon size="var(--icon-size-small)" />}
+              onClick={() => setShareOpen(true)}
+              aria-haspopup="dialog"
+            >
+              Teilen
+            </Button>
+          )}
+          <Button variant="tinted" icon={<RefreshIcon size="var(--icon-size-small)" />} onClick={onNewValues}>
+            Neue Werte
+          </Button>
+        </div>
       </header>
+      {teacher && (
+        <ShareSheet
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          templateId={templateId}
+          title={title}
+          seed={exercise.seed}
+          initialLock={locked}
+        />
+      )}
 
       <div className={cx(styles.task, scene && styles.withCircuit)}>
         <div className={styles.taskText}>
@@ -328,15 +363,20 @@ function ExerciseCard({ exercise, title, level, onNewValues }: ExerciseCardProps
           <Button variant="tinted" disabled={allHints} onClick={() => setHints((h) => h + 1)}>
             {allHints ? 'Alle Tipps angezeigt' : hints === 0 ? 'Tipp anzeigen' : `Tipp ${hints + 1} anzeigen`}
           </Button>
-          <Button
-            variant="plain"
-            aria-expanded={solution}
-            aria-controls={solutionId}
-            onClick={() => setSolution((s) => !s)}
-          >
-            {solution ? 'Lösung ausblenden' : 'Lösung zeigen'}
-          </Button>
+          {canShowSolution && (
+            <Button
+              variant="plain"
+              aria-expanded={solution}
+              aria-controls={solutionId}
+              onClick={() => setSolution((s) => !s)}
+            >
+              {solution ? 'Lösung ausblenden' : 'Lösung zeigen'}
+            </Button>
+          )}
         </div>
+        {!canShowSolution && (
+          <p className={styles.lockNote}>Den Lösungsweg siehst du, sobald alles richtig ist.</p>
+        )}
       </form>
 
       <p role="status" className={cx(styles.status, announcement === '' && styles.statusEmpty)}>

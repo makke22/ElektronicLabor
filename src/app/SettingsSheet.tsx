@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { Sheet } from '../ui/components/Sheet';
 import { SegmentedControl, type SegmentOption } from '../ui/components/SegmentedControl';
 import { Toggle } from '../ui/components/Toggle';
 import { MoonIcon, SunIcon } from '../ui/icons';
 import { useSettings, type Appearance } from '../store/settings';
-import { enterFullscreen, exitFullscreen, isFullscreenSupported } from './fullscreen';
+import { usePresentation } from './usePresentation';
 import styles from './SettingsSheet.module.css';
 
 const APPEARANCE_OPTIONS: ReadonlyArray<SegmentOption<Appearance>> = [
@@ -20,19 +19,7 @@ export interface SettingsSheetProps {
 
 export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
   const s = useSettings();
-  const [fullscreenFailed, setFullscreenFailed] = useState(false);
-
-  const togglePresentation = (on: boolean) => {
-    s.setPresentation(on);
-    setFullscreenFailed(false);
-    if (on) {
-      // Vollbild nur direkt aus dem Klick heraus anfordern (Safari verlangt eine Benutzeraktion)
-      if (isFullscreenSupported()) void enterFullscreen().then((ok) => setFullscreenFailed(!ok));
-      else setFullscreenFailed(true);
-    } else {
-      void exitFullscreen();
-    }
-  };
+  const { toggle: togglePresentation, fullscreenFailed } = usePresentation();
 
   return (
     <Sheet open={open} onClose={onClose} title="Einstellungen">
@@ -67,6 +54,13 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
               }
               checked={s.presentation}
               onChange={togglePresentation}
+              className={styles.row}
+            />
+            <Toggle
+              label="Lehrermodus"
+              description="Aufgaben als Link oder QR-Code an die Klasse geben und den Lösungsweg sperren. Der Präsentationsmodus liegt dann oben in der Werkzeugleiste."
+              checked={s.teacher}
+              onChange={s.setTeacher}
               className={styles.row}
             />
             <Toggle

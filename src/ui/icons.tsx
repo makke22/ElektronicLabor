@@ -256,3 +256,27 @@ export const ResonanceIcon = (p: IconProps) => (
     <path d="M2 12c1.5-6 3.5-6 5 0s3.5 6 5 0 3.5-6 5 0 3.5 6 5 0" />
   </Icon>
 );
+
+/** Teilen: Kasten mit Pfeil nach oben */
+export const ShareIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3.5v11M8 7.5l4-4 4 4" />
+    <path d="M8.5 10.5H6.5v9.5h11v-9.5h-2" />
+  </Icon>
+);
+
+/** Präsentationsmodus: Bildschirm auf Ständer */
+export const PresentationIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3.5" y="4.5" width="17" height="11" rx="1.5" />
+    <path d="M12 15.5v4M8.5 20h7" />
+  </Icon>
+);
+
+/** Glossar: aufgeschlagenes Buch */
+export const BookIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 6.5c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z" />
+    <path d="M12 6.5V19.5" />
+  </Icon>
+);

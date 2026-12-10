@@ -28,6 +28,7 @@ describe('Hash-Router', () => {
 
   it('ordnet Routen zu', () => {
     expect(matchRoute('/', ids, false)).toEqual({ name: 'home' });
+    expect(matchRoute('/glossar', ids, false)).toEqual({ name: 'glossary' });
     expect(matchRoute('/ohm', ids, false)).toEqual({ name: 'module', id: 'ohm' });
     expect(matchRoute('/dev/ui', ids, true)).toEqual({ name: 'dev-ui' });
     expect(matchRoute('/dev/ui', ids, false)).toEqual({ name: 'not-found', path: '/dev/ui' });

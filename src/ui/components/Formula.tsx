@@ -14,13 +14,29 @@ export interface FormulaProps {
   className?: string | undefined;
 }
 
+/** Fertig gesetzte Formeln: dieselbe Formel (z. B. im Glossar nach dem Umsortieren) wird nicht neu berechnet */
+const cache = new Map<string, string>();
+const CACHE_MAX = 500;
+
+function render(tex: string, display: boolean): string {
+  const key = `${display ? 'd' : 'i'}:${tex}`;
+  let html = cache.get(key);
+  if (html === undefined) {
+    html = katex.renderToString(tex, {
+      displayMode: display,
+      throwOnError: false,
+      output: 'html',
+      strict: false,
+    });
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
+    cache.set(key, html);
+  }
+  return html;
+}
+
 /** KaTeX-Formel; die Grafik ist für Screenreader durch den Klartext ersetzt. */
 export function Formula({ tex, label, display = false, className }: FormulaProps) {
-  const html = useMemo(
-    () =>
-      katex.renderToString(tex, { displayMode: display, throwOnError: false, output: 'html', strict: false }),
-    [tex, display],
-  );
+  const html = useMemo(() => render(tex, display), [tex, display]);
   const Tag = display ? 'div' : 'span';
   return (
     <Tag

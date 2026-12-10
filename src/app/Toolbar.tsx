@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { IconButton } from '../ui/components/IconButton';
-import { GearIcon, SidebarIcon } from '../ui/icons';
+import { GearIcon, PresentationIcon, SidebarIcon } from '../ui/icons';
+import { useSettings } from '../store/settings';
+import { usePresentation } from './usePresentation';
 import { cx } from '../ui/cx';
 import { SIDEBAR_ID, SIDEBAR_TOGGLE_ID, useShell } from './shellContext';
 import styles from './Toolbar.module.css';
@@ -15,6 +17,8 @@ export interface ToolbarProps {
 /** Werkzeugleiste oben auf jeder Seite (Material mit Blur). */
 export function Toolbar({ title, children }: ToolbarProps) {
   const { collapsed, sidebarOpen, toggleSidebar, openSettings } = useShell();
+  const teacher = useSettings((s) => s.teacher);
+  const { presentation, toggle, fullscreenFailed } = usePresentation();
   return (
     <div className={cx(styles.toolbar, children !== undefined && styles.hasCenter)}>
       <div className={styles.leading}>
@@ -32,6 +36,22 @@ export function Toolbar({ title, children }: ToolbarProps) {
       </div>
       {children !== undefined && <div className={styles.center}>{children}</div>}
       <div className={styles.trailing}>
+        {teacher && (
+          <>
+            <IconButton
+              label="Präsentationsmodus"
+              aria-pressed={presentation}
+              variant={presentation ? 'filled' : 'plain'}
+              icon={<PresentationIcon />}
+              onClick={() => toggle(!presentation)}
+            />
+            <span role="status" className="visually-hidden">
+              {presentation && fullscreenFailed
+                ? 'Große Schrift ist an. Vollbild klappt in diesem Browser nicht.'
+                : ''}
+            </span>
+          </>
+        )}
         <IconButton label="Einstellungen" icon={<GearIcon />} onClick={openSettings} aria-haspopup="dialog" />
       </div>
     </div>
