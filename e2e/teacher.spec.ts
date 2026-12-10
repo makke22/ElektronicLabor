@@ -31,9 +31,7 @@ test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async
   expect(link).toMatch(/#\/ohm\?t=ohm-strom&seed=123&loesung=aus$/);
   await dialog.getByRole('button', { name: 'Link kopieren' }).click();
   await expect(dialog.getByRole('status')).toContainText(/Link kopiert|markiert/);
-  await dialog.evaluate((el) =>
-    Promise.all(el.getAnimations({ subtree: true }).map((a: Animation) => a.finished)),
-  );
+  await dialog.evaluate('(el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))');
   expect(await axe(page)).toEqual([]);
 
   // So sieht es die Klasse (ohne Lehrermodus)
@@ -100,9 +98,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const dialog = page.getByRole('dialog', { name: 'Aufgabe teilen' });
     await expect(dialog).toBeVisible();
     // Einblenden abwarten, sonst misst axe den Kontrast mitten in der Überblendung
-    await dialog.evaluate((el) =>
-      Promise.all(el.getAnimations({ subtree: true }).map((a: Animation) => a.finished)),
-    );
+    await dialog.evaluate('(el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))');
     expect(await axe(page)).toEqual([]);
   });
 }
