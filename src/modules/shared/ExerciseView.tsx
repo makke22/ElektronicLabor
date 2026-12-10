@@ -187,6 +187,7 @@ export function ExerciseView({ templates, moduleId }: ExerciseViewProps) {
           level={template.level}
           templateId={template.id}
           locked={params.loesung === SOLUTION_LOCKED}
+          onUnlock={() => setParams({ loesung: undefined })}
           onNewValues={() => select(template.id, newSeed())}
         />
       </div>
@@ -201,20 +202,39 @@ interface ExerciseCardProps {
   templateId: string;
   /** Link mit `loesung=aus`: Lösungsweg erst nach richtiger Antwort (Lehrkraft sieht ihn immer) */
   locked: boolean;
+  /** Lehrkraft hebt die Sperre auf (entfernt `loesung=aus` aus der Adresse) */
+  onUnlock: () => void;
   onNewValues: () => void;
 }
 
-function ExerciseCard({ exercise, title, level, templateId, locked, onNewValues }: ExerciseCardProps) {
+function ExerciseCard({
+  exercise,
+  title,
+  level,
+  templateId,
+  locked,
+  onUnlock,
+  onNewValues,
+}: ExerciseCardProps) {
   const id = useId();
   const teacher = useSettings((s) => s.teacher);
   const [shareOpen, setShareOpen] = useState(false);
   const [solved, setSolved] = useState(false);
-  const canShowSolution = teacher || !locked || solved;
+  // Die Sperre gilt auch im Lehrermodus: so sieht die Lehrkraft beim Testen des Links, was die Klasse sieht
+  const canShowSolution = !locked || solved;
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, CheckResult>>({});
   const [hints, setHints] = useState(0);
   const [solution, setSolution] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  // nach „Sperre aufheben“ verschwindet der Knopf: Fokus auf „Lösung zeigen“ setzen
+  const solutionButtonRef = useRef<HTMLButtonElement>(null);
+  const unlockRequested = useRef(false);
+  useEffect(() => {
+    if (locked || !unlockRequested.current) return;
+    unlockRequested.current = false;
+    solutionButtonRef.current?.focus();
+  }, [locked]);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const scene = useMemo(() => (exercise.circuit ? sceneFor(exercise.circuit) : null), [exercise]);
 
@@ -368,6 +388,7 @@ function ExerciseCard({ exercise, title, level, templateId, locked, onNewValues 
               variant="plain"
               aria-expanded={solution}
               aria-controls={solutionId}
+              ref={solutionButtonRef}
               onClick={() => setSolution((s) => !s)}
             >
               {solution ? 'Lösung ausblenden' : 'Lösung zeigen'}
@@ -376,6 +397,23 @@ function ExerciseCard({ exercise, title, level, templateId, locked, onNewValues 
         </div>
         {!canShowSolution && (
           <p className={styles.lockNote}>Den Lösungsweg siehst du, sobald alles richtig ist.</p>
+        )}
+        {!canShowSolution && teacher && (
+          <div className={styles.unlock}>
+            <p className={styles.lockNote}>
+              Lehrermodus: Dieser Link sperrt den Lösungsweg. So sieht es die Klasse.
+            </p>
+            <Button
+              variant="tinted"
+              onClick={() => {
+                unlockRequested.current = true;
+                setAnnouncement('Sperre aufgehoben. Mit „Lösung zeigen“ siehst du den Lösungsweg.');
+                onUnlock();
+              }}
+            >
+              Sperre aufheben
+            </Button>
+          </div>
         )}
       </form>
 

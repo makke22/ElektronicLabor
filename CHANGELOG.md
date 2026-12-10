@@ -4,6 +4,10 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Behoben
+
+- Lehrermodus: Ein Link mit gesperrtem Lösungsweg sperrt ihn jetzt auch im Browser der Lehrkraft (vorher war der Lösungsweg dort immer sichtbar). Neu: Knopf „Sperre aufheben“ für die Lehrkraft.
+
 ### Geändert
 
 - Lizenz: MIT durch „Alle Rechte vorbehalten“ (© Markus Rienzner) ersetzt. Die Live-Version bleibt für den Unterricht kostenlos nutzbar.

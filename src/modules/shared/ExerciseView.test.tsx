@@ -96,10 +96,13 @@ describe('ExerciseView – Lehrermodus und gesperrter Lösungsweg', () => {
     expect(screen.getByRole('button', { name: 'Lösung ausblenden' })).toBeInTheDocument();
   });
 
-  it('Lehrkraft sieht den Lösungs-Knopf auch im gesperrten Link und kann teilen', () => {
+  it('gesperrter Link gilt auch im Lehrermodus; die Lehrkraft kann die Sperre aufheben und teilen', () => {
     useSettings.setState({ teacher: true });
-    renderView({ t: 'ohm-strom', seed: String(SEED), loesung: 'aus' });
-    expect(screen.getByRole('button', { name: 'Lösung zeigen' })).toBeInTheDocument();
+    const setParams = renderView({ t: 'ohm-strom', seed: String(SEED), loesung: 'aus' });
+    expect(screen.queryByRole('button', { name: 'Lösung zeigen' })).toBeNull();
+    expect(screen.getByText(/So sieht es die Klasse/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sperre aufheben' }));
+    expect(setParams).toHaveBeenCalledWith({ loesung: undefined });
     fireEvent.click(screen.getByRole('button', { name: 'Teilen' }));
     const link = screen.getByRole<HTMLInputElement>('textbox', { name: 'Link' });
     expect(link.value).toMatch(/\?t=ohm-strom&seed=123&loesung=aus$/);
@@ -108,6 +111,20 @@ describe('ExerciseView – Lehrermodus und gesperrter Lösungsweg', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('switch', { name: /Lösungsweg sperren/ }));
     expect(link.value).toMatch(/\?t=ohm-strom&seed=123$/);
+  });
+
+  it('nach „Sperre aufheben“: Fokus auf „Lösung zeigen“, Ansage', () => {
+    useSettings.setState({ teacher: true });
+    const view = (params: ModuleParams) => (
+      <ModuleParamsContext.Provider value={{ params, setParams: () => {} }}>
+        <ExerciseView templates={ohm.exercises} moduleId="ohm" />
+      </ModuleParamsContext.Provider>
+    );
+    const { rerender } = render(view({ t: 'ohm-strom', seed: String(SEED), loesung: 'aus' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sperre aufheben' }));
+    rerender(view({ t: 'ohm-strom', seed: String(SEED) }));
+    expect(screen.getByRole('button', { name: 'Lösung zeigen' })).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('Sperre aufgehoben.');
   });
 
   it('ohne Lehrermodus kein Teilen-Knopf', () => {
