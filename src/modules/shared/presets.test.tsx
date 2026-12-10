@@ -1,6 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ModuleParamsContext, type ModuleParams } from './moduleParams';
 import {
   choiceCodec,
   flagCodec,
@@ -80,11 +79,11 @@ function Probe({ k = 'u' }: { k?: string }) {
   );
 }
 
-function renderProbe(params: ModuleParams, registry: PresetRegistry | null, show = true) {
+function renderProbe(initial: Record<string, string>, registry: PresetRegistry) {
   return render(
-    <ModuleParamsContext.Provider value={{ params, setParams: () => {} }}>
-      <PresetContext.Provider value={registry}>{show && <Probe />}</PresetContext.Provider>
-    </ModuleParamsContext.Provider>,
+    <PresetContext.Provider value={{ registry, initial }}>
+      <Probe />
+    </PresetContext.Provider>,
   );
 }
 
@@ -96,16 +95,19 @@ describe('usePreset', () => {
     expect(registry.get('u')).toBe('4.5');
     act(() => screen.getByRole('button').click());
     expect(registry.get('u')).toBe('12');
-    rerender(
-      <ModuleParamsContext.Provider value={{ params: {}, setParams: () => {} }}>
-        <PresetContext.Provider value={registry} />
-      </ModuleParamsContext.Provider>,
-    );
+    rerender(<PresetContext.Provider value={{ registry, initial: {} }} />);
     expect(registry.has('u')).toBe(false);
   });
 
-  it('ungültiger URL-Wert → Grundwert; ohne Register (Tests, Vorschau) ganz normal', () => {
-    renderProbe({ u: 'quatsch' }, null);
+  it('ungültiger URL-Wert → Grundwert', () => {
+    renderProbe({ u: 'quatsch' }, new Map());
     expect(screen.getByRole('button')).toHaveTextContent('9');
+  });
+
+  it('ohne Modulseite (Tests, Vorschau) wie useState', () => {
+    render(<Probe />);
+    expect(screen.getByRole('button')).toHaveTextContent('9');
+    act(() => screen.getByRole('button').click());
+    expect(screen.getByRole('button')).toHaveTextContent('12');
   });
 });

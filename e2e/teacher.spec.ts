@@ -84,6 +84,19 @@ test('Lehrermodus: Versuch im Entdecken mit Reglerstellungen teilen', async ({ p
     'aria-valuetext',
     '10 Ohm',
   );
+  await expect(student.getByText('Von deiner Lehrkraft eingestellt')).toBeVisible();
+  // Adresse aufgeräumt: Üben hängt später nichts an den Link, Neuladen startet normal
+  expect(student.url()).toMatch(/#\/ohm$/);
+  // Verlassen von „Entdecken“: danach gelten wieder die Grundwerte
+  await student.getByRole('tab', { name: 'Erklären' }).click();
+  await student.getByRole('tab', { name: 'Entdecken' }).click();
+  await expect(student.getByRole('slider', { name: 'Spannung U' })).toHaveValue('9');
+  await expect(student.getByText('Von deiner Lehrkraft eingestellt')).toHaveCount(0);
+  // Link im selben Tab (nur der Hash ändert sich), auch aus „Üben“ heraus
+  await student.getByRole('tab', { name: 'Üben' }).click();
+  await student.goto(link.replace('u=24', 'u=5'));
+  await expect(student.getByRole('tab', { name: 'Entdecken' })).toHaveAttribute('aria-selected', 'true');
+  await expect(student.getByRole('slider', { name: 'Spannung U' })).toHaveValue('5');
   await student.close();
 });
 
@@ -137,6 +150,30 @@ test('Reflow: Glossar und Teilen-Fenster bei 320 px', async ({ page }) => {
   expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
+test('Präsentationsmodus bei 320 px: Leiste bricht um, Titel bleibt lesbar, Reiter erreichbar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/meter');
+  await enableTeacher(page);
+  await page.getByRole('button', { name: 'Präsentationsmodus' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-presentation', '');
+  // Titel umbricht nach Wörtern (nicht ein Buchstabe pro Zeile), die Leiste bleibt niedrig
+  const title = page.getByRole('heading', { level: 1 });
+  expect((await title.boundingBox())!.width).toBeGreaterThan(70);
+  expect((await title.boundingBox())!.height).toBeLessThan(250);
+  const overflow = await page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  for (const name of ['Versuch teilen', 'Präsentationsmodus', 'Einstellungen']) {
+    const box = (await page.getByRole('button', { name }).boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  // Leiste klebt nicht: nach dem Scrollen verdeckt sie den Inhalt nicht
+  await page.mouse.wheel(0, 600);
+  await expect(page.getByRole('tab', { name: 'Entdecken' })).not.toBeInViewport();
+});
+
 for (const scheme of ['light', 'dark'] as const) {
   test(`keine WCAG-Verstöße: Glossar (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -154,6 +191,23 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(dialog).toBeVisible();
     // Einblenden abwarten, sonst misst axe den Kontrast mitten in der Überblendung
     await dialog.evaluate('(el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))');
+    await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
+  });
+
+  test(`keine WCAG-Verstöße: Versuch teilen und Schüleransicht (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('./#/led');
+    await enableTeacher(page);
+    await page.getByRole('button', { name: 'Versuch teilen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Versuch teilen' });
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate('(el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))');
+    await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
+    // Fokus zurück auf den Knopf
+    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByRole('button', { name: 'Versuch teilen' })).toBeFocused();
+    await page.goto('./#/led?ansicht=entdecken&farbe=blue&u=6');
+    await expect(page.getByText('Von deiner Lehrkraft eingestellt')).toBeVisible();
     await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
   });
 }

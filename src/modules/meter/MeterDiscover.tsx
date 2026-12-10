@@ -36,8 +36,7 @@ import {
 } from './bench';
 import { ProbeOverlay } from './ProbeOverlay';
 import { OVERLAY_EXTEND, type Probe } from './probes';
-import { listCodec, numberCodec, readPreset, useSharedValue } from '../shared/presets';
-import { useModuleParams } from '../shared/moduleParams';
+import { listCodec, numberCodec, readPreset, usePresetValues, useSharedValue } from '../shared/presets';
 import styles from './MeterDiscover.module.css';
 
 const U_MAX = 24;
@@ -210,7 +209,7 @@ function rangeText(f: MeterFunction, range: number): string {
  * Die Schüler legen die Messspitzen an, wählen Stellung und Bereich und erfüllen die Messaufträge.
  */
 export function MeterDiscover() {
-  const { params } = useModuleParams();
+  const params = usePresetValues();
   const [state, setState] = useState<BenchState>(() => ({
     ...INITIAL,
     U: readPreset(params, 'u', U_CODEC) ?? INITIAL.U,

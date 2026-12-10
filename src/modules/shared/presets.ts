@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { useModuleParams } from './moduleParams';
 
 /**
  * Reglerwerte im Entdecken per Link vorgeben (Lehrermodus).
@@ -96,7 +95,23 @@ export const flagCodec: PresetCodec<boolean> = {
 /** Register der geteilten Reglerwerte einer Modulseite (Schlüssel → Text für die URL) */
 export type PresetRegistry = Map<string, string>;
 
-export const PresetContext = createContext<PresetRegistry | null>(null);
+export interface PresetSource {
+  registry: PresetRegistry;
+  /**
+   * Werte aus einem geöffneten Link. Die Modulseite übernimmt sie einmal und nimmt sie aus der
+   * Adresse; beim Verlassen von „Entdecken“ verfallen sie (danach starten die Regler wie gewohnt).
+   */
+  initial: Readonly<Record<string, string>>;
+}
+
+export const PresetContext = createContext<PresetSource | null>(null);
+
+const NO_VALUES: Readonly<Record<string, string>> = {};
+
+/** Werte aus dem geöffneten Link (leer ohne Link oder ohne Modulseite) */
+export function usePresetValues(): Readonly<Record<string, string>> {
+  return useContext(PresetContext)?.initial ?? NO_VALUES;
+}
 
 /**
  * Wie `useState`, aber teilbar: Startwert aus der URL (falls gültig), aktueller Wert im Register.
@@ -107,9 +122,9 @@ export function usePreset<T>(
   initial: T | (() => T),
   codec: PresetCodec<T>,
 ): [T, Dispatch<SetStateAction<T>>] {
-  const { params } = useModuleParams();
+  const values = usePresetValues();
   const [value, setValue] = useState<T>(() => {
-    const fromUrl = readPreset(params, key, codec);
+    const fromUrl = readPreset(values, key, codec);
     if (fromUrl !== undefined) return fromUrl;
     return typeof initial === 'function' ? (initial as () => T)() : initial;
   });
@@ -126,7 +141,7 @@ export function readPreset<T>(params: Readonly<Record<string, string>>, key: str
 
 /** Aktuellen Wert im Register anmelden, damit „Versuch teilen“ ihn in den Link schreibt. */
 export function useSharedValue<T>(key: string, value: T, codec: PresetCodec<T>) {
-  const registry = useContext(PresetContext);
+  const registry = useContext(PresetContext)?.registry;
   useEffect(() => {
     registry?.set(key, codec.format(value));
   }, [registry, key, codec, value]);

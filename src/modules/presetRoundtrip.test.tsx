@@ -12,7 +12,6 @@ import Ohm from './ohm';
 import Parallel from './parallel';
 import Resonance from './resonance';
 import Series from './series';
-import { ModuleParamsContext } from './shared/moduleParams';
 import { PresetContext, type PresetRegistry } from './shared/presets';
 import { RESERVED_PARAMS } from './shared/shareLink';
 import Supercap from './supercap';
@@ -44,11 +43,9 @@ const MODULES: [string, ComponentType<ModuleProps>][] = [
 function snapshot(Module: ComponentType<ModuleProps>, params: Record<string, string>) {
   const registry: PresetRegistry = new Map();
   render(
-    <ModuleParamsContext.Provider value={{ params, setParams: () => {} }}>
-      <PresetContext.Provider value={registry}>
-        <Module view="discover" />
-      </PresetContext.Provider>
-    </ModuleParamsContext.Provider>,
+    <PresetContext.Provider value={{ registry, initial: params }}>
+      <Module view="discover" />
+    </PresetContext.Provider>,
   );
   const out = Object.fromEntries(registry);
   cleanup();

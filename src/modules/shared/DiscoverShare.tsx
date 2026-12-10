@@ -37,7 +37,7 @@ export function DiscoverShare({ registry, moduleTitle }: DiscoverShareProps) {
           {count > 0 ? (
             <>
               Die Klasse öffnet <strong>{moduleTitle}</strong> in „Entdecken“, mit denselben Reglerstellungen
-              wie bei dir gerade.
+              wie bei dir jetzt.
             </>
           ) : (
             <>

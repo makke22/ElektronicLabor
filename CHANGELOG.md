@@ -7,6 +7,7 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 ### Behoben
 
 - Lehrermodus: Ein Link mit gesperrtem Lösungsweg sperrt ihn jetzt auch im Browser der Lehrkraft (vorher war der Lösungsweg dort immer sichtbar). Neu: Knopf „Sperre aufheben“ für die Lehrkraft.
+- Werkzeugleiste: Bei schmalen Fenstern und im Präsentationsmodus bleibt der Titel lesbar, die Knöpfe brechen um.
 
 ### Geändert
 
@@ -14,6 +15,7 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ### Hinzugefügt
 
+- Lehrermodus: **Versuch teilen** im Entdecken – Link und QR-Code mit den aktuellen Reglerstellungen, in allen zwölf Modulen. Der Link öffnet Entdecken mit dem Hinweis „Von deiner Lehrkraft eingestellt“.
 - Claude-Code-Setup: Skill `/modul-abschluss` (Checkliste vom Modul-Branch bis zum PR), Hook nach jeder Dateiänderung (Prettier + Regelprüfung) und `scripts/check-rules.mjs` (keine DIN/VDE, keine Farbwerte außerhalb der Tokens), auch in der CI.
 - Projektplan, Architekturentscheidungen (ADR 0001–0006), Projektregeln (`CLAUDE.md`) und zehn Subagenten-Rollen.
 - Projektgerüst: Vite 8, React 19, TypeScript 6 (strict), ESLint mit Schichtgrenzen, Prettier, Vitest, Playwright.
