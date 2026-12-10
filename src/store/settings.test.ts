@@ -19,6 +19,7 @@ describe('Einstellungen', () => {
       saver: true,
       presentation: false,
       reduceMotion: false,
+      teacher: false,
     });
   });
 

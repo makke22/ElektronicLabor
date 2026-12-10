@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ComponentType, type KeyboardEvent } from 'react';
 import { cx } from '../ui/cx';
 import { IconButton } from '../ui/components/IconButton';
-import { CloseIcon, HomeIcon, type IconProps } from '../ui/icons';
+import { BookIcon, CloseIcon, HomeIcon, type IconProps } from '../ui/icons';
 import { modulesByGroup } from './modules';
 import { href } from './router';
 import { SIDEBAR_ID } from './shellContext';
@@ -70,7 +70,10 @@ export function Sidebar({ path, overlay, open, onClose }: SidebarProps) {
         {overlay && <IconButton label="Seitenleiste schließen" icon={<CloseIcon />} onClick={onClose} />}
       </div>
       <div className={styles.scroll}>
-        <ul className={styles.list}>{link('/', 'Übersicht', HomeIcon)}</ul>
+        <ul className={styles.list}>
+          {link('/', 'Übersicht', HomeIcon)}
+          {link('/glossar', 'Glossar DE/IT', BookIcon)}
+        </ul>
         {groups.map(({ group, modules }) => {
           const headingId = `sidebar-group-${group.replace(/\W+/g, '-')}`;
           return (

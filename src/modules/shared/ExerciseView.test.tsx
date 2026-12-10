@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useSettings } from '../../store/settings';
 import { ohm } from '../../content';
 import { ExerciseView } from './ExerciseView';
 import { ModuleParamsContext, type ModuleParams } from './moduleParams';
@@ -79,5 +80,38 @@ describe('ExerciseView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Widerstand bestimmen' }));
     expect(setParams).toHaveBeenCalledWith({ t: 'ohm-widerstand', seed: expect.stringMatching(/^\d+$/) });
     expect(screen.getByRole('heading', { level: 2, name: 'Widerstand bestimmen' })).toBeInTheDocument();
+  });
+});
+
+describe('ExerciseView – Lehrermodus und gesperrter Lösungsweg', () => {
+  afterEach(() => useSettings.setState({ teacher: false }));
+
+  it('Link mit loesung=aus: kein Lösungs-Knopf, Lösungsweg erst nach richtiger Antwort', () => {
+    renderView({ t: 'ohm-strom', seed: String(SEED), loesung: 'aus' });
+    expect(screen.queryByRole('button', { name: 'Lösung zeigen' })).toBeNull();
+    expect(screen.getByText(/sobald alles richtig ist/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tipp/ })).toBeEnabled();
+    answer(`${expected} A`);
+    expect(screen.getByRole('region', { name: 'Lösungsweg' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Lösung ausblenden' })).toBeInTheDocument();
+  });
+
+  it('Lehrkraft sieht den Lösungs-Knopf auch im gesperrten Link und kann teilen', () => {
+    useSettings.setState({ teacher: true });
+    renderView({ t: 'ohm-strom', seed: String(SEED), loesung: 'aus' });
+    expect(screen.getByRole('button', { name: 'Lösung zeigen' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Teilen' }));
+    const link = screen.getByRole<HTMLInputElement>('textbox', { name: 'Link' });
+    expect(link.value).toMatch(/\?t=ohm-strom&seed=123&loesung=aus$/);
+    expect(
+      screen.getByRole('img', { name: /QR-Code zur Aufgabe Strom berechnen, Aufgabe 123/ }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: /Lösungsweg sperren/ }));
+    expect(link.value).toMatch(/\?t=ohm-strom&seed=123$/);
+  });
+
+  it('ohne Lehrermodus kein Teilen-Knopf', () => {
+    renderView();
+    expect(screen.queryByRole('button', { name: 'Teilen' })).toBeNull();
   });
 });

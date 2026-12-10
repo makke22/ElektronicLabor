@@ -1,0 +1,22 @@
+.qr {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  border-radius: var(--radius-m);
+}
+
+.bg {
+  fill: var(--qr-bg);
+}
+
+.fg {
+  fill: var(--qr-fg);
+}
+
+/* Windows-Kontrastdesigns: Code bleibt schwarz auf weiß, sonst liest ihn keine Kamera */
+@media (forced-colors: active) {
+  .qr {
+    forced-color-adjust: none;
+  }
+}

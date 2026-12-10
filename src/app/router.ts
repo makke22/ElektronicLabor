@@ -105,11 +105,13 @@ export function setQuery(params: Readonly<Record<string, string | undefined>>, r
 export type Route =
   | { name: 'home' }
   | { name: 'module'; id: string }
+  | { name: 'glossary' }
   | { name: 'dev-ui' }
   | { name: 'not-found'; path: string };
 
 export function matchRoute(path: string, moduleIds: readonly string[], dev: boolean): Route {
   if (path === '/') return { name: 'home' };
+  if (path === '/glossar') return { name: 'glossary' };
   if (dev && path === '/dev/ui') return { name: 'dev-ui' };
   const id = path.slice(1);
   if (moduleIds.includes(id)) return { name: 'module', id };

@@ -4,6 +4,7 @@ import { useSettings } from '../store/settings';
 import { cx } from '../ui/cx';
 import { findModule, MODULE_IDS } from './modules';
 import { matchRoute, usePath } from './router';
+import { GlossaryPage } from './GlossaryPage';
 import { HomePage } from './HomePage';
 import { ModulePage } from './ModulePage';
 import { NotFoundPage } from './NotFoundPage';
@@ -53,6 +54,7 @@ export function AppShell() {
 
   let page;
   if (route.name === 'home') page = <HomePage />;
+  else if (route.name === 'glossary') page = <GlossaryPage />;
   else if (route.name === 'module') {
     const mod = findModule(route.id);
     page = mod ? <ModulePage key={mod.id} module={mod} /> : <NotFoundPage />;

@@ -249,6 +249,10 @@
 
   --focus-ring-color: var(--color-accent);
 
+  /* QR-Code: immer dunkel auf hell, auch im Dark Mode (viele Kamera-Apps lesen invertierte Codes nicht) */
+  --qr-fg: #000000;
+  --qr-bg: #ffffff;
+
   --material-bg: var(--material-translucent);
   --material-filter: blur(20px) saturate(180%);
   --material-border: var(--color-separator);

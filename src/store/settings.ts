@@ -11,10 +11,13 @@ export interface SettingsState {
   presentation: boolean;
   /** Bewegung reduzieren – zusätzlich zur Systemeinstellung */
   reduceMotion: boolean;
+  /** Lehrermodus: Aufgaben teilen (Link + QR-Code), Lösungen sperren, Präsentation in der Werkzeugleiste */
+  teacher: boolean;
   setAppearance: (appearance: Appearance) => void;
   setSaver: (saver: boolean) => void;
   setPresentation: (presentation: boolean) => void;
   setReduceMotion: (reduceMotion: boolean) => void;
+  setTeacher: (teacher: boolean) => void;
 }
 
 export const SETTINGS_STORAGE_KEY = 'elektrolab-settings';
@@ -49,6 +52,7 @@ export const DEFAULT_SETTINGS = {
   saver: false,
   presentation: false,
   reduceMotion: false,
+  teacher: false,
 } as const satisfies Partial<SettingsState>;
 
 const isAppearance = (v: unknown): v is Appearance => v === 'system' || v === 'light' || v === 'dark';
@@ -61,16 +65,18 @@ export const useSettings = create<SettingsState>()(
       setSaver: (saver) => set({ saver }),
       setPresentation: (presentation) => set({ presentation }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+      setTeacher: (teacher) => set({ teacher }),
     }),
     {
       name: SETTINGS_STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => safeLocalStorage),
-      partialize: ({ appearance, saver, presentation, reduceMotion }) => ({
+      partialize: ({ appearance, saver, presentation, reduceMotion, teacher }) => ({
         appearance,
         saver,
         presentation,
         reduceMotion,
+        teacher,
       }),
       // Beschädigte oder fremde Werte verwerfen
       merge: (persisted, current) => {
@@ -81,6 +87,7 @@ export const useSettings = create<SettingsState>()(
           saver: typeof p.saver === 'boolean' ? p.saver : current.saver,
           presentation: typeof p.presentation === 'boolean' ? p.presentation : current.presentation,
           reduceMotion: typeof p.reduceMotion === 'boolean' ? p.reduceMotion : current.reduceMotion,
+          teacher: typeof p.teacher === 'boolean' ? p.teacher : current.teacher,
         };
       },
     },

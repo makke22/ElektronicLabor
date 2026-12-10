@@ -1,0 +1,108 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+async function axe(page: Page) {
+  const r = await new AxeBuilder({ page } as unknown as ConstructorParameters<typeof AxeBuilder>[0])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+}
+
+async function enableTeacher(page: Page) {
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('switch', { name: /Lehrermodus/ }).click();
+  await page
+    .getByRole('button', { name: /Schließen|Fertig/ })
+    .first()
+    .click();
+}
+
+test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+  await page.goto('./#/ohm?seed=123&t=ohm-strom');
+  await expect(page.getByRole('button', { name: 'Teilen' })).toHaveCount(0);
+  await enableTeacher(page);
+  await expect(page.getByRole('button', { name: 'Präsentationsmodus' })).toBeVisible();
+  await page.getByRole('button', { name: 'Teilen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Aufgabe teilen' });
+  await expect(dialog.getByRole('img', { name: /QR-Code zur Aufgabe/ })).toBeVisible();
+  await dialog.getByRole('switch', { name: /Lösungsweg sperren/ }).click();
+  const link = await dialog.getByRole('textbox', { name: 'Link' }).inputValue();
+  expect(link).toMatch(/#\/ohm\?t=ohm-strom&seed=123&loesung=aus$/);
+  await dialog.getByRole('button', { name: 'Link kopieren' }).click();
+  await expect(dialog.getByRole('status')).toContainText(/Link kopiert|markiert/);
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a: Animation) => a.finished)),
+  );
+  expect(await axe(page)).toEqual([]);
+
+  // So sieht es die Klasse (ohne Lehrermodus)
+  const student = await context.browser()!.newPage();
+  await student.goto(link);
+  await expect(student.getByRole('heading', { level: 2, name: 'Strom berechnen' })).toBeVisible();
+  await expect(student.getByRole('button', { name: 'Lösung zeigen' })).toHaveCount(0);
+  await expect(student.getByText(/sobald alles richtig ist/)).toBeVisible();
+  await student.close();
+});
+
+test('Präsentationsmodus aus der Werkzeugleiste: große Schrift, Seitenleiste eingeklappt', async ({
+  page,
+}) => {
+  await page.goto('./#/ohm');
+  await enableTeacher(page);
+  const btn = page.getByRole('button', { name: 'Präsentationsmodus' });
+  await btn.click();
+  await expect(btn).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-presentation', '');
+  await expect(page.getByRole('button', { name: 'Seitenleiste öffnen' })).toBeVisible();
+  await btn.click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-presentation', '');
+});
+
+test('Glossar: über die Seitenleiste, Suche in beiden Sprachen', async ({ page }) => {
+  await page.goto('./');
+  const open = page.getByRole('button', { name: 'Seitenleiste öffnen' });
+  if (await open.isVisible()) await open.click();
+  await page.getByRole('link', { name: 'Glossar DE/IT' }).click();
+  await expect(page).toHaveURL(/#\/glossar/);
+  const search = page.getByRole('searchbox', { name: 'Begriff suchen' });
+  await search.fill('condensatore');
+  await expect(page.getByRole('heading', { level: 3, name: 'Kondensator', exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: /italienischen/ }).click();
+  await expect(page.getByRole('heading', { level: 3, name: 'condensatore', exact: true })).toBeVisible();
+});
+
+test('Reflow: Glossar und Teilen-Fenster bei 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/glossar');
+  const overflow = () => page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await page.goto('./#/ohm?seed=123&t=ohm-strom');
+  await enableTeacher(page);
+  await page.getByRole('button', { name: 'Teilen' }).click();
+  await expect(page.getByRole('dialog', { name: 'Aufgabe teilen' })).toBeVisible();
+  expect(await overflow()).toBeLessThanOrEqual(0);
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`keine WCAG-Verstöße: Glossar (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('./#/glossar');
+    await expect(page.getByRole('heading', { level: 1, name: 'Glossar' })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+  });
+
+  test(`keine WCAG-Verstöße: Teilen-Fenster (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('./#/ohm?seed=123&t=ohm-strom');
+    await enableTeacher(page);
+    await page.getByRole('button', { name: 'Teilen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Aufgabe teilen' });
+    await expect(dialog).toBeVisible();
+    // Einblenden abwarten, sonst misst axe den Kontrast mitten in der Überblendung
+    await dialog.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a: Animation) => a.finished)),
+    );
+    expect(await axe(page)).toEqual([]);
+  });
+}
