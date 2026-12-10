@@ -35,6 +35,17 @@ export {
   MIXED_COUNT,
 } from './model/network';
 export type { Network, ReductionStep, MixedTopology } from './model/network';
+export {
+  criticalResistance,
+  dampingOf,
+  lcEnergy,
+  parallelResonance,
+  resonanceFrequency,
+  rlcFree,
+  seriesQuality,
+  seriesResonance,
+} from './analytic/rlc';
+export type { Damping, FreeOscillation, ResonanceCase } from './analytic/rlc';
 export { transformerAC } from './analytic/transformer';
 export type { TransformerCase, TransformerResult } from './analytic/transformer';
 export { expandTransformers, secondaryId, turnsRatio } from './model/transformer';

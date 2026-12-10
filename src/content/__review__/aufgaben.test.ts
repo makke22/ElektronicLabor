@@ -242,6 +242,28 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       const P2 = g(ex, 'U_2') ** 2 / g(ex, 'R_\\text{L}');
       return { P2, Pv: g(ex, 'P_1') - P2 };
     }
+    // Schwingkreis: eigener Weg über ω₀ = 1/√(LC) und X_C
+    case 'resonance-f0': {
+      const w0 = 1 / Math.sqrt(g(ex, 'L') * g(ex, 'C'));
+      return { f0: w0 / (2 * Math.PI), T0: (2 * Math.PI) / w0 };
+    }
+    case 'resonance-abstimmen':
+      return { C: 1 / (4 * Math.PI ** 2 * g(ex, 'f_0') ** 2 * g(ex, 'L')) };
+    case 'resonance-reihe': {
+      const f0 = 1 / (2 * Math.PI * Math.sqrt(g(ex, 'L') * g(ex, 'C')));
+      const I = g(ex, 'U') / g(ex, 'R');
+      return { f0, I, UC: I / (2 * Math.PI * f0 * g(ex, 'C')) };
+    }
+    case 'resonance-energie':
+      return {
+        W: (g(ex, 'C') * g(ex, 'U_0') ** 2) / 2,
+        imax: g(ex, 'U_0') * Math.sqrt(g(ex, 'C') / g(ex, 'L')),
+      };
+    case 'resonance-grenzfall':
+      return {
+        f0: 1 / (2 * Math.PI * Math.sqrt(g(ex, 'L') * g(ex, 'C'))),
+        Rc: Math.sqrt((4 * g(ex, 'L')) / g(ex, 'C')),
+      };
     case 'supercap-ueberbrueckung':
       return { t: (g(ex, 'C') * g(ex, '\\Delta U')) / g(ex, 'I'), Ik: 2.5 / g(ex, 'R_\\text{ESR}') };
     default:
@@ -260,8 +282,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 58 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(58);
+  it('alle 63 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(63);
   });
 
   for (const tpl of templates) {
@@ -333,6 +355,7 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
           tpl.moduleId === 'inductor' ||
           tpl.moduleId === 'supercap' ||
           tpl.moduleId === 'transformer' ||
+          tpl.moduleId === 'resonance' ||
           NO_CIRCUIT_BB.has(tpl.id);
         expect(c !== undefined, ex.id).toBe(!noCircuit);
         if (!c) continue;

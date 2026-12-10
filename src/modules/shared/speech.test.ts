@@ -43,3 +43,10 @@ describe('texToSpeech', () => {
     expect(texToSpeech('U \\le 50')).toBe('U kleiner oder gleich 50');
   });
 });
+
+describe('texToSpeech – Schwingkreis', () => {
+  it('Scheitelwert und Wurzel mit Zahl davor', () => {
+    expect(texToSpeech('\\hat{i} = U_0 \\sqrt{C/L}')).toBe('i Dach gleich U 0 Wurzel aus C durch L');
+    expect(texToSpeech('R = 2\\sqrt{L/C}')).toBe('R gleich 2 Wurzel aus L durch C');
+  });
+});
