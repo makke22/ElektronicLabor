@@ -4,19 +4,22 @@
  * Auswahl und die Einstellungen gehen beim Wechsel nicht verloren. Die Auswahl steht in beiden Versuchen;
  * lag der Fokus in der nun ausgeblendeten Kopie, wandert er auf die gewählte Option der sichtbaren.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { SegmentedControl } from '../../ui/components/SegmentedControl';
 import { FreeOscillation } from './FreeOscillation';
 import { ResonanceCurve } from './ResonanceCurve';
+import { choiceCodec, usePreset } from '../shared/presets';
 
 type Experiment = 'free' | 'resonance';
 const EXPERIMENTS: { value: Experiment; label: string }[] = [
   { value: 'free', label: 'Freie Schwingung' },
   { value: 'resonance', label: 'Resonanz' },
 ];
+/** teilbar (Lehrermodus); beide Versuche bleiben eingehängt, ihre Schlüssel unterscheiden sich */
+const EXPERIMENT_CODEC = choiceCodec(EXPERIMENTS.map((e) => e.value));
 
 export function ResonanceDiscover() {
-  const [experiment, setExperiment] = useState<Experiment>('free');
+  const [experiment, setExperiment] = usePreset<Experiment>('versuch', 'free', EXPERIMENT_CODEC);
   const freeRef = useRef<HTMLDivElement>(null);
   const resRef = useRef<HTMLDivElement>(null);
 

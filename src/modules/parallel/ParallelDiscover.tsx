@@ -21,6 +21,7 @@ import { useAnnounce } from '../shared/useAnnounce';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { RichText } from '../shared/RichText';
 import { R_VALUES } from '../shared/rValues';
+import { listArrayCodec, numberCodec, usePreset } from '../shared/presets';
 import { SumBar } from '../shared/SumBar';
 import { measureParallel } from './measure';
 import styles from './ParallelDiscover.module.css';
@@ -32,6 +33,9 @@ const EXAMPLE = { U: 12, R: [1000, 2200, 4700] } as const;
 const EXTRA = [10_000, 3300, 6800];
 
 const idx = (r: number) => Math.max(0, R_VALUES.indexOf(r));
+/** teilbare Reglerwerte (Lehrermodus) */
+const U_CODEC = numberCodec(0, U_MAX, 0.1);
+const R_CODEC = listArrayCodec(R_VALUES, 2, 6);
 const fmt = (v: number, unit: string) => formatQuantity(v, unit);
 const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
 const sub = (k: number) => subscriptDigits(String(k));
@@ -87,8 +91,8 @@ function gapStatus(r: CheckResult): GapStatus {
  * Hauptleitung (I) und in jeden Zweig (I₁, I₂ …), tragen ab und entdecken die Knotenregel.
  */
 export function ParallelDiscover() {
-  const [source, setSource] = useState<number>(EXAMPLE.U);
-  const [rIdx, setRIdx] = useState<number[]>(EXAMPLE.R.map(idx));
+  const [source, setSource] = usePreset('u', EXAMPLE.U as number, U_CODEC);
+  const [rIdx, setRIdx] = usePreset('r', () => EXAMPLE.R.map(idx), R_CODEC);
   const [where, setWhere] = useState<Where>('0');
   const [showValues, setShowValues] = useState(false);
   const [inputs, setInputs] = useState<string[]>([]);
@@ -178,7 +182,7 @@ export function ParallelDiscover() {
       }
       resetChecks();
     },
-    [resetChecks, setAnnounce],
+    [resetChecks, setAnnounce, setRIdx],
   );
 
   const setR = useCallback(
@@ -186,7 +190,7 @@ export function ParallelDiscover() {
       setRIdx((prev) => prev.map((v, k) => (k === i ? value : v)));
       resetChecks();
     },
-    [resetChecks],
+    [resetChecks, setRIdx],
   );
 
   const setInput = useCallback((k: number, v: string) => {

@@ -29,7 +29,7 @@ import { RefreshIcon, ShareIcon } from '../../ui/icons';
 import type { Quantity } from '../../ui/quantities';
 import { useModuleParams } from './moduleParams';
 import { SOLUTION_LOCKED } from './shareLink';
-import { ShareSheet } from './ShareSheet';
+import { ExerciseShareSheet } from './ShareSheet';
 import { useSettings } from '../../store/settings';
 import { RichText } from './RichText';
 import { texToSpeech } from './speech';
@@ -187,6 +187,7 @@ export function ExerciseView({ templates, moduleId }: ExerciseViewProps) {
           level={template.level}
           templateId={template.id}
           locked={params.loesung === SOLUTION_LOCKED}
+          onUnlock={() => setParams({ loesung: undefined })}
           onNewValues={() => select(template.id, newSeed())}
         />
       </div>
@@ -201,15 +202,26 @@ interface ExerciseCardProps {
   templateId: string;
   /** Link mit `loesung=aus`: Lösungsweg erst nach richtiger Antwort (Lehrkraft sieht ihn immer) */
   locked: boolean;
+  /** Lehrkraft hebt die Sperre auf (entfernt `loesung=aus` aus der Adresse) */
+  onUnlock: () => void;
   onNewValues: () => void;
 }
 
-function ExerciseCard({ exercise, title, level, templateId, locked, onNewValues }: ExerciseCardProps) {
+function ExerciseCard({
+  exercise,
+  title,
+  level,
+  templateId,
+  locked,
+  onUnlock,
+  onNewValues,
+}: ExerciseCardProps) {
   const id = useId();
   const teacher = useSettings((s) => s.teacher);
   const [shareOpen, setShareOpen] = useState(false);
   const [solved, setSolved] = useState(false);
-  const canShowSolution = teacher || !locked || solved;
+  // Die Sperre gilt auch im Lehrermodus: so sieht die Lehrkraft beim Testen des Links, was die Klasse sieht
+  const canShowSolution = !locked || solved;
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, CheckResult>>({});
   const [hints, setHints] = useState(0);
@@ -285,7 +297,7 @@ function ExerciseCard({ exercise, title, level, templateId, locked, onNewValues 
         </div>
       </header>
       {teacher && (
-        <ShareSheet
+        <ExerciseShareSheet
           open={shareOpen}
           onClose={() => setShareOpen(false)}
           templateId={templateId}
@@ -376,6 +388,16 @@ function ExerciseCard({ exercise, title, level, templateId, locked, onNewValues 
         </div>
         {!canShowSolution && (
           <p className={styles.lockNote}>Den Lösungsweg siehst du, sobald alles richtig ist.</p>
+        )}
+        {!canShowSolution && teacher && (
+          <div className={styles.unlock}>
+            <p className={styles.lockNote}>
+              Lehrermodus: Dieser Link sperrt den Lösungsweg. So sieht es die Klasse.
+            </p>
+            <Button variant="tinted" onClick={onUnlock}>
+              Sperre aufheben
+            </Button>
+          </div>
         )}
       </form>
 

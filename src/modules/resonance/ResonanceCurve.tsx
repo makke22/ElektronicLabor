@@ -2,7 +2,7 @@
  * Versuch „Resonanz“: Reihen- oder Parallelschwingkreis am Funktionsgenerator (1 V, 50 Ω).
  * Resonanzkurven aus solveAC; ein Frequenzregler fährt über die Kurve.
  */
-import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import { useDeferredValue, useMemo, type ReactNode } from 'react';
 import { Chart, type ChartAxis, type ChartMarker, type ChartSeries } from '../../charts';
 import { SchematicView, type ResonanceKind } from '../../circuit-view';
 import { resonance } from '../../content';
@@ -26,6 +26,7 @@ import {
   resonanceRun,
   resonanceSceneOf,
 } from './experiment';
+import { choiceCodec, indexCodec, listCodec, usePreset } from '../shared/presets';
 import styles from './ResonanceDiscover.module.css';
 
 const fmt = (v: number, unit: string) => formatQuantity(v, unit);
@@ -36,18 +37,25 @@ const KINDS: { value: ResonanceKind; label: string }[] = [
   { value: 'series', label: 'Reihe' },
   { value: 'parallel', label: 'Parallel' },
 ];
+/** teilbare Reglerwerte (Lehrermodus) */
+const KIND_CODEC = choiceCodec(KINDS.map((k) => k.value));
+const RS_CODEC = listCodec(R_CHOICES);
+const RP_CODEC = listCodec(RP_CHOICES);
+const L_CODEC = listCodec(L_CHOICES);
+const C_CODEC = listCodec(C_CHOICES);
+const F_CODEC = indexCodec(F_POINTS + 1);
 
 const AXIS_F: ChartAxis = { symbol: 'f', unit: 'Hz', color: 'label' };
 const AXIS_I: ChartAxis = { symbol: 'I', unit: 'A', color: 'current' };
 const AXIS_U: ChartAxis = { symbol: 'U', unit: 'V', color: 'voltage' };
 
 export function ResonanceCurve({ selector }: { selector: ReactNode }) {
-  const [kind, setKind] = useState<ResonanceKind>('series');
-  const [rsIndex, setRsIndex] = useState(0);
-  const [rpIndex, setRpIndex] = useState(0);
-  const [lIndex, setLIndex] = useState(L_CHOICES.length - 1);
-  const [cIndex, setCIndex] = useState(C_CHOICES.indexOf(10e-6));
-  const [fk, setFk] = useState(F0_INDEX);
+  const [kind, setKind] = usePreset<ResonanceKind>('kreis', 'series', KIND_CODEC);
+  const [rsIndex, setRsIndex] = usePreset('rs', 0, RS_CODEC);
+  const [rpIndex, setRpIndex] = usePreset('rp', 0, RP_CODEC);
+  const [lIndex, setLIndex] = usePreset('lr', L_CHOICES.length - 1, L_CODEC);
+  const [cIndex, setCIndex] = usePreset('cr', C_CHOICES.indexOf(10e-6), C_CODEC);
+  const [fk, setFk] = usePreset('f', F0_INDEX, F_CODEC);
 
   const rChoices = kind === 'series' ? R_CHOICES : RP_CHOICES;
   const rIndex = kind === 'series' ? rsIndex : rpIndex;

@@ -17,6 +17,7 @@ import { formatWithUnit } from '../../ui/format';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { autoVoltsPerDiv, LOADS, phaseText, readTrafo, sceneOf } from './experiment';
+import { choiceCodec, flagCodec, numberCodec, type PresetCodec, usePreset } from '../shared/presets';
 import styles from './TransformerDiscover.module.css';
 
 const COIL_OPTIONS = LAB_TRANSFORMER.coils.map((n) => ({
@@ -37,6 +38,14 @@ const LOAD_OPTIONS = LOADS.map((r) => ({
   label: r === null ? 'offen' : String(r),
   ariaLabel: r === null ? 'offen (Leerlauf)' : `${r} Ohm`,
 }));
+/** teilbare Reglerwerte (Lehrermodus) */
+const U_CODEC = numberCodec(0, LAB_TRANSFORMER.uMax, 0.5);
+const COIL_CODEC = choiceCodec<LabCoil>(LAB_TRANSFORMER.coils);
+/** Last: „offen“ (Leerlauf) oder ein Wert aus LOADS */
+const LOAD_CODEC: PresetCodec<number | null> = {
+  parse: (text) => (text === 'offen' ? null : LOADS.find((r) => r !== null && String(r) === text)),
+  format: (r) => (r === null ? 'offen' : String(r)),
+};
 
 /** Zeitbasis: 5 ms je Teil zeigt bei 50 Hz zweieinhalb Perioden */
 const T_PER_DIV = 5e-3;
@@ -50,12 +59,12 @@ const fmtP = (p: number) => (Math.abs(p) < 1 ? formatWithUnit(p * 1e3, 'mW', 0) 
 const clean = (x: number) => (Math.abs(x) < 1e-9 || !Number.isFinite(x) ? 0 : x);
 
 export function TransformerDiscover() {
-  const [U, setU] = useState(6);
-  const [ac, setAc] = useState(true);
-  const [realistic, setRealistic] = useState(false);
-  const [N1, setN1] = useState<LabCoil>(500);
-  const [N2, setN2] = useState<LabCoil>(250);
-  const [RL, setRL] = useState<number | null>(null);
+  const [U, setU] = usePreset('u', 6, U_CODEC);
+  const [ac, setAc] = usePreset('wechsel', true, flagCodec);
+  const [realistic, setRealistic] = usePreset('real', false, flagCodec);
+  const [N1, setN1] = usePreset<LabCoil>('n1', 500, COIL_CODEC);
+  const [N2, setN2] = usePreset<LabCoil>('n2', 250, COIL_CODEC);
+  const [RL, setRL] = usePreset<number | null>('last', null, LOAD_CODEC);
   const [status, setStatus] = useState('');
 
   // Schaltplan, Rechnung und Oszilloskop folgen allen Reglern unterbrechbar (flüssiges Ziehen und Umschalten)

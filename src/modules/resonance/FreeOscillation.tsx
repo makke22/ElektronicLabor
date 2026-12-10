@@ -30,6 +30,7 @@ import {
   R_CHOICES,
   STEPS,
 } from './experiment';
+import { listCodec, numberCodec, usePreset } from '../shared/presets';
 import styles from './ResonanceDiscover.module.css';
 
 /** Wiedergabe: eine Periode dauert 2 s; Anzeige höchstens 20-mal pro Sekunde */
@@ -43,6 +44,11 @@ const MODES: { value: SwingMode; label: string }[] = [
   { value: 'charge', label: 'Laden' },
   { value: 'swing', label: 'Schwingen' },
 ];
+/** teilbare Reglerwerte (Lehrermodus) */
+const U_CODEC = numberCodec(1, 12, 1);
+const R_CODEC = listCodec(R_CHOICES);
+const L_CODEC = listCodec(L_CHOICES);
+const C_CODEC = listCodec(C_CHOICES);
 
 const AXIS_T: ChartAxis = { symbol: 't', unit: 's', color: 'label' };
 const AXIS_U: ChartAxis = { symbol: 'u', unit: 'V', color: 'voltage' };
@@ -50,10 +56,10 @@ const AXIS_I: ChartAxis = { symbol: 'i', unit: 'A', color: 'current' };
 
 /** active = false: Versuch ist ausgeblendet (bleibt eingehängt, damit Einstellungen und Fokus erhalten bleiben) */
 export function FreeOscillation({ selector, active = true }: { selector: ReactNode; active?: boolean }) {
-  const [U0, setU0] = useState(10);
-  const [rIndex, setRIndex] = useState(0);
-  const [lIndex, setLIndex] = useState(L_CHOICES.length - 1);
-  const [cIndex, setCIndex] = useState(C_CHOICES.indexOf(10e-6));
+  const [U0, setU0] = usePreset('u', 10, U_CODEC);
+  const [rIndex, setRIndex] = usePreset('r', 0, R_CODEC);
+  const [lIndex, setLIndex] = usePreset('l', L_CHOICES.length - 1, L_CODEC);
+  const [cIndex, setCIndex] = usePreset('c', C_CHOICES.indexOf(10e-6), C_CODEC);
   const [mode, setMode] = useState<SwingMode>('charge');
   const [k, setK] = useState(0);
   const [playing, setPlaying] = useState(false);

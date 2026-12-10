@@ -13,6 +13,7 @@ import { PauseIcon, PlayIcon, RefreshIcon } from '../../ui/icons';
 import { useReducedMotionSafe } from '../../ui/motion';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { ModuleLayout } from '../shared/ModuleLayout';
+import { choiceCodec, listCodec, numberCodec, usePreset } from '../shared/presets';
 import styles from './CapacitorDiscover.module.css';
 
 /** Stützstellen je Kurve: 0 … 5τ, also 80 Schritte je τ */
@@ -38,6 +39,11 @@ const ARRANGEMENTS: { value: CapArrangement; label: string; ariaLabel: string }[
   { value: 'parallel', label: 'Parallel', ariaLabel: 'Parallel: zwei Kondensatoren' },
   { value: 'series', label: 'Reihe', ariaLabel: 'Reihe: zwei Kondensatoren in Reihe' },
 ];
+/** teilbare Reglerwerte (Lehrermodus) */
+const U_CODEC = numberCodec(1, 12, 0.5);
+const R_CODEC = listCodec(R_VALUES);
+const C_CODEC = listCodec(C_VALUES);
+const ARRANGEMENT_CODEC = choiceCodec(ARRANGEMENTS.map((a) => a.value));
 const MODES: { value: 'charge' | 'discharge'; label: string }[] = [
   { value: 'charge', label: 'Laden' },
   { value: 'discharge', label: 'Entladen' },
@@ -67,11 +73,11 @@ const AXIS_I: ChartAxis = { symbol: 'i', unit: 'A', color: 'current' };
 
 /** Entdecken: RC-Glied laden und entladen, Zeitverlauf abspielen oder per Regler durchfahren. */
 export function CapacitorDiscover() {
-  const [source, setSource] = useState(9);
-  const [rIndex, setRIndex] = useState(R_DEFAULT);
-  const [cIndex, setCIndex] = useState(C_DEFAULT);
-  const [c2Index, setC2Index] = useState(C_DEFAULT);
-  const [arrangement, setArrangement] = useState<CapArrangement>('single');
+  const [source, setSource] = usePreset('u', 9, U_CODEC);
+  const [rIndex, setRIndex] = usePreset('r', R_DEFAULT, R_CODEC);
+  const [cIndex, setCIndex] = usePreset('c', C_DEFAULT, C_CODEC);
+  const [c2Index, setC2Index] = usePreset('c2', C_DEFAULT, C_CODEC);
+  const [arrangement, setArrangement] = usePreset<CapArrangement>('anordnung', 'single', ARRANGEMENT_CODEC);
   const [mode, setMode] = useState<'charge' | 'discharge'>('charge');
   /** Anfangsspannungen der Kondensatoren für die aktuelle Kurve */
   const [u0, setU0] = useState<readonly number[]>([0]);
