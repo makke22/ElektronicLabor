@@ -46,6 +46,14 @@ test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async
   await expect(student.getByRole('button', { name: 'Lösung zeigen' })).toHaveCount(0);
   await expect(student.getByText(/sobald alles richtig ist/)).toBeVisible();
   await student.close();
+
+  // Lehrkraft öffnet den Link im eigenen Browser (Lehrermodus an): Sperre gilt, lässt sich aber aufheben
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await page.goto(link);
+  await expect(page.getByRole('button', { name: 'Lösung zeigen' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sperre aufheben' }).click();
+  await expect(page.getByRole('button', { name: 'Lösung zeigen' })).toBeVisible();
+  expect(page.url()).not.toContain('loesung=');
 });
 
 test('Präsentationsmodus aus der Werkzeugleiste: große Schrift, Seitenleiste eingeklappt', async ({
