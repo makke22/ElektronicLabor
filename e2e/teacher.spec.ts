@@ -170,7 +170,8 @@ test('Präsentationsmodus bei 320 px: Leiste bricht um, Titel bleibt lesbar, Rei
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
   // Leiste klebt nicht: nach dem Scrollen verdeckt sie den Inhalt nicht
-  await page.mouse.wheel(0, 600);
+  // (kein mouse.wheel: das kennt mobiles WebKit nicht)
+  await page.locator('#module-panel > *').last().scrollIntoViewIfNeeded();
   await expect(page.getByRole('tab', { name: 'Entdecken' })).not.toBeInViewport();
 });
 
