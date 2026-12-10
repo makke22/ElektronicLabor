@@ -17,8 +17,13 @@ async function enableTeacher(page: Page) {
     .click();
 }
 
-test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  // WebKit kennt die Clipboard-Rechte nicht. Dort greift der Fallback (Text markieren).
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('./#/ohm?seed=123&t=ohm-strom');
   await expect(page.getByRole('button', { name: 'Teilen' })).toHaveCount(0);
   await enableTeacher(page);
