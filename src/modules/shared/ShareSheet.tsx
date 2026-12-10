@@ -16,7 +16,10 @@ export interface ShareSheetProps {
   initialLock: boolean;
 }
 
-/** Lehrermodus: Aufgabe als Link und QR-Code an die Klasse geben, Lösungsweg optional sperren. */
+/**
+ * Lehrermodus: Aufgabe als Link und QR-Code an die Klasse geben, Lösungsweg optional sperren.
+ * Der QR-Code steht oben, damit er am Beamer ohne Scrollen ganz sichtbar ist.
+ */
 export function ShareSheet({ open, onClose, templateId, title, seed, initialLock }: ShareSheetProps) {
   const id = useId();
   const [lock, setLock] = useState(initialLock);
@@ -24,22 +27,34 @@ export function ShareSheet({ open, onClose, templateId, title, seed, initialLock
   const inputRef = useRef<HTMLInputElement>(null);
   const link = exerciseLink({ t: templateId, seed, lockSolution: lock }, window.location);
 
+  // erst leeren, dann neu setzen: so wird auch ein zweites „Link kopiert.“ angesagt
+  const announce = (text: string) => {
+    setStatus('');
+    window.setTimeout(() => setStatus(text), 100);
+  };
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
-      setStatus('Link kopiert.');
+      announce('Link kopiert.');
     } catch {
       // ohne Zwischenablage-Recht (z. B. altes Safari): Text markieren, dann selbst kopieren
       inputRef.current?.select();
-      setStatus(
-        'Kopieren klappt hier nicht. Der Link ist markiert: Kopier ihn mit Strg + C oder Befehl + C.',
-      );
+      announce('Kopieren klappt hier nicht. Der Link ist markiert: Kopier ihn mit Strg + C oder Befehl + C.');
     }
   };
 
   return (
     <Sheet open={open} onClose={onClose} title="Aufgabe teilen">
       <div className={styles.stack}>
+        <figure className={styles.figure}>
+          <QrCode
+            value={link}
+            label={`QR-Code zur Aufgabe ${title}, Aufgabe ${seed}`}
+            className={styles.qr}
+          />
+          <figcaption className={styles.caption}>Mit der Kamera des Tablets oder Handys scannen.</figcaption>
+        </figure>
         <p className={styles.text}>
           Die Klasse sieht genau diese Aufgabe mit denselben Werten: <strong>{title}</strong>, Aufgabe {seed}.
         </p>
@@ -66,19 +81,10 @@ export function ShareSheet({ open, onClose, templateId, title, seed, initialLock
           />
           <Button onClick={() => void copy()}>Link kopieren</Button>
         </div>
-        <p role="status" className={styles.status}>
+        {/* Region bleibt immer im DOM (leer nur unsichtbar), sonst sagen Screenreader die Meldung nicht an */}
+        <p role="status" className={status === '' ? 'visually-hidden' : styles.status}>
           {status}
         </p>
-        <figure className={styles.figure}>
-          <QrCode
-            value={link}
-            label={`QR-Code zur Aufgabe ${title}, Aufgabe ${seed}`}
-            className={styles.qr}
-          />
-          <figcaption className={styles.caption}>
-            Mit der Kamera des Tablets oder Handys scannen. Im Präsentationsmodus wird der Code größer.
-          </figcaption>
-        </figure>
       </div>
     </Sheet>
   );

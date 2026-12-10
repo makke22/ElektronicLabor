@@ -35,7 +35,7 @@
   min-inline-size: 0;
   min-block-size: var(--touch-target);
   padding: 0 var(--space-8);
-  border: 1px solid var(--color-separator);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-s);
   background: var(--color-fill-tertiary);
   color: var(--color-label);
@@ -46,10 +46,6 @@
 .input:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
-}
-
-.status:empty {
-  display: none;
 }
 
 .status {
@@ -68,5 +64,6 @@
 }
 
 .qr {
-  inline-size: min(100%, calc(240px * var(--font-scale)));
+  /* am Beamer (1280 × 720) ohne Scrollen ganz sichtbar */
+  inline-size: min(100%, calc(240px * var(--font-scale)), 52vh);
 }

@@ -40,7 +40,7 @@
 .search {
   min-block-size: var(--touch-target);
   padding: 0 var(--space-16);
-  border: 1px solid var(--color-separator);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-m);
   background: var(--color-grouped-bg-secondary);
   color: var(--color-label);

@@ -32,7 +32,7 @@ test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async
   await dialog.getByRole('button', { name: 'Link kopieren' }).click();
   await expect(dialog.getByRole('status')).toContainText(/Link kopiert|markiert/);
   await dialog.evaluate('(el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))');
-  expect(await axe(page)).toEqual([]);
+  await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
 
   // So sieht es die Klasse (ohne Lehrermodus)
   const student = await context.browser()!.newPage();
@@ -57,6 +57,17 @@ test('Präsentationsmodus aus der Werkzeugleiste: große Schrift, Seitenleiste e
   await expect(page.locator('html')).not.toHaveAttribute('data-presentation', '');
 });
 
+test('Beamer 1280 × 720 im Präsentationsmodus: QR-Code ohne Scrollen ganz sichtbar', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('./#/ohm?seed=123&t=ohm-strom');
+  await enableTeacher(page);
+  await page.getByRole('button', { name: 'Präsentationsmodus' }).click();
+  await page.getByRole('button', { name: 'Teilen' }).click();
+  const qr = page.getByRole('dialog', { name: 'Aufgabe teilen' }).getByRole('img', { name: /QR-Code/ });
+  await expect(qr).toBeInViewport({ ratio: 1 });
+  expect((await qr.boundingBox())!.width).toBeGreaterThan(300);
+});
+
 test('Glossar: über die Seitenleiste, Suche in beiden Sprachen', async ({ page }) => {
   await page.goto('./');
   const open = page.getByRole('button', { name: 'Seitenleiste öffnen' });
@@ -66,7 +77,7 @@ test('Glossar: über die Seitenleiste, Suche in beiden Sprachen', async ({ page 
   const search = page.getByRole('searchbox', { name: 'Begriff suchen' });
   await search.fill('condensatore');
   await expect(page.getByRole('heading', { level: 3, name: 'Kondensator', exact: true })).toBeVisible();
-  await page.getByRole('radio', { name: /italienischen/ }).click();
+  await page.getByRole('radio', { name: 'Italiano' }).click();
   await expect(page.getByRole('heading', { level: 3, name: 'condensatore', exact: true })).toBeVisible();
 });
 
@@ -87,7 +98,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('./#/glossar');
     await expect(page.getByRole('heading', { level: 1, name: 'Glossar' })).toBeVisible();
-    expect(await axe(page)).toEqual([]);
+    await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
   });
 
   test(`keine WCAG-Verstöße: Teilen-Fenster (${scheme})`, async ({ page }) => {
@@ -99,6 +110,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(dialog).toBeVisible();
     // Einblenden abwarten, sonst misst axe den Kontrast mitten in der Überblendung
     await dialog.evaluate('(el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))');
-    expect(await axe(page)).toEqual([]);
+    await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
   });
 }

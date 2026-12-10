@@ -48,5 +48,7 @@ describe('texToSpeech – Schwingkreis', () => {
   it('Scheitelwert und Wurzel mit Zahl davor', () => {
     expect(texToSpeech('\\hat{i} = U_0 \\sqrt{C/L}')).toBe('i Dach gleich U 0 Wurzel aus C durch L');
     expect(texToSpeech('R = 2\\sqrt{L/C}')).toBe('R gleich 2 Wurzel aus L durch C');
+    expect(texToSpeech('\\varphi')).toBe('phi');
+    expect(texToSpeech('\\omega = 2\\pi f')).toBe('omega gleich 2 pi f');
   });
 });

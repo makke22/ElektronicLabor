@@ -26,6 +26,11 @@ const SYMBOLS: ReadonlyArray<[RegExp, string]> = [
   [/\\pi\b\s*/g, ' pi '],
   [/\//g, ' durch '],
   [/\\tau/g, 'tau'],
+  [/\\(?:var)?phi\b\s*/g, 'phi '],
+  [/\\omega\b\s*/g, 'omega '],
+  [/\\(?:var)?rho\b\s*/g, 'rho '],
+  [/\\alpha\b\s*/g, 'alpha '],
+  [/\\lambda\b\s*/g, 'lambda '],
   [/\\eta/g, 'eta'],
   [/\\ddot\{u\}/g, 'ü'],
   // Scheitelwert: \hat{i} → „i Dach“

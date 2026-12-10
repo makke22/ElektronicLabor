@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { glossary } from '../content';
 import { GlossaryPage } from './GlossaryPage';
 import { filterGlossary } from './glossaryFilter';
@@ -44,13 +44,24 @@ describe('GlossaryPage', () => {
   });
   it('Sortierung Italiano: italienischer Begriff als Überschrift', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('radio', { name: /italienischen/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Italiano' }));
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Spannung' } });
     expect(screen.getByRole('heading', { level: 3, name: 'tensione' })).toHaveAttribute('lang', 'it');
   });
   it('kein Treffer: freundlicher Hinweis', () => {
     renderPage();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'xyzxyz' } });
-    expect(screen.getByRole('status')).toHaveTextContent('Kein Begriff gefunden');
+    expect(screen.getByText(/^Kein Begriff gefunden/)).toBeInTheDocument();
+  });
+  it('Live-Region sagt die Anzahl erst an, wenn das Tippen ruht', () => {
+    vi.useFakeTimers();
+    renderPage();
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'ten' } });
+    fireEvent.change(search, { target: { value: 'tensione' } });
+    expect(screen.getByRole('status')).toHaveTextContent(`${glossary.length} Begriffe`);
+    act(() => vi.advanceTimersByTime(800));
+    expect(screen.getByRole('status')).not.toHaveTextContent(`${glossary.length} Begriffe`);
+    vi.useRealTimers();
   });
 });

@@ -18,7 +18,7 @@ export interface ToolbarProps {
 export function Toolbar({ title, children }: ToolbarProps) {
   const { collapsed, sidebarOpen, toggleSidebar, openSettings } = useShell();
   const teacher = useSettings((s) => s.teacher);
-  const { presentation, toggle } = usePresentation();
+  const { presentation, toggle, fullscreenFailed } = usePresentation();
   return (
     <div className={cx(styles.toolbar, children !== undefined && styles.hasCenter)}>
       <div className={styles.leading}>
@@ -37,12 +37,20 @@ export function Toolbar({ title, children }: ToolbarProps) {
       {children !== undefined && <div className={styles.center}>{children}</div>}
       <div className={styles.trailing}>
         {teacher && (
-          <IconButton
-            label="Präsentationsmodus"
-            aria-pressed={presentation}
-            icon={<PresentationIcon />}
-            onClick={() => toggle(!presentation)}
-          />
+          <>
+            <IconButton
+              label="Präsentationsmodus"
+              aria-pressed={presentation}
+              variant={presentation ? 'filled' : 'plain'}
+              icon={<PresentationIcon />}
+              onClick={() => toggle(!presentation)}
+            />
+            <span role="status" className="visually-hidden">
+              {presentation && fullscreenFailed
+                ? 'Große Schrift ist an. Vollbild klappt in diesem Browser nicht.'
+                : ''}
+            </span>
+          </>
         )}
         <IconButton label="Einstellungen" icon={<GearIcon />} onClick={openSettings} aria-haspopup="dialog" />
       </div>

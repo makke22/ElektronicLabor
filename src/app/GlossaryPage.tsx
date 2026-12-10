@@ -1,4 +1,4 @@
-import { useDeferredValue, useId, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useState } from 'react';
 import { glossary } from '../content';
 import { filterGlossary, type GlossaryLang as Lang } from './glossaryFilter';
 import { RichText } from '../modules/shared/RichText';
@@ -9,9 +9,9 @@ import { Toolbar } from './Toolbar';
 import { useDocumentTitle } from './useDocumentTitle';
 import styles from './GlossaryPage.module.css';
 
-const LANGS: { value: Lang; label: string; ariaLabel: string }[] = [
-  { value: 'de', label: 'Deutsch', ariaLabel: 'nach dem deutschen Begriff' },
-  { value: 'it', label: 'Italiano', ariaLabel: 'nach dem italienischen Begriff' },
+const LANGS: { value: Lang; label: string }[] = [
+  { value: 'de', label: 'Deutsch' },
+  { value: 'it', label: 'Italiano' },
 ];
 
 /** Glossar Deutsch ↔ Italienisch mit Formelzeichen, Einheit und kurzer Erklärung. */
@@ -23,6 +23,17 @@ export function GlossaryPage() {
   const q = useDeferredValue(query);
   const { count, groups } = useMemo(() => filterGlossary(glossary, q, lang), [q, lang]);
   const other: Lang = lang === 'de' ? 'it' : 'de';
+
+  // Anzahl erst ansagen, wenn das Tippen kurz ruht (nicht bei jedem Buchstaben)
+  const countText =
+    count === 0
+      ? 'Kein Begriff gefunden. Probier ein kürzeres Wort.'
+      : `${count} ${count === 1 ? 'Begriff' : 'Begriffe'}`;
+  const [announced, setAnnounced] = useState(countText);
+  useEffect(() => {
+    const t = window.setTimeout(() => setAnnounced(countText), 700);
+    return () => window.clearTimeout(t);
+  }, [countText]);
 
   return (
     <>
@@ -48,13 +59,14 @@ export function GlossaryPage() {
               spellCheck={false}
             />
           </div>
-          <SegmentedControl label="Sortieren" options={LANGS} value={lang} onChange={setLang} />
+          <SegmentedControl label="Sortieren nach" options={LANGS} value={lang} onChange={setLang} />
         </div>
         {/* nur die Anzahl ansagen, nicht die ganze Liste */}
-        <p role="status" className={styles.count}>
-          {count === 0
-            ? 'Kein Begriff gefunden. Probier ein kürzeres Wort.'
-            : `${count} ${count === 1 ? 'Begriff' : 'Begriffe'}`}
+        <p className={styles.count} aria-hidden="true">
+          {countText}
+        </p>
+        <p role="status" className="visually-hidden">
+          {announced}
         </p>
         {groups.map((g) => (
           <section key={g.letter} aria-labelledby={`${id}-${g.letter}`} className={styles.group}>
