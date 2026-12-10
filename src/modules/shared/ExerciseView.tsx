@@ -227,6 +227,14 @@ function ExerciseCard({
   const [hints, setHints] = useState(0);
   const [solution, setSolution] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  // nach „Sperre aufheben“ verschwindet der Knopf: Fokus auf „Lösung zeigen“ setzen
+  const solutionButtonRef = useRef<HTMLButtonElement>(null);
+  const unlockRequested = useRef(false);
+  useEffect(() => {
+    if (locked || !unlockRequested.current) return;
+    unlockRequested.current = false;
+    solutionButtonRef.current?.focus();
+  }, [locked]);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const scene = useMemo(() => (exercise.circuit ? sceneFor(exercise.circuit) : null), [exercise]);
 
@@ -380,6 +388,7 @@ function ExerciseCard({
               variant="plain"
               aria-expanded={solution}
               aria-controls={solutionId}
+              ref={solutionButtonRef}
               onClick={() => setSolution((s) => !s)}
             >
               {solution ? 'Lösung ausblenden' : 'Lösung zeigen'}
@@ -394,7 +403,14 @@ function ExerciseCard({
             <p className={styles.lockNote}>
               Lehrermodus: Dieser Link sperrt den Lösungsweg. So sieht es die Klasse.
             </p>
-            <Button variant="tinted" onClick={onUnlock}>
+            <Button
+              variant="tinted"
+              onClick={() => {
+                unlockRequested.current = true;
+                setAnnouncement('Sperre aufgehoben. Mit „Lösung zeigen“ siehst du den Lösungsweg.');
+                onUnlock();
+              }}
+            >
               Sperre aufheben
             </Button>
           </div>

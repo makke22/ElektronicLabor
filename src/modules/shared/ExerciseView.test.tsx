@@ -113,6 +113,20 @@ describe('ExerciseView – Lehrermodus und gesperrter Lösungsweg', () => {
     expect(link.value).toMatch(/\?t=ohm-strom&seed=123$/);
   });
 
+  it('nach „Sperre aufheben“: Fokus auf „Lösung zeigen“, Ansage', () => {
+    useSettings.setState({ teacher: true });
+    const view = (params: ModuleParams) => (
+      <ModuleParamsContext.Provider value={{ params, setParams: () => {} }}>
+        <ExerciseView templates={ohm.exercises} moduleId="ohm" />
+      </ModuleParamsContext.Provider>
+    );
+    const { rerender } = render(view({ t: 'ohm-strom', seed: String(SEED), loesung: 'aus' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sperre aufheben' }));
+    rerender(view({ t: 'ohm-strom', seed: String(SEED) }));
+    expect(screen.getByRole('button', { name: 'Lösung zeigen' })).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('Sperre aufgehoben.');
+  });
+
   it('ohne Lehrermodus kein Teilen-Knopf', () => {
     renderView();
     expect(screen.queryByRole('button', { name: 'Teilen' })).toBeNull();
