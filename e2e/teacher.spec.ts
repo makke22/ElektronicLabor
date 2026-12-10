@@ -56,6 +56,50 @@ test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async
   expect(page.url()).not.toContain('loesung=');
 });
 
+test('Lehrermodus: Versuch im Entdecken mit Reglerstellungen teilen', async ({ page, context }) => {
+  await page.goto('./#/ohm');
+  await expect(page.getByRole('button', { name: 'Versuch teilen' })).toHaveCount(0);
+  await enableTeacher(page);
+  await page.getByRole('slider', { name: 'Spannung U' }).press('End');
+  await page.getByRole('slider', { name: 'Widerstand R' }).press('Home');
+  await page.getByRole('button', { name: 'Versuch teilen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Versuch teilen' });
+  await expect(dialog.getByRole('img', { name: /QR-Code zum Versuch/ })).toBeVisible();
+  const link = await dialog.getByRole('textbox', { name: 'Link' }).inputValue();
+  expect(link).toMatch(/#\/ohm\?ansicht=entdecken&r=10&u=24$/);
+  await dialog.getByRole('button', { name: 'Fertig' }).click();
+  // Im Üben gibt es „Versuch teilen“ nicht (dort teilt „Teilen“ die Aufgabe)
+  await page.getByRole('tab', { name: 'Üben' }).click();
+  await expect(page.getByRole('button', { name: 'Versuch teilen' })).toHaveCount(0);
+
+  // Klasse: war zuletzt im Üben, der Link öffnet trotzdem Entdecken mit den Werten
+  const student = await context.browser()!.newPage();
+  await student.goto(link.replace(/#.*$/, '#/ohm'));
+  await student.getByRole('tab', { name: 'Üben' }).click();
+  await student.goto('about:blank');
+  await student.goto(link);
+  await expect(student.getByRole('tab', { name: 'Entdecken' })).toHaveAttribute('aria-selected', 'true');
+  await expect(student.getByRole('slider', { name: 'Spannung U' })).toHaveValue('24');
+  await expect(student.getByRole('slider', { name: 'Widerstand R' })).toHaveAttribute(
+    'aria-valuetext',
+    '10 Ohm',
+  );
+  await expect(student.getByText('Von deiner Lehrkraft eingestellt')).toBeVisible();
+  // Adresse aufgeräumt: Üben hängt später nichts an den Link, Neuladen startet normal
+  expect(student.url()).toMatch(/#\/ohm$/);
+  // Verlassen von „Entdecken“: danach gelten wieder die Grundwerte
+  await student.getByRole('tab', { name: 'Erklären' }).click();
+  await student.getByRole('tab', { name: 'Entdecken' }).click();
+  await expect(student.getByRole('slider', { name: 'Spannung U' })).toHaveValue('9');
+  await expect(student.getByText('Von deiner Lehrkraft eingestellt')).toHaveCount(0);
+  // Link im selben Tab (nur der Hash ändert sich), auch aus „Üben“ heraus
+  await student.getByRole('tab', { name: 'Üben' }).click();
+  await student.goto(link.replace('u=24', 'u=5'));
+  await expect(student.getByRole('tab', { name: 'Entdecken' })).toHaveAttribute('aria-selected', 'true');
+  await expect(student.getByRole('slider', { name: 'Spannung U' })).toHaveValue('5');
+  await student.close();
+});
+
 test('Präsentationsmodus aus der Werkzeugleiste: große Schrift, Seitenleiste eingeklappt', async ({
   page,
 }) => {
@@ -106,6 +150,31 @@ test('Reflow: Glossar und Teilen-Fenster bei 320 px', async ({ page }) => {
   expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
+test('Präsentationsmodus bei 320 px: Leiste bricht um, Titel bleibt lesbar, Reiter erreichbar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/meter');
+  await enableTeacher(page);
+  await page.getByRole('button', { name: 'Präsentationsmodus' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-presentation', '');
+  // Titel umbricht nach Wörtern (nicht ein Buchstabe pro Zeile), die Leiste bleibt niedrig
+  const title = page.getByRole('heading', { level: 1 });
+  expect((await title.boundingBox())!.width).toBeGreaterThan(70);
+  expect((await title.boundingBox())!.height).toBeLessThan(250);
+  const overflow = await page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  for (const name of ['Versuch teilen', 'Präsentationsmodus', 'Einstellungen']) {
+    const box = (await page.getByRole('button', { name }).boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  // Leiste klebt nicht: nach dem Scrollen verdeckt sie den Inhalt nicht
+  // (kein mouse.wheel: das kennt mobiles WebKit nicht)
+  await page.locator('#module-panel > *').last().scrollIntoViewIfNeeded();
+  await expect(page.getByRole('tab', { name: 'Entdecken' })).not.toBeInViewport();
+});
+
 for (const scheme of ['light', 'dark'] as const) {
   test(`keine WCAG-Verstöße: Glossar (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -123,6 +192,23 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(dialog).toBeVisible();
     // Einblenden abwarten, sonst misst axe den Kontrast mitten in der Überblendung
     await dialog.evaluate('(el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))');
+    await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
+  });
+
+  test(`keine WCAG-Verstöße: Versuch teilen und Schüleransicht (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('./#/led');
+    await enableTeacher(page);
+    await page.getByRole('button', { name: 'Versuch teilen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Versuch teilen' });
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate('(el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))');
+    await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
+    // Fokus zurück auf den Knopf
+    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByRole('button', { name: 'Versuch teilen' })).toBeFocused();
+    await page.goto('./#/led?ansicht=entdecken&farbe=blue&u=6');
+    await expect(page.getByText('Von deiner Lehrkraft eingestellt')).toBeVisible();
     await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
   });
 }

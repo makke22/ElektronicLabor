@@ -13,6 +13,7 @@ import { formatWithUnit } from '../../ui/format';
 import { PlusIcon, TrashIcon } from '../../ui/icons';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { ModuleLayout } from '../shared/ModuleLayout';
+import { listCodec, numberCodec, usePreset } from '../shared/presets';
 import { FormulaTriangle } from './FormulaTriangle';
 import { R_DEFAULT_INDEX, R_VALUES } from '../shared/rValues';
 import styles from './OhmDiscover.module.css';
@@ -21,14 +22,17 @@ const U_MAX = 24;
 /** Belastbarkeit der Schüler-Widerstände */
 const P_RATED = 0.25;
 const MAX_POINTS = 12;
+/** teilbare Reglerwerte (Lehrermodus) */
+const U_CODEC = numberCodec(0, U_MAX, 0.1);
+const R_CODEC = listCodec(R_VALUES);
 
 const fmt = (v: number, unit: string) => formatQuantity(v, unit);
 const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
 
 /** Entdecken: U und R einstellen, alles Weitere rechnet die Engine. */
 export function OhmDiscover() {
-  const [source, setSource] = useState(9);
-  const [rIndex, setRIndex] = useState(R_DEFAULT_INDEX);
+  const [source, setSource] = usePreset('u', 9, U_CODEC);
+  const [rIndex, setRIndex] = usePreset('r', R_DEFAULT_INDEX, R_CODEC);
   const [points, setPoints] = useState<UIPoint[]>([]);
   const [compareR, setCompareR] = useState<number | null>(null);
   const [status, setStatus] = useState('');

@@ -12,10 +12,12 @@ export interface ToolbarProps {
   title?: string;
   /** Mittelteil, z. B. der Ansicht-Umschalter */
   children?: ReactNode;
+  /** zusätzliche Knöpfe rechts, z. B. „Versuch teilen“ im Lehrermodus */
+  actions?: ReactNode;
 }
 
 /** Werkzeugleiste oben auf jeder Seite (Material mit Blur). */
-export function Toolbar({ title, children }: ToolbarProps) {
+export function Toolbar({ title, children, actions }: ToolbarProps) {
   const { collapsed, sidebarOpen, toggleSidebar, openSettings } = useShell();
   const teacher = useSettings((s) => s.teacher);
   const { presentation, toggle, fullscreenFailed } = usePresentation();
@@ -36,6 +38,7 @@ export function Toolbar({ title, children }: ToolbarProps) {
       </div>
       {children !== undefined && <div className={styles.center}>{children}</div>}
       <div className={styles.trailing}>
+        {actions}
         {teacher && (
           <>
             <IconButton

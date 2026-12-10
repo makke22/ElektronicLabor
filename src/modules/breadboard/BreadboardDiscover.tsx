@@ -28,6 +28,7 @@ import { ModuleLayout } from '../shared/ModuleLayout';
 import { RichText } from '../shared/RichText';
 import { R_VALUES } from '../shared/rValues';
 import { useAnnounce } from '../shared/useAnnounce';
+import { choiceCodec, listArrayCodec, type PresetCodec, usePreset } from '../shared/presets';
 import styles from './BreadboardDiscover.module.css';
 
 /** Batterie 9 V wie im Werkstattkoffer */
@@ -59,6 +60,18 @@ const KIND_OPTIONS = [
   { value: 'series' as const, label: 'Reihe', ariaLabel: 'Reihenschaltung' },
   { value: 'parallel' as const, label: 'Parallel', ariaLabel: 'Parallelschaltung' },
 ];
+/** teilbare Reglerwerte (Lehrermodus) */
+const KIND_CODEC = choiceCodec(KIND_OPTIONS.map((k) => k.value));
+const SETUP_CODEC = choiceCodec(SETUP_OPTIONS.map((o) => o.value));
+const R_LIST = listArrayCodec(R_VALUES, 2);
+/** zwei Widerstände, beide mindestens 330 Ω (wie am Regler) */
+const R_PAIR_CODEC: PresetCodec<[number, number]> = {
+  parse: (text) => {
+    const v = R_LIST.parse(text);
+    return v && v.every((i) => i >= R_MIN) ? [v[0] ?? R_MIN, v[1] ?? R_MIN] : undefined;
+  },
+  format: R_LIST.format,
+};
 
 const ROLE: Record<ColorBand['role'], string> = {
   digit: 'Ziffer',
@@ -96,9 +109,9 @@ const clean = (i: number) => (Math.abs(i) < 1e-9 ? 0 : Math.abs(i));
  * vergleichen die Schüler den Strom im Aufbau mit dem Schaltplan und benennen den Steckfehler.
  */
 export function BreadboardDiscover() {
-  const [kind, setKind] = useState<BoardCircuitKind>('series');
-  const [rIdx, setRIdx] = useState<[number, number]>([idx(1000), idx(2200)]);
-  const [setup, setSetup] = useState<Setup>('1');
+  const [kind, setKind] = usePreset<BoardCircuitKind>('schaltung', 'series', KIND_CODEC);
+  const [rIdx, setRIdx] = usePreset<[number, number]>('r', () => [idx(1000), idx(2200)], R_PAIR_CODEC);
+  const [setup, setSetup] = usePreset<Setup>('aufbau', '1', SETUP_CODEC);
   const [selected, setSelected] = useState<string | null>('R1');
   const [diagnosis, setDiagnosis] = useState<Diagnosis>('open');
   const [checked, setChecked] = useState<BoardFault | null>(null);

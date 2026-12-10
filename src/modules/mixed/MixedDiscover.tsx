@@ -26,6 +26,7 @@ import { useReducedMotionSafe } from '../../ui/motion';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { R_VALUES } from '../shared/rValues';
+import { choiceCodec, listArrayCodec, numberCodec, usePreset } from '../shared/presets';
 import { useAnnounce } from '../shared/useAnnounce';
 import styles from './MixedDiscover.module.css';
 
@@ -64,6 +65,11 @@ const TOPOLOGIES: { value: MixedTopology; label: string; ariaLabel: string }[] =
       '(R₁ ∥ R₂) + (R₃ ∥ R₄): Parallelschaltung aus R 1 und R 2 in Reihe mit der Parallelschaltung aus R 3 und R 4',
   },
 ];
+
+/** teilbare Reglerwerte (Lehrermodus) */
+const TOPOLOGY_CODEC = choiceCodec(TOPOLOGIES.map((t) => t.value));
+const U_CODEC = numberCodec(0, U_MAX, 0.5);
+const R_CODEC = listArrayCodec(VALUES, START.length);
 
 /** Name eines Widerstands: sichtbar (R₂₃, R_ges), in TeX und gesprochen */
 const nameOf = (id: string) => (id === 'Rges' ? 'Rges' : `R${subscriptDigits(id.slice(1))}`);
@@ -125,9 +131,9 @@ function stepFormula(
  * Der Strom aus der Quelle bleibt bei jedem Schritt gleich.
  */
 export function MixedDiscover() {
-  const [topology, setTopology] = useState<MixedTopology>('r1-r23');
-  const [source, setSource] = useState(12);
-  const [rIdx, setRIdx] = useState<number[]>(START);
+  const [topology, setTopology] = usePreset<MixedTopology>('schaltung', 'r1-r23', TOPOLOGY_CODEC);
+  const [source, setSource] = usePreset('u', 12, U_CODEC);
+  const [rIdx, setRIdx] = usePreset<number[]>('r', START, R_CODEC);
   const [step, setStep] = useState(0);
   const [announce, say] = useAnnounce();
   const { reduced } = useReducedMotionSafe();

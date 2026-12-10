@@ -36,9 +36,13 @@ import {
 } from './bench';
 import { ProbeOverlay } from './ProbeOverlay';
 import { OVERLAY_EXTEND, type Probe } from './probes';
+import { listCodec, numberCodec, readPreset, usePresetValues, useSharedValue } from '../shared/presets';
 import styles from './MeterDiscover.module.css';
 
 const U_MAX = 24;
+/** teilbare Reglerwerte (Lehrermodus): Spannung und die beiden Widerstände */
+const U_CODEC = numberCodec(0, U_MAX, 0.1);
+const R_CODEC = listCodec(R_VALUES);
 const fmt = (v: number, unit: string) => formatQuantity(v, unit);
 const spoken = (v: number, unit: string) => formatQuantity(v, unit, { spoken: true });
 
@@ -205,7 +209,16 @@ function rangeText(f: MeterFunction, range: number): string {
  * Die Schüler legen die Messspitzen an, wählen Stellung und Bereich und erfüllen die Messaufträge.
  */
 export function MeterDiscover() {
-  const [state, setState] = useState<BenchState>(INITIAL);
+  const params = usePresetValues();
+  const [state, setState] = useState<BenchState>(() => ({
+    ...INITIAL,
+    U: readPreset(params, 'u', U_CODEC) ?? INITIAL.U,
+    r1: readPreset(params, 'r1', R_CODEC) ?? INITIAL.r1,
+    r2: readPreset(params, 'r2', R_CODEC) ?? INITIAL.r2,
+  }));
+  useSharedValue('u', state.U, U_CODEC);
+  useSharedValue('r1', state.r1, R_CODEC);
+  useSharedValue('r2', state.r2, R_CODEC);
   const [announce, setAnnounce] = useAnnounce();
 
   const latest = useRef(state);

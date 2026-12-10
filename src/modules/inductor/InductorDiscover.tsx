@@ -13,6 +13,7 @@ import { PauseIcon, PlayIcon, RefreshIcon } from '../../ui/icons';
 import { useReducedMotionSafe } from '../../ui/motion';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { ModuleLayout } from '../shared/ModuleLayout';
+import { choiceCodec, listCodec, numberCodec, usePreset } from '../shared/presets';
 import styles from './InductorDiscover.module.css';
 
 /** Stützstellen je Kurve: 0 … 5τ, also 80 Schritte je τ */
@@ -47,6 +48,11 @@ const RE_OPTIONS = RE_VALUES.map((r) => ({
   label: fmt(r, 'Ω'),
   ariaLabel: `${fmt(r, 'Ω')}: ${spoken(r, 'Ω')}`,
 }));
+/** teilbare Reglerwerte (Lehrermodus) */
+const U_CODEC = numberCodec(1, 12, 0.5);
+const R_CODEC = listCodec(R_VALUES);
+const L_CODEC = listCodec(L_VALUES);
+const RE_CODEC = choiceCodec(RE_VALUES);
 
 const AXIS_T: ChartAxis = { symbol: 't', unit: 's', color: 'label' };
 const AXIS_I: ChartAxis = { symbol: 'i', unit: 'A', color: 'current' };
@@ -54,10 +60,10 @@ const AXIS_U: ChartAxis = { symbol: 'u', unit: 'V', color: 'voltage' };
 
 /** Entdecken: RL-Glied ein- und ausschalten, Zeitverlauf abspielen oder per Regler durchfahren. */
 export function InductorDiscover() {
-  const [source, setSource] = useState(12);
-  const [rIndex, setRIndex] = useState(R_DEFAULT);
-  const [lIndex, setLIndex] = useState(L_DEFAULT);
-  const [RE, setRE] = useState(1000);
+  const [source, setSource] = usePreset('u', 12, U_CODEC);
+  const [rIndex, setRIndex] = usePreset('r', R_DEFAULT, R_CODEC);
+  const [lIndex, setLIndex] = usePreset('l', L_DEFAULT, L_CODEC);
+  const [RE, setRE] = usePreset<number>('re', 1000, RE_CODEC);
   const [mode, setMode] = useState<Mode>('on');
   /** Anfangsstrom der Spule für die aktuelle Kurve */
   const [i0, setI0] = useState(0);

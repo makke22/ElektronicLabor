@@ -20,6 +20,7 @@ import { useAnnounce } from '../shared/useAnnounce';
 import { RichText } from '../shared/RichText';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { R_VALUES } from '../shared/rValues';
+import { listArrayCodec, numberCodec, usePreset } from '../shared/presets';
 import { measureSeries, rangeLabel } from './measure';
 import { SumBar } from '../shared/SumBar';
 import styles from './SeriesDiscover.module.css';
@@ -29,6 +30,9 @@ const U_MAX = 24;
 const WORKSHEET = { U: 9, R: [100, 220, 330, 470] } as const;
 
 const idx = (r: number) => Math.max(0, R_VALUES.indexOf(r));
+/** teilbare Reglerwerte (Lehrermodus) */
+const U_CODEC = numberCodec(0, U_MAX, 0.1);
+const R_CODEC = listArrayCodec(R_VALUES, 2, 6);
 /** Werte, die beim Hinzufügen eines 5. oder 6. Widerstands vorgeschlagen werden */
 const EXTRA = [680, 1000];
 
@@ -56,8 +60,8 @@ function gapStatus(r: CheckResult): GapStatus {
  * die Messstellen I, I₂, I₃ … (Arbeitsblatt „Strom in der Reihenschaltung“) und tragen ab.
  */
 export function SeriesDiscover() {
-  const [source, setSource] = useState<number>(WORKSHEET.U);
-  const [rIdx, setRIdx] = useState<number[]>(WORKSHEET.R.map(idx));
+  const [source, setSource] = usePreset('u', WORKSHEET.U as number, U_CODEC);
+  const [rIdx, setRIdx] = usePreset('r', () => WORKSHEET.R.map(idx), R_CODEC);
   const [where, setWhere] = useState<Where>('0');
   const [showValues, setShowValues] = useState(false);
   const [inputs, setInputs] = useState<string[]>([]);
@@ -158,7 +162,7 @@ export function SeriesDiscover() {
       }
       resetChecks();
     },
-    [resetChecks, setAnnounce],
+    [resetChecks, setAnnounce, setRIdx],
   );
 
   const setR = useCallback(
@@ -166,7 +170,7 @@ export function SeriesDiscover() {
       setRIdx((prev) => prev.map((v, k) => (k === i ? value : v)));
       resetChecks();
     },
-    [resetChecks],
+    [resetChecks, setRIdx],
   );
 
   const setInput = useCallback((k: number, v: string) => {

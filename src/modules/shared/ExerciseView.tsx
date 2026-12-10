@@ -29,7 +29,7 @@ import { RefreshIcon, ShareIcon } from '../../ui/icons';
 import type { Quantity } from '../../ui/quantities';
 import { useModuleParams } from './moduleParams';
 import { SOLUTION_LOCKED } from './shareLink';
-import { ShareSheet } from './ShareSheet';
+import { ExerciseShareSheet } from './ShareSheet';
 import { useSettings } from '../../store/settings';
 import { RichText } from './RichText';
 import { texToSpeech } from './speech';
@@ -305,7 +305,7 @@ function ExerciseCard({
         </div>
       </header>
       {teacher && (
-        <ShareSheet
+        <ExerciseShareSheet
           open={shareOpen}
           onClose={() => setShareOpen(false)}
           templateId={templateId}

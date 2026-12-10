@@ -23,6 +23,7 @@ import { formatWithUnit } from '../../ui/format';
 import { DiscoverTasks } from '../shared/DiscoverTasks';
 import { ModuleLayout } from '../shared/ModuleLayout';
 import { R_VALUES } from '../shared/rValues';
+import { choiceCodec, flagCodec, listCodec, numberCodec, usePreset } from '../shared/presets';
 import styles from './LedDiscover.module.css';
 
 const U_MAX = 12;
@@ -39,6 +40,10 @@ const COLOR_OPTIONS: { value: LedColor; label: string }[] = [
   { value: 'green', label: 'Grün' },
   { value: 'blue', label: 'Blau' },
 ];
+/** teilbare Reglerwerte (Lehrermodus) */
+const U_CODEC = numberCodec(0, U_MAX, 0.1);
+const R_CODEC = listCodec(R_VALUES);
+const COLOR_CODEC = choiceCodec(COLOR_OPTIONS.map((c) => c.value));
 const PATTERN = { red: 'solid', green: 'dashed', blue: 'dotted' } as const;
 const COLOR_NAME = { red: 'rot', green: 'grün', blue: 'blau' } as const;
 
@@ -103,10 +108,10 @@ const GLOW_TEXT: Record<Glow, string> = {
 
 /** Entdecken: LED mit Vorwiderstand. Spannung, Widerstand, Farbe und Einbaurichtung einstellen. */
 export function LedDiscover() {
-  const [source, setSource] = useState(9);
-  const [rIndex, setRIndex] = useState(R_DEFAULT);
-  const [color, setColor] = useState<LedColor>('red');
-  const [reversed, setReversed] = useState(false);
+  const [source, setSource] = usePreset('u', 9, U_CODEC);
+  const [rIndex, setRIndex] = usePreset('r', R_DEFAULT, R_CODEC);
+  const [color, setColor] = usePreset<LedColor>('farbe', 'red', COLOR_CODEC);
+  const [reversed, setReversed] = usePreset('umgedreht', false, flagCodec);
   const [burnt, setBurnt] = useState(false);
   const resistance = R_VALUES[rIndex] ?? 390;
   const titleRef = useRef<HTMLHeadingElement>(null);

@@ -3,7 +3,9 @@
   top: 0;
   z-index: var(--z-toolbar);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* Titel behält eine Mindestbreite; reicht der Platz nicht, brechen die Knöpfe rechts um */
+  --toolbar-title-min: min(8em, 45%);
+  grid-template-columns: minmax(var(--toolbar-title-min), 1fr) auto;
   grid-template-areas: 'leading trailing';
   align-items: center;
   gap: var(--space-8) var(--space-16);
@@ -15,7 +17,7 @@
 }
 
 .hasCenter {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(var(--toolbar-title-min), 1fr) auto minmax(0, 1fr);
   grid-template-areas: 'leading center trailing';
 }
 
@@ -37,6 +39,7 @@
 .trailing {
   grid-area: trailing;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-8);
@@ -56,7 +59,7 @@
 /* Schmal: Umschalter in eigene Zeile */
 @media (max-width: 719px) {
   .hasCenter {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(var(--toolbar-title-min), 1fr) auto;
     grid-template-areas:
       'leading trailing'
       'center center';
@@ -68,8 +71,15 @@
 }
 
 :root[data-presentation] .hasCenter {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(var(--toolbar-title-min), 1fr) auto;
   grid-template-areas:
     'leading trailing'
     'center center';
+}
+
+/* Präsentationsmodus in kleinen Fenstern: die hohe Leiste würde klebend den Inhalt verdecken */
+@media (max-width: 599px), (max-height: 499px) {
+  :root[data-presentation] .toolbar {
+    position: relative;
+  }
 }
