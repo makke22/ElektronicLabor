@@ -3,15 +3,19 @@ import { randomKofferCaps } from './acExperiment';
 import { randomSupercaps } from './experiment';
 import { SupercapAcDiscover } from './SupercapAcDiscover';
 import { SupercapDiscover } from './SupercapDiscover';
-import { isAc, type Figure } from './figures';
+import { FIGURES, isAc, type Figure } from './figures';
+import { choiceCodec, flagCodec, usePreset } from '../shared/presets';
+
+/** teilbar (Lehrermodus): Aufbau und Rechenmodell */
+const FIGURE_CODEC = choiceCodec(Object.keys(FIGURES) as Figure[]);
 
 /**
  * Entdecken: alle Versuche des Arbeitsblatts. Gleich- und Wechselstrom sind getrennte Ansichten;
  * Rechenmodell und die Ladewerte aus Stufe 1 bleiben beim Wechsel erhalten.
  */
 export function SupercapExperiments() {
-  const [fig, setFig] = useState<Figure>('charge');
-  const [realistic, setRealistic] = useState(false);
+  const [fig, setFig] = usePreset<Figure>('abb', 'charge', FIGURE_CODEC);
+  const [realistic, setRealistic] = usePreset('real', false, flagCodec);
   const [stage1, setStage1] = useState<readonly (number | null)[]>([]);
   // Toleranzwerte im Realmodus: fest je Bauteil, auch beim Wechsel der Ansicht
   const [kofferCaps] = useState(randomKofferCaps);
@@ -44,6 +48,7 @@ export function SupercapExperiments() {
       initialRealistic={realistic}
       onRealisticChange={setRealistic}
       onSelectAc={select}
+      onSetupChange={setFig}
       stage1={stage1}
       onStage1Change={setStage1}
       initialCReal={supercaps}

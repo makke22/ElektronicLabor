@@ -48,6 +48,37 @@ test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async
   await student.close();
 });
 
+test('Lehrermodus: Versuch im Entdecken mit Reglerstellungen teilen', async ({ page, context }) => {
+  await page.goto('./#/ohm');
+  await expect(page.getByRole('button', { name: 'Versuch teilen' })).toHaveCount(0);
+  await enableTeacher(page);
+  await page.getByRole('slider', { name: 'Spannung U' }).press('End');
+  await page.getByRole('slider', { name: 'Widerstand R' }).press('Home');
+  await page.getByRole('button', { name: 'Versuch teilen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Versuch teilen' });
+  await expect(dialog.getByRole('img', { name: /QR-Code zum Versuch/ })).toBeVisible();
+  const link = await dialog.getByRole('textbox', { name: 'Link' }).inputValue();
+  expect(link).toMatch(/#\/ohm\?ansicht=entdecken&r=10&u=24$/);
+  await dialog.getByRole('button', { name: 'Fertig' }).click();
+  // Im Üben gibt es „Versuch teilen“ nicht (dort teilt „Teilen“ die Aufgabe)
+  await page.getByRole('tab', { name: 'Üben' }).click();
+  await expect(page.getByRole('button', { name: 'Versuch teilen' })).toHaveCount(0);
+
+  // Klasse: war zuletzt im Üben, der Link öffnet trotzdem Entdecken mit den Werten
+  const student = await context.browser()!.newPage();
+  await student.goto(link.replace(/#.*$/, '#/ohm'));
+  await student.getByRole('tab', { name: 'Üben' }).click();
+  await student.goto('about:blank');
+  await student.goto(link);
+  await expect(student.getByRole('tab', { name: 'Entdecken' })).toHaveAttribute('aria-selected', 'true');
+  await expect(student.getByRole('slider', { name: 'Spannung U' })).toHaveValue('24');
+  await expect(student.getByRole('slider', { name: 'Widerstand R' })).toHaveAttribute(
+    'aria-valuetext',
+    '10 Ohm',
+  );
+  await student.close();
+});
+
 test('Präsentationsmodus aus der Werkzeugleiste: große Schrift, Seitenleiste eingeklappt', async ({
   page,
 }) => {

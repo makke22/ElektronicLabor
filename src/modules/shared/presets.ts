@@ -107,15 +107,26 @@ export function usePreset<T>(
   initial: T | (() => T),
   codec: PresetCodec<T>,
 ): [T, Dispatch<SetStateAction<T>>] {
-  const registry = useContext(PresetContext);
   const { params } = useModuleParams();
   const [value, setValue] = useState<T>(() => {
-    const text = params[key];
-    const fromUrl = text === undefined ? undefined : codec.parse(text);
+    const fromUrl = readPreset(params, key, codec);
     if (fromUrl !== undefined) return fromUrl;
     return typeof initial === 'function' ? (initial as () => T)() : initial;
   });
 
+  useSharedValue(key, value, codec);
+  return [value, setValue];
+}
+
+/** Startwert aus der URL lesen (für Zustände, die nicht mit `usePreset` verwaltet werden) */
+export function readPreset<T>(params: Readonly<Record<string, string>>, key: string, codec: PresetCodec<T>) {
+  const text = params[key];
+  return text === undefined ? undefined : codec.parse(text);
+}
+
+/** Aktuellen Wert im Register anmelden, damit „Versuch teilen“ ihn in den Link schreibt. */
+export function useSharedValue<T>(key: string, value: T, codec: PresetCodec<T>) {
+  const registry = useContext(PresetContext);
   useEffect(() => {
     registry?.set(key, codec.format(value));
   }, [registry, key, codec, value]);
@@ -126,6 +137,4 @@ export function usePreset<T>(
       registry?.delete(key);
     };
   }, [registry, key]);
-
-  return [value, setValue];
 }

@@ -240,6 +240,8 @@ export interface SupercapDiscoverProps {
   onRealisticChange?: (realistic: boolean) => void;
   /** Wechsel zu einem Wechselstrom-Versuch (Abb. 4, 5, 8) */
   onSelectAc?: (fig: AcFigure) => void;
+  /** anderer Gleichstrom-Versuch gewählt (für „Versuch teilen“) */
+  onSetupChange?: (setup: SupercapSetup) => void;
   /** Messwerte U_C aus Stufe 1 für die Summenspalte in Stufe 2B (überdauern den Wechsel) */
   stage1?: readonly (number | null)[];
   onStage1Change?: (values: readonly (number | null)[]) => void;
@@ -256,6 +258,7 @@ export function SupercapDiscover({
   initialRealistic = false,
   onRealisticChange,
   onSelectAc,
+  onSetupChange,
   stage1: stage1Init = [],
   onStage1Change,
   focusSetup = false,
@@ -1011,6 +1014,7 @@ export function SupercapDiscover({
                 }
                 const s = f;
                 setSetup(s);
+                onSetupChange?.(s);
                 setR(SETUPS[s].R);
                 setReversed(false);
                 resetAll(s, SETUPS[s].u0, { R: SETUPS[s].R, reversed: false });
