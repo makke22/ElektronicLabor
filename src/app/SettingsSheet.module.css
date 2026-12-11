@@ -56,6 +56,48 @@
   color: var(--color-label-secondary);
 }
 
+.codeForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-8) 0;
+  border-top: var(--hairline) solid var(--color-separator);
+}
+
+.codeTitle {
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  color: var(--color-label);
+}
+
+.codeInput {
+  min-block-size: var(--touch-target);
+  padding: 0 var(--space-8);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-s);
+  background: var(--color-fill-tertiary);
+  color: var(--color-label);
+  font: inherit;
+}
+
+.codeInput:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.codeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.codeMessage {
+  padding-bottom: var(--space-8);
+  font-size: var(--text-subheadline);
+  font-weight: var(--weight-semibold);
+  color: var(--color-label);
+}
+
 @media (forced-colors: active) {
   .group {
     border-color: CanvasText;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { discoverLink, exerciseLink } from './shareLink';
+import { decodeTaskToken } from './taskToken';
 
 const loc = { origin: 'https://example.org', pathname: '/ElektronicLabor/', hash: '#/ohm?seed=5&t=x&foo=1' };
 
@@ -9,8 +10,13 @@ describe('exerciseLink', () => {
       'https://example.org/ElektronicLabor/#/ohm?t=ohm-strom&seed=42',
     );
   });
-  it('Sperre als loesung=aus', () => {
-    expect(exerciseLink({ t: 'ohm-strom', seed: 42, lockSolution: true }, loc)).toMatch(/&loesung=aus$/);
+  it('gesperrt: verpackt als ?a=…, Vorlage und Seed nicht lesbar', () => {
+    const link = exerciseLink({ t: 'ohm-strom', seed: 42, lockSolution: true }, loc);
+    expect(link).toMatch(/#\/ohm\?a=[A-Za-z0-9_-]+$/);
+    expect(link).not.toContain('ohm-strom');
+    expect(link).not.toContain('loesung');
+    const token = new URL(link.replace('#/ohm', '')).searchParams.get('a')!;
+    expect(decodeTaskToken(token)).toEqual({ t: 'ohm-strom', seed: 42, lock: true });
   });
   it('ohne Modul-Route: Startseite', () => {
     expect(exerciseLink({ t: 'a', seed: 1, lockSolution: false }, { ...loc, hash: '' })).toBe(

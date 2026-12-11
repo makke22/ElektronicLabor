@@ -28,9 +28,10 @@ import { cx } from '../../ui/cx';
 import { RefreshIcon, ShareIcon } from '../../ui/icons';
 import type { Quantity } from '../../ui/quantities';
 import { useModuleParams } from './moduleParams';
-import { SOLUTION_LOCKED } from './shareLink';
+import { SOLUTION_LOCKED, TASK_PARAM } from './shareLink';
+import { decodeTaskToken, encodeTaskToken } from './taskToken';
 import { ExerciseShareSheet } from './ShareSheet';
-import { useSettings } from '../../store/settings';
+import { useTeacherMode } from '../../store/teacher';
 import { RichText } from './RichText';
 import { texToSpeech } from './speech';
 import styles from './ExerciseView.module.css';
@@ -111,8 +112,15 @@ function gapStatus(r: CheckResult): GapStatus {
  */
 export function ExerciseView({ templates, moduleId }: ExerciseViewProps) {
   const { params, setParams } = useModuleParams();
-  const urlTemplate = templates.find((t) => t.id === params.t)?.id;
-  const urlSeed = parseSeed(params.seed);
+  // verpackter Link (?a=…) hat Vorrang vor lesbaren Angaben (?t=…&seed=…)
+  const tokenText = params[TASK_PARAM];
+  const decoded = tokenText === undefined ? null : decodeTaskToken(tokenText);
+  const token = decoded && templates.some((t) => t.id === decoded.t) ? decoded : null;
+  const brokenLink = tokenText !== undefined && token === null;
+  const urlTemplate = token?.t ?? templates.find((t) => t.id === params.t)?.id;
+  const urlSeed = token?.seed ?? parseSeed(params.seed);
+  // gesperrt bleibt gesperrt, auch bei „Neue Werte“ und anderer Vorlage
+  const locked = (token?.lock ?? false) || params.loesung === SOLUTION_LOCKED;
   const [local, setLocal] = useState(() => ({
     templateId: urlTemplate ?? templates[0]?.id ?? '',
     seed: urlSeed ?? randomSeed(),
@@ -130,7 +138,16 @@ export function ExerciseView({ templates, moduleId }: ExerciseViewProps) {
 
   const select = (id: string, nextSeed: number) => {
     setLocal({ templateId: id, seed: nextSeed });
-    setParams({ t: id, seed: String(nextSeed) });
+    setParams(
+      locked
+        ? {
+            [TASK_PARAM]: encodeTaskToken({ t: id, seed: nextSeed, lock: true }),
+            t: undefined,
+            seed: undefined,
+            loesung: undefined,
+          }
+        : { t: id, seed: String(nextSeed), [TASK_PARAM]: undefined },
+    );
   };
 
   const exercise = useMemo(() => template?.generate(seed), [template, seed]);
@@ -150,6 +167,12 @@ export function ExerciseView({ templates, moduleId }: ExerciseViewProps) {
 
   return (
     <div className={styles.root}>
+      {brokenLink && (
+        <Callout variant="warning" title="Link unvollständig">
+          Dieser Aufgaben-Link ist nicht vollständig oder wurde verändert. Du übst jetzt mit einer anderen
+          Aufgabe. Frag deine Lehrkraft nach einem neuen Link oder QR-Code.
+        </Callout>
+      )}
       <div className={styles.practice}>
         <Card as="section" aria-labelledby={`${moduleId}-templates`} className={styles.picker}>
           <h2 id={`${moduleId}-templates`} className={styles.pickerTitle}>
@@ -186,8 +209,10 @@ export function ExerciseView({ templates, moduleId }: ExerciseViewProps) {
           title={template.title}
           level={template.level}
           templateId={template.id}
-          locked={params.loesung === SOLUTION_LOCKED}
-          onUnlock={() => setParams({ loesung: undefined })}
+          locked={locked}
+          onUnlock={() =>
+            setParams({ t: template.id, seed: String(seed), loesung: undefined, [TASK_PARAM]: undefined })
+          }
           onNewValues={() => select(template.id, newSeed())}
         />
       </div>
@@ -217,7 +242,7 @@ function ExerciseCard({
   onNewValues,
 }: ExerciseCardProps) {
   const id = useId();
-  const teacher = useSettings((s) => s.teacher);
+  const teacher = useTeacherMode();
   const [shareOpen, setShareOpen] = useState(false);
   const [solved, setSolved] = useState(false);
   // Die Sperre gilt auch im Lehrermodus: so sieht die Lehrkraft beim Testen des Links, was die Klasse sieht

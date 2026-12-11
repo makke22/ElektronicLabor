@@ -1,7 +1,12 @@
 /** Link zu einer Aufgabe für die Klasse (alle Angaben stecken in der URL, kein Server). */
 
-/** Query-Wert, mit dem der Lösungsweg bis zur richtigen Antwort gesperrt ist */
+import { encodeTaskToken } from './taskToken';
+
+/** Query-Wert, mit dem der Lösungsweg bis zur richtigen Antwort gesperrt ist (ältere, lesbare Links) */
 export const SOLUTION_LOCKED = 'aus';
+
+/** Query-Schlüssel für den verpackten Aufgaben-Link */
+export const TASK_PARAM = 'a';
 
 export interface ShareParams {
   /** Vorlage, z. B. 'ohm-strom' */
@@ -20,8 +25,10 @@ export function exerciseLink(
   location: Pick<Location, 'origin' | 'pathname' | 'hash'>,
 ): string {
   const route = location.hash.startsWith('#/') ? (location.hash.split('?')[0] ?? '#/') : '#/';
-  const q = new URLSearchParams({ t: p.t, seed: String(p.seed) });
-  if (p.lockSolution) q.set('loesung', SOLUTION_LOCKED);
+  // gesperrt: verpackt (`?a=…`), damit die Sperre nicht einfach aus der Adresse gelöscht wird
+  const q = p.lockSolution
+    ? new URLSearchParams({ [TASK_PARAM]: encodeTaskToken({ t: p.t, seed: p.seed, lock: true }) })
+    : new URLSearchParams({ t: p.t, seed: String(p.seed) });
   return `${location.origin}${location.pathname}${route}?${q.toString()}`;
 }
 
@@ -30,7 +37,7 @@ export const VIEW_PARAM = 'ansicht';
 export const VIEW_DISCOVER = 'entdecken';
 
 /** Schlüssel, die Üben und Ansicht belegen; Reglerwerte dürfen sie nicht verwenden */
-export const RESERVED_PARAMS: readonly string[] = ['t', 'seed', 'loesung', VIEW_PARAM];
+export const RESERVED_PARAMS: readonly string[] = ['t', 'seed', 'loesung', TASK_PARAM, VIEW_PARAM];
 
 /**
  * Link zu „Entdecken“ mit den aktuellen Reglerstellungen, z. B. `#/ohm?ansicht=entdecken&r=12&u=9`.

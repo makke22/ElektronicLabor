@@ -29,7 +29,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Nur der PBKDF2-Prüfwert des Lehrercodes landet im Build, nie der Code selbst.
       - run: npm run build
+        env:
+          LEHRERCODE: ${{ secrets.LEHRERCODE }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
