@@ -710,9 +710,9 @@ export function SupercapDiscover({
           : 'LED kaum noch sichtbar';
   // auch „schwach“ soll man sehen: Grundhelligkeit 35 %, voll ab 8 mA
   const brightness = ledOn ? 0.35 + 0.65 * Math.min(1, reading.i / 8e-3) : 0;
-  // LED im Schaltplan leuchten lassen: Strom auf 0,1 mA gerundet, damit die Wiedergabe den
-  // Schaltplan nicht bei jedem Schritt neu zeichnet (Frame-Budget)
-  const ledCurrent = ledOn ? Math.round(reading.i * 1e4) / 1e4 : 0;
+  // LED im Schaltplan leuchten lassen: Strom auf 0,5 mA gerundet, damit die Wiedergabe den
+  // Schaltplan nur selten neu zeichnet (Frame-Budget); eingeschaltet nie unter LED_OFF
+  const ledCurrent = ledOn ? Math.max(LED_OFF, Math.round(reading.i * 2e3) / 2e3) : 0;
   const ledSolution = useMemo<Solution | undefined>(
     () =>
       ledCurrent > 0
