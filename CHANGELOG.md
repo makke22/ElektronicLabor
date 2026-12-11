@@ -17,6 +17,8 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ### Hinzugefügt
 
+- Lehrermodus: **Lehrercode**. Ist das Repository-Secret `LEHRERCODE` gesetzt, lässt sich der Lehrermodus nur mit diesem Code einschalten (einmal pro Gerät und Browser, „Lehrermodus auf diesem Gerät abmelden“ hebt es auf). Im Build steht nur ein PBKDF2-Prüfwert, nie der Code. Nach fünf falschen Versuchen 30 Sekunden Pause. Ohne Secret verhält sich die App wie bisher.
+- Lehrermodus: Links mit gesperrtem Lösungsweg sind jetzt verpackt (`?a=…`). Wer die Adresse verändert, bekommt den Hinweis „Link unvollständig“ statt einer freien Lösung.
 - Lehrermodus: **Versuch teilen** im Entdecken – Link und QR-Code mit den aktuellen Reglerstellungen, in allen zwölf Modulen. Der Link öffnet Entdecken mit dem Hinweis „Von deiner Lehrkraft eingestellt“.
 - Claude-Code-Setup: Skill `/modul-abschluss` (Checkliste vom Modul-Branch bis zum PR), Hook nach jeder Dateiänderung (Prettier + Regelprüfung) und `scripts/check-rules.mjs` (keine DIN/VDE, keine Farbwerte außerhalb der Tokens), auch in der CI.
 - Projektplan, Architekturentscheidungen (ADR 0001–0006), Projektregeln (`CLAUDE.md`) und zehn Subagenten-Rollen.

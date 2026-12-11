@@ -13,11 +13,17 @@ export interface SettingsState {
   reduceMotion: boolean;
   /** Lehrermodus: Aufgaben teilen (Link + QR-Code), Lösungen sperren, Präsentation in der Werkzeugleiste */
   teacher: boolean;
+  /** Prüfwert des Lehrercodes, nachdem er auf diesem Gerät richtig eingegeben wurde ('' = nicht freigeschaltet) */
+  teacherKey: string;
   setAppearance: (appearance: Appearance) => void;
   setSaver: (saver: boolean) => void;
   setPresentation: (presentation: boolean) => void;
   setReduceMotion: (reduceMotion: boolean) => void;
   setTeacher: (teacher: boolean) => void;
+  /** Lehrercode richtig eingegeben: freischalten und Lehrermodus einschalten */
+  unlockTeacher: (key: string) => void;
+  /** Lehrermodus auf diesem Gerät abmelden (Code wird beim nächsten Mal wieder gefragt) */
+  lockTeacher: () => void;
 }
 
 export const SETTINGS_STORAGE_KEY = 'elektrolab-settings';
@@ -53,6 +59,7 @@ export const DEFAULT_SETTINGS = {
   presentation: false,
   reduceMotion: false,
   teacher: false,
+  teacherKey: '',
 } as const satisfies Partial<SettingsState>;
 
 const isAppearance = (v: unknown): v is Appearance => v === 'system' || v === 'light' || v === 'dark';
@@ -66,17 +73,20 @@ export const useSettings = create<SettingsState>()(
       setPresentation: (presentation) => set({ presentation }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
       setTeacher: (teacher) => set({ teacher }),
+      unlockTeacher: (teacherKey) => set({ teacherKey, teacher: true }),
+      lockTeacher: () => set({ teacherKey: '', teacher: false }),
     }),
     {
       name: SETTINGS_STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => safeLocalStorage),
-      partialize: ({ appearance, saver, presentation, reduceMotion, teacher }) => ({
+      partialize: ({ appearance, saver, presentation, reduceMotion, teacher, teacherKey }) => ({
         appearance,
         saver,
         presentation,
         reduceMotion,
         teacher,
+        teacherKey,
       }),
       // Beschädigte oder fremde Werte verwerfen
       merge: (persisted, current) => {
@@ -88,6 +98,7 @@ export const useSettings = create<SettingsState>()(
           presentation: typeof p.presentation === 'boolean' ? p.presentation : current.presentation,
           reduceMotion: typeof p.reduceMotion === 'boolean' ? p.reduceMotion : current.reduceMotion,
           teacher: typeof p.teacher === 'boolean' ? p.teacher : current.teacher,
+          teacherKey: typeof p.teacherKey === 'string' ? p.teacherKey : current.teacherKey,
         };
       },
     },

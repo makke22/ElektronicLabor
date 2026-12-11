@@ -6,8 +6,8 @@ import { MODULE_VIEWS, useModuleView, useModuleViewStore, type ModuleView } from
 import { ModuleParamsContext, type ModuleParamsValue } from '../modules/shared/moduleParams';
 import { DiscoverShare } from '../modules/shared/DiscoverShare';
 import { PresetContext, type PresetRegistry, type PresetSource } from '../modules/shared/presets';
-import { VIEW_DISCOVER, VIEW_PARAM } from '../modules/shared/shareLink';
-import { useSettings } from '../store/settings';
+import { TASK_PARAM, VIEW_DISCOVER, VIEW_PARAM } from '../modules/shared/shareLink';
+import { useTeacherMode } from '../store/teacher';
 import type { ModuleMeta } from './modules';
 import { parseQuery, readQueryString, setQuery, useQuery, type QueryParams } from './router';
 import { Toolbar } from './Toolbar';
@@ -37,7 +37,7 @@ export function ModulePage({ module }: { module: ModuleMeta }) {
   const { Component } = module;
   const query = useQuery();
   const params = useMemo<ModuleParamsValue>(() => ({ params: query, setParams: mergeParams }), [query]);
-  const teacher = useSettings((s) => s.teacher);
+  const teacher = useTeacherMode();
   // ein Register je Modul (wird über `key` in AppShell beim Modulwechsel neu angelegt)
   const [registry] = useState<PresetRegistry>(() => new Map());
   useDocumentTitle(module.title);
@@ -63,10 +63,13 @@ export function ModulePage({ module }: { module: ModuleMeta }) {
     setQuery({});
   }, [linkOpensDiscover, module.id]);
 
-  // Aufgaben-Link (#/ohm?seed=…&t=…) öffnet direkt „Üben“
+  // Aufgaben-Link (#/ohm?seed=…&t=… oder verpackt #/ohm?a=…) öffnet direkt „Üben“
   useEffect(() => {
     const q = parseQuery(readQueryString());
-    if (q[VIEW_PARAM] === undefined && (q.t !== undefined || q.seed !== undefined))
+    if (
+      q[VIEW_PARAM] === undefined &&
+      (q.t !== undefined || q.seed !== undefined || q[TASK_PARAM] !== undefined)
+    )
       useModuleViewStore.getState().setView(module.id, 'practice');
   }, [module.id]);
 

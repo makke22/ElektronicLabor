@@ -52,10 +52,14 @@ jobs:
       - uses: actions/checkout@v4
       # Node bringt das Image mit
       - run: npm ci
+      # Öffentlicher Testcode nur für die E2E-Tests; der echte Code steckt im Secret (Deploy).
       - run: npm run build
+        env:
+          LEHRERCODE: e2e-lehrercode
       - run: npm run e2e
         env:
           CI: 'true'
+          LEHRERCODE: e2e-lehrercode
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

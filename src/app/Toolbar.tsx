@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { IconButton } from '../ui/components/IconButton';
 import { GearIcon, PresentationIcon, SidebarIcon } from '../ui/icons';
-import { useSettings } from '../store/settings';
+import { useTeacherMode } from '../store/teacher';
 import { usePresentation } from './usePresentation';
 import { cx } from '../ui/cx';
 import { SIDEBAR_ID, SIDEBAR_TOGGLE_ID, useShell } from './shellContext';
@@ -19,7 +19,7 @@ export interface ToolbarProps {
 /** Werkzeugleiste oben auf jeder Seite (Material mit Blur). */
 export function Toolbar({ title, children, actions }: ToolbarProps) {
   const { collapsed, sidebarOpen, toggleSidebar, openSettings } = useShell();
-  const teacher = useSettings((s) => s.teacher);
+  const teacher = useTeacherMode();
   const { presentation, toggle, fullscreenFailed } = usePresentation();
   return (
     <div className={cx(styles.toolbar, children !== undefined && styles.hasCenter)}>

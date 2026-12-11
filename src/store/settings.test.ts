@@ -20,6 +20,7 @@ describe('Einstellungen', () => {
       presentation: false,
       reduceMotion: false,
       teacher: false,
+      teacherKey: '',
     });
   });
 

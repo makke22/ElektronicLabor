@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSettings } from '../../store/settings';
 import { ohm } from '../../content';
 import { ExerciseView } from './ExerciseView';
+import { decodeTaskToken, encodeTaskToken } from './taskToken';
 import { ModuleParamsContext, type ModuleParams } from './moduleParams';
 
 const SEED = 123;
@@ -102,15 +103,40 @@ describe('ExerciseView – Lehrermodus und gesperrter Lösungsweg', () => {
     expect(screen.queryByRole('button', { name: 'Lösung zeigen' })).toBeNull();
     expect(screen.getByText(/So sieht es die Klasse/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Sperre aufheben' }));
-    expect(setParams).toHaveBeenCalledWith({ loesung: undefined });
+    expect(setParams).toHaveBeenCalledWith({ t: 'ohm-strom', seed: '123', loesung: undefined, a: undefined });
     fireEvent.click(screen.getByRole('button', { name: 'Teilen' }));
     const link = screen.getByRole<HTMLInputElement>('textbox', { name: 'Link' });
-    expect(link.value).toMatch(/\?t=ohm-strom&seed=123&loesung=aus$/);
+    expect(link.value).toMatch(/\?a=[A-Za-z0-9_-]+$/);
     expect(
       screen.getByRole('img', { name: /QR-Code zur Aufgabe Strom berechnen, Aufgabe 123/ }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('switch', { name: /Lösungsweg sperren/ }));
     expect(link.value).toMatch(/\?t=ohm-strom&seed=123$/);
+  });
+
+  it('verpackter Link (?a=…): gleiche Aufgabe, gesperrt; „Neue Werte“ bleibt gesperrt', () => {
+    const a = encodeTaskToken({ t: 'ohm-widerstand', seed: 77, lock: true });
+    const setParams = renderView({ a });
+    expect(screen.getByRole('heading', { level: 2, name: 'Widerstand bestimmen' })).toBeInTheDocument();
+    expect(screen.getByText(/Aufgabe 77/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lösung zeigen' })).toBeNull();
+    // URL bleibt verpackt (keine lesbaren t/seed nachgetragen)
+    expect(setParams).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Werte' }));
+    const next = setParams.mock.calls[0]![0] as Record<string, string | undefined>;
+    expect(next.t).toBeUndefined();
+    expect(decodeTaskToken(next.a!)).toMatchObject({ t: 'ohm-widerstand', lock: true });
+  });
+
+  it('veränderter Link: Hinweis und gesperrter Lösungsweg (Sperre nicht durch Ändern umgehbar)', () => {
+    const a = encodeTaskToken({ t: 'ohm-strom', seed: 77, lock: true });
+    const setParams = renderView({ a: `${a.slice(0, -2)}xy` });
+    expect(screen.getByText('Link unvollständig')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lösung zeigen' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Werte' }));
+    const calls = setParams.mock.calls.map((c) => c[0] as Record<string, string | undefined>);
+    const next = calls.find((c) => c.a !== undefined);
+    expect(decodeTaskToken(next!.a!)).toMatchObject({ lock: true });
   });
 
   it('nach „Sperre aufheben“: Fokus auf „Lösung zeigen“, Ansage', () => {

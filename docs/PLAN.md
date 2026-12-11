@@ -179,7 +179,7 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 4. ~~Zielgeräte~~ → festgelegt in § 13 und ADR 0006.
 5. Hosting: siehe § 13.
 
-## 15. Projektstand (zuletzt aktualisiert: 9. Dezember 2026)
+## 15. Projektstand (zuletzt aktualisiert: 11. Dezember 2026)
 
 ### Fertig
 
@@ -204,7 +204,10 @@ Pro Feature ein Branch (`feat/<modul>`), Conventional Commits, PR mit Screenshot
 | 6 Modul **Transformator** | Engine: `transformer` in `solveAC` (ideal: ü und Durchflutung; realistisch: R₁/R₂, L₁, k, R_Fe), DC/Transient als Widerstände, `transformerAC`, `LAB_TRANSFORMER`. Entdecken (Versuchstrafo 250/500/1000 Wdg, Wechsel/Gleich, Ideal/Realistisch, Last offen bis 470 Ω, A₁/V₁/A₂/V₂, ü/P₁/P₂/η, Oszilloskop u₁/u₂ mit Phasenlage, Warnung ab 24 V~, Strombegrenzung 5 A bei Gleichspannung), Erklären (6 Abschnitte inkl. Sicherheitstransformator CEI EN 61558-2-6, SELV), Üben (5 Vorlagen), Glossar | gemergt (PR 34), live |
 | 6 Modul **Schwingkreis** | Engine: `analytic/rlc.ts` (f₀, Grenzwiderstand, Güte, Dämpfungsfall, freie Schwingung in allen drei Fällen, Reihen- und Parallelresonanz), gegen `solveTransient`/`solveAC` getestet. Entdecken: Freie Schwingung (Laden/Schwingen, Wiedergabe und Zeitregler, Energiebalken W_C/W_L/W_R, u_C und i mit 1 T₀ … 4 T₀, Dämpfungsfall mit 2√(L/C)) und Resonanz (Reihe oder Parallel mit R_p am Generator 1 V / 50 Ω, Kurven I(f) und U_C/U_L bzw. U_p von 0,2 f₀ bis 3 f₀, Güte Q). Erklären (6 Abschnitte), Üben (5 Vorlagen), Glossar | gemergt (PR 35), live |
 | 6 **Lehrer- und Präsentationsmodus** | Lehrermodus (Einstellung): Aufgabe teilen als Link + QR-Code (`uqr`, Fehlerkorrektur M), Lösungsweg sperren (`?loesung=aus`), Präsentationsmodus in der Werkzeugleiste (Schrift × 1,5, Seitenleiste eingeklappt, Vollbild; Esc beendet). Seite Glossar DE/IT mit Suche und Sortierung. Werte im Entdecken per Link: eigener PR | gemergt (PR 36), live |
-| 6 **Lehrermodus, Teil 2: Versuch teilen** | Knopf „Versuch teilen“ in der Werkzeugleiste (Entdecken, Lehrermodus): Link + QR-Code mit den aktuellen Reglerstellungen (`#/ohm?ansicht=entdecken&r=470&u=9`, Werte lesbar statt Indizes). `usePreset`-Hook mit Codecs in allen zwölf Modulen; Link öffnet Entdecken (auch im selben Tab), Adresse wird danach aufgeräumt, Hinweis „Von deiner Lehrkraft eingestellt“. Werkzeugleiste bricht bei schmalen Fenstern um. Dazu Fix `fix/loesung-sperre`: gesperrter Lösungsweg gilt auch im Lehrermodus, „Sperre aufheben“ | `feat/lehrermodus-entdecken`, PR offen; Fix: PR offen |
+| 6 **Lehrermodus, Teil 2: Versuch teilen** | Knopf „Versuch teilen“ in der Werkzeugleiste (Entdecken, Lehrermodus): Link + QR-Code mit den aktuellen Reglerstellungen (`#/ohm?ansicht=entdecken&r=470&u=9`, Werte lesbar statt Indizes). `usePreset`-Hook mit Codecs in allen zwölf Modulen; Link öffnet Entdecken (auch im selben Tab), Adresse wird danach aufgeräumt, Hinweis „Von deiner Lehrkraft eingestellt“. Werkzeugleiste bricht bei schmalen Fenstern um. Dazu Fix `fix/loesung-sperre`: gesperrter Lösungsweg gilt auch im Lehrermodus, „Sperre aufheben“ | gemergt (PR 37, 38), live |
+| 6 **Lehrermodus, Teil 3: Lehrercode** | Lehrermodus nur mit Code (Secret `LEHRERCODE`, im Build nur PBKDF2-SHA-256-Prüfwert, Prüfung per WebCrypto, pro Gerät freischalten/abmelden, 5 Versuche dann 30 s Pause). Gesperrte Aufgaben-Links verpackt (`?a=`, Prüfsumme), veränderte Links zeigen „Link unvollständig“. CI baut für die E2E-Tests mit einem öffentlichen Testcode, Deploy mit dem Secret | `feat/lehrercode`, PR offen |
+
+Prüfstand `feat/lehrercode`: 1392 Unit-Tests, 501 E2E-Tests (Chromium-Projekte, Build mit Testcode) grün. Klartext-Code nicht im Bundle (geprüft). Review: `docs/reviews/phase6-lehrercode-a11y.md` (keine Physik-Änderung).
 
 Prüfstand `feat/lehrermodus-entdecken`: 1376 Unit-Tests (u. a. Rundlauf aller zwölf Module: eigener Link ergibt denselben Stand), 498 E2E-Tests (Chromium-Projekte) grün, Coverage gesamt 98,3 %. Review: `docs/reviews/phase6-versuch-teilen-a11y.md` (keine Physik-Änderung, daher kein Physik-Review).
 

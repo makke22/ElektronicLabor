@@ -26,6 +26,8 @@ npm run e2e          # Playwright – Projekte: chromium-desktop, windows11, chr
 
 Vor jedem Commit: `npm run lint && npm run typecheck && npm test && npm run build && npm run e2e`. Alles muss grün sein. Playwright startet selbst `vite preview` auf Port 4173 (vorher bauen). In der Cloud-Sandbox sind nur die Chromium-Projekte lauffähig; WebKit/iPad laufen in der CI.
 
+Lehrercode: Ist beim Build `LEHRERCODE` gesetzt (Deploy: Repository-Secret, CI-E2E: öffentlicher Testcode `e2e-lehrercode`), braucht der Lehrermodus diesen Code. Ins Bundle kommt nur der PBKDF2-Prüfwert (`vite.config.ts`, `src/store/teacher.ts`). Den Code nie ins Repo schreiben. Lokal ohne Variable: Lehrermodus frei schaltbar.
+
 Frame-Budget messen: Build + `vite preview`, dann Playwright mit CDP `Emulation.setCPUThrottlingRate {rate: 4}`, Regler 2 s lang ziehen, `requestAnimationFrame`-Abstände auswerten. Ziel: p95 ≤ 16,7 ms (Vorgehen in `docs/reviews/phase4-ohm-a11y.md`).
 
 ## Ordnerstruktur

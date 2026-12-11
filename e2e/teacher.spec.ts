@@ -8,9 +8,17 @@ async function axe(page: Page) {
   return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 }
 
+// Wird der Build mit LEHRERCODE gebaut (CI), fragt die App beim Einschalten nach dem Code.
+const TEACHER_CODE = process.env.LEHRERCODE ?? '';
+
 async function enableTeacher(page: Page) {
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('switch', { name: /Lehrermodus/ }).click();
+  if (TEACHER_CODE) {
+    await page.getByLabel('Lehrercode').fill(TEACHER_CODE);
+    await page.getByRole('button', { name: 'Freischalten' }).click();
+    await expect(page.getByRole('switch', { name: /Lehrermodus/ })).toBeChecked();
+  }
   await page
     .getByRole('button', { name: /Schließen|Fertig/ })
     .first()
@@ -33,7 +41,9 @@ test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async
   await expect(dialog.getByRole('img', { name: /QR-Code zur Aufgabe/ })).toBeVisible();
   await dialog.getByRole('switch', { name: /Lösungsweg sperren/ }).click();
   const link = await dialog.getByRole('textbox', { name: 'Link' }).inputValue();
-  expect(link).toMatch(/#\/ohm\?t=ohm-strom&seed=123&loesung=aus$/);
+  // Gesperrte Links sind verpackt: Die Sperre lässt sich nicht einfach aus der Adresse löschen.
+  expect(link).toMatch(/#\/ohm\?a=[A-Za-z0-9_-]+$/);
+  expect(link).not.toContain('loesung');
   await dialog.getByRole('button', { name: 'Link kopieren' }).click();
   await expect(dialog.getByRole('status')).toContainText(/Link kopiert|markiert/);
   await dialog.evaluate('(el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))');
@@ -45,6 +55,10 @@ test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async
   await expect(student.getByRole('heading', { level: 2, name: 'Strom berechnen' })).toBeVisible();
   await expect(student.getByRole('button', { name: 'Lösung zeigen' })).toHaveCount(0);
   await expect(student.getByText(/sobald alles richtig ist/)).toBeVisible();
+  // Veränderter Link: Hinweis statt freier Lösung
+  await student.goto(link.slice(0, -2) + (link.endsWith('AA') ? 'BB' : 'AA'));
+  await expect(student.getByText('Link unvollständig')).toBeVisible();
+  await expect(student.getByRole('button', { name: 'Lösung zeigen' })).toHaveCount(0);
   await student.close();
 
   // Lehrkraft öffnet den Link im eigenen Browser (Lehrermodus an): Sperre gilt, lässt sich aber aufheben
@@ -212,3 +226,32 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
   });
 }
+
+test('Lehrercode: Schüler können den Lehrermodus ohne Code nicht einschalten', async ({ page }) => {
+  test.skip(!TEACHER_CODE, 'Build ohne LEHRERCODE: Lehrermodus ist frei schaltbar');
+  await page.goto('./#/ohm?seed=123&t=ohm-strom');
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  const sw = page.getByRole('switch', { name: /Lehrermodus/ });
+  await sw.click();
+  await expect(sw).not.toBeChecked();
+  await page.getByLabel('Lehrercode').fill('falsch-geraten');
+  await page.getByRole('button', { name: 'Freischalten' }).click();
+  const field = page.getByLabel('Lehrercode');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toBeFocused();
+  await expect(sw).not.toBeChecked();
+  // Formular mit Fehlermeldung offen: keine WCAG-Verstöße
+  await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
+  await page.getByLabel('Lehrercode').fill(TEACHER_CODE);
+  await page.getByRole('button', { name: 'Freischalten' }).click();
+  await expect(sw).toBeChecked();
+  await expect(sw).toBeFocused();
+  await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
+  // Nach dem Neuladen bleibt das Gerät freigeschaltet, bis man sich abmeldet.
+  await page.reload();
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await expect(page.getByRole('switch', { name: /Lehrermodus/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Lehrermodus auf diesem Gerät abmelden' }).click();
+  await expect(page.getByRole('switch', { name: /Lehrermodus/ })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: /Lehrermodus/ })).toBeFocused();
+});

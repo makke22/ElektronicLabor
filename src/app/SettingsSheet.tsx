@@ -3,6 +3,7 @@ import { SegmentedControl, type SegmentOption } from '../ui/components/Segmented
 import { Toggle } from '../ui/components/Toggle';
 import { MoonIcon, SunIcon } from '../ui/icons';
 import { useSettings, type Appearance } from '../store/settings';
+import { TeacherSettings } from './TeacherSettings';
 import { usePresentation } from './usePresentation';
 import styles from './SettingsSheet.module.css';
 
@@ -56,13 +57,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
               onChange={togglePresentation}
               className={styles.row}
             />
-            <Toggle
-              label="Lehrermodus"
-              description="Aufgaben als Link oder QR-Code an die Klasse geben und den Lösungsweg sperren. Der Präsentationsmodus liegt dann oben in der Werkzeugleiste."
-              checked={s.teacher}
-              onChange={s.setTeacher}
-              className={styles.row}
-            />
+            <TeacherSettings />
             <Toggle
               label="Sparmodus"
               description="Schaltet Unschärfe-Effekte aus. Hilft auf älteren Computern."

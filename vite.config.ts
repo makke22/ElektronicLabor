@@ -4,12 +4,28 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import browserslist from 'browserslist';
 import { browserslistToTargets } from 'lightningcss';
+import { pbkdf2Sync } from 'node:crypto';
+import {
+  normalizeTeacherCode,
+  TEACHER_HASH_BYTES,
+  TEACHER_ITERATIONS,
+  TEACHER_SALT,
+} from './src/store/teacherHashParams';
 
 // Zielplattformen siehe docs/adr/0006-zielplattformen.md (Untergrenze: iMac Late 2015, Safari 16.4/17)
 const cssTargets = browserslistToTargets(browserslist());
 
+// Lehrercode aus der Umgebung (GitHub-Secret LEHRERCODE): nur der Prüfwert kommt in die App
+const teacherCode = normalizeTeacherCode(process.env.LEHRERCODE ?? '');
+const teacherHash = teacherCode
+  ? pbkdf2Sync(teacherCode, TEACHER_SALT, TEACHER_ITERATIONS, TEACHER_HASH_BYTES, 'sha256').toString('hex')
+  : '';
+
 export default defineConfig({
   base: '/ElektronicLabor/',
+  define: {
+    'import.meta.env.VITE_TEACHER_HASH': JSON.stringify(teacherHash),
+  },
   plugins: [
     react(),
     VitePWA({
