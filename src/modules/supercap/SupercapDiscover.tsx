@@ -3,7 +3,7 @@ import type uPlot from 'uplot';
 import { Chart, type ChartAxis, type ChartMarker, type ChartSeries } from '../../charts';
 import { SchematicView, type AcFigure, type Scene, type SupercapSetup } from '../../circuit-view';
 import { KOFFER_R, supercap } from '../../content';
-import { SUPERCAP } from '../../engine';
+import { SUPERCAP, type Solution } from '../../engine';
 import { Button } from '../../ui/components/Button';
 import { Callout } from '../../ui/components/Callout';
 import { Card } from '../../ui/components/Card';
@@ -708,7 +708,24 @@ export function SupercapDiscover({
         : reading.i > LED_WEAK
           ? 'LED leuchtet schwach'
           : 'LED kaum noch sichtbar';
-  const brightness = ledOn ? Math.min(1, 0.15 + reading.i / 8e-3) : 0;
+  // auch „schwach“ soll man sehen: Grundhelligkeit 35 %, voll ab 8 mA
+  const brightness = ledOn ? 0.35 + 0.65 * Math.min(1, reading.i / 8e-3) : 0;
+  // LED im Schaltplan leuchten lassen: Strom auf 0,5 mA gerundet, damit die Wiedergabe den
+  // Schaltplan nur selten neu zeichnet (Frame-Budget); eingeschaltet nie unter LED_OFF
+  const ledCurrent = ledOn ? Math.max(LED_OFF, Math.round(reading.i * 2e3) / 2e3) : 0;
+  const ledSolution = useMemo<Solution | undefined>(
+    () =>
+      ledCurrent > 0
+        ? {
+            nodeVoltages: new Map(),
+            branchCurrents: new Map([['D1', ledCurrent]]),
+            power: new Map(),
+            events: [],
+            ok: true,
+          }
+        : undefined,
+    [ledCurrent],
+  );
 
   const scene = useMemo(
     () => sceneOf(current.p, { ...current.seg, on: current.station ? false : current.seg.on }, ledBurnt),
@@ -775,9 +792,10 @@ export function SupercapDiscover({
         label={`${info.fig}: ${info.title}${setup === 'series' ? ', Messpunkte 1 oben an C1, 2 zwischen C1 und C2, 3 unten an C2' : ''}`}
         className={cx(styles.schematic, damaged && styles.damaged)}
         overlay={setup === 'series' ? <PointLabels scene={scene} /> : undefined}
+        {...(ledSolution ? { solution: ledSolution, annotate: { voltages: false, currents: false } } : {})}
       />
     ),
-    [scene, setup, info.fig, info.title, damaged],
+    [scene, setup, info.fig, info.title, damaged, ledSolution],
   );
   const tasksEl = useMemo(() => <DiscoverTasks tasks={supercap.discover} />, []);
 

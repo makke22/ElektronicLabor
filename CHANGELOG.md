@@ -6,6 +6,7 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ### Behoben
 
+- Superkondensator Abb. 3: Die LED leuchtet jetzt auch im Schaltplan (Füllung in der Lichtfarbe, je nach Strom). Der Punkt neben „LED leuchtet schwach“ war im Dark Mode kaum zu sehen; Grundhelligkeit von 15 % auf 35 % erhöht.
 - CI: Zeitlimit für die E2E-Tests von 25 auf 40 Minuten erhöht (830 Tests in fünf Browser-Projekten brauchen inzwischen 19–25 Minuten).
 - Lehrermodus: Ein Link mit gesperrtem Lösungsweg sperrt ihn jetzt auch im Browser der Lehrkraft (vorher war der Lösungsweg dort immer sichtbar). Neu: Knopf „Sperre aufheben“ für die Lehrkraft.
 - Werkzeugleiste: Bei schmalen Fenstern und im Präsentationsmodus bleibt der Titel lesbar, die Knöpfe brechen um.

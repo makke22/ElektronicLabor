@@ -58,8 +58,19 @@ describe('Superkondensator – Entdecken', () => {
     fireEvent.click(power());
     expect(meters()).toHaveTextContent(/I = 7,[56]\smA/);
     expect(screen.getByText('LED leuchtet gut sichtbar')).toBeInTheDocument();
+    // auch im Schaltplan leuchtet die LED (Füllung in der Lichtfarbe)
+    const glow = () => document.querySelector<SVGPathElement>('svg path[class*="ledGlow"]');
+    expect(glow()).not.toBeNull();
     for (let j = 0; j < 7; j++) skip();
     expect(screen.getByText(/LED leuchtet schwach/)).toBeInTheDocument();
+    expect(glow()).not.toBeNull();
+  });
+
+  it('Stufe 2A: Schalter offen → LED im Schaltplan aus', () => {
+    render(<SupercapDiscover />);
+    pick(/^Abb\. 3/);
+    expect(screen.getByText('LED aus')).toBeInTheDocument();
+    expect(document.querySelector('svg path[class*="ledGlow"]')).toBeNull();
   });
 
   it('Stufe 3b: in Reihe nach 5 min 0,597 V gesamt, je Supercap etwa 0,298 V', () => {
