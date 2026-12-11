@@ -58,6 +58,7 @@ test('Lehrermodus: Aufgabe teilen mit QR-Code und gesperrtem Lösungsweg', async
   // Veränderter Link: Hinweis statt freier Lösung
   await student.goto(link.slice(0, -2) + (link.endsWith('AA') ? 'BB' : 'AA'));
   await expect(student.getByText('Link unvollständig')).toBeVisible();
+  await expect(student.getByRole('button', { name: 'Lösung zeigen' })).toHaveCount(0);
   await student.close();
 
   // Lehrkraft öffnet den Link im eigenen Browser (Lehrermodus an): Sperre gilt, lässt sich aber aufheben
@@ -235,11 +236,16 @@ test('Lehrercode: Schüler können den Lehrermodus ohne Code nicht einschalten',
   await expect(sw).not.toBeChecked();
   await page.getByLabel('Lehrercode').fill('falsch-geraten');
   await page.getByRole('button', { name: 'Freischalten' }).click();
-  await expect(page.getByText('Der Code stimmt nicht.')).toBeVisible();
+  const field = page.getByLabel('Lehrercode');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toBeFocused();
   await expect(sw).not.toBeChecked();
+  // Formular mit Fehlermeldung offen: keine WCAG-Verstöße
+  await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
   await page.getByLabel('Lehrercode').fill(TEACHER_CODE);
   await page.getByRole('button', { name: 'Freischalten' }).click();
   await expect(sw).toBeChecked();
+  await expect(sw).toBeFocused();
   await expect.poll(() => axe(page), { timeout: 5000 }).toEqual([]);
   // Nach dem Neuladen bleibt das Gerät freigeschaltet, bis man sich abmeldet.
   await page.reload();
@@ -247,4 +253,5 @@ test('Lehrercode: Schüler können den Lehrermodus ohne Code nicht einschalten',
   await expect(page.getByRole('switch', { name: /Lehrermodus/ })).toBeChecked();
   await page.getByRole('button', { name: 'Lehrermodus auf diesem Gerät abmelden' }).click();
   await expect(page.getByRole('switch', { name: /Lehrermodus/ })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: /Lehrermodus/ })).toBeFocused();
 });

@@ -119,8 +119,9 @@ export function ExerciseView({ templates, moduleId }: ExerciseViewProps) {
   const brokenLink = tokenText !== undefined && token === null;
   const urlTemplate = token?.t ?? templates.find((t) => t.id === params.t)?.id;
   const urlSeed = token?.seed ?? parseSeed(params.seed);
-  // gesperrt bleibt gesperrt, auch bei „Neue Werte“ und anderer Vorlage
-  const locked = (token?.lock ?? false) || params.loesung === SOLUTION_LOCKED;
+  // gesperrt bleibt gesperrt, auch bei „Neue Werte“ und anderer Vorlage. Ein veränderter Link sperrt
+  // ebenfalls, sonst ließe sich die Sperre durch Ändern eines Zeichens umgehen.
+  const locked = (token?.lock ?? false) || brokenLink || params.loesung === SOLUTION_LOCKED;
   const [local, setLocal] = useState(() => ({
     templateId: urlTemplate ?? templates[0]?.id ?? '',
     seed: urlSeed ?? randomSeed(),

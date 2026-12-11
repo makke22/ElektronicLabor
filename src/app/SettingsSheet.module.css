@@ -64,6 +64,12 @@
   border-top: var(--hairline) solid var(--color-separator);
 }
 
+.logout {
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: var(--hairline) solid var(--color-separator);
+}
+
 .codeTitle {
   font-size: var(--text-body);
   font-weight: var(--weight-semibold);
@@ -73,7 +79,7 @@
 .codeInput {
   min-block-size: var(--touch-target);
   padding: 0 var(--space-8);
-  border: 1px solid var(--color-control-border);
+  border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-s);
   background: var(--color-fill-tertiary);
   color: var(--color-label);
@@ -89,6 +95,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
+}
+
+.codeError {
+  font-size: var(--text-subheadline);
+  font-weight: var(--weight-semibold);
+  color: var(--color-label);
 }
 
 .codeMessage {

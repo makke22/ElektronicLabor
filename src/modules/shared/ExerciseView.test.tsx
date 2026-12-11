@@ -128,10 +128,15 @@ describe('ExerciseView – Lehrermodus und gesperrter Lösungsweg', () => {
     expect(decodeTaskToken(next.a!)).toMatchObject({ t: 'ohm-widerstand', lock: true });
   });
 
-  it('veränderter Link: Hinweis, keine Lösung über den alten Link', () => {
+  it('veränderter Link: Hinweis und gesperrter Lösungsweg (Sperre nicht durch Ändern umgehbar)', () => {
     const a = encodeTaskToken({ t: 'ohm-strom', seed: 77, lock: true });
-    renderView({ a: `${a.slice(0, -2)}xy` });
+    const setParams = renderView({ a: `${a.slice(0, -2)}xy` });
     expect(screen.getByText('Link unvollständig')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lösung zeigen' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Werte' }));
+    const calls = setParams.mock.calls.map((c) => c[0] as Record<string, string | undefined>);
+    const next = calls.find((c) => c.a !== undefined);
+    expect(decodeTaskToken(next!.a!)).toMatchObject({ lock: true });
   });
 
   it('nach „Sperre aufheben“: Fokus auf „Lösung zeigen“, Ansage', () => {

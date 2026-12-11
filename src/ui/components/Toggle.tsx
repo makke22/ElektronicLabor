@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type Ref } from 'react';
 import { cx } from '../cx';
 import styles from './Toggle.module.css';
 
@@ -10,10 +10,20 @@ export interface ToggleProps {
   description?: string;
   disabled?: boolean;
   className?: string | undefined;
+  /** Zugriff auf den Schalter, z. B. um den Fokus zurückzugeben */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /** Schalter (role="switch"). Klick auf Label oder Schalter, Leertaste/Enter schalten um. */
-export function Toggle({ label, checked, onChange, description, disabled = false, className }: ToggleProps) {
+export function Toggle({
+  label,
+  checked,
+  onChange,
+  description,
+  disabled = false,
+  className,
+  ref,
+}: ToggleProps) {
   const id = useId();
   const descId = `${id}-desc`;
   return (
@@ -29,6 +39,7 @@ export function Toggle({ label, checked, onChange, description, disabled = false
         )}
       </span>
       <button
+        ref={ref}
         id={id}
         type="button"
         role="switch"
