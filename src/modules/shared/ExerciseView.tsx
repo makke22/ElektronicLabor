@@ -61,12 +61,29 @@ const QUANTITY_OF: Record<BaseUnit, Quantity> = {
   Hz: 'frequency',
   // Scheinleistung gelb wie die Leistung
   VA: 'power',
+  // Magnetische Größen, Kraft, Länge und Geschwindigkeit haben keine eigene Physikfarbe
+  N: 'count',
+  T: 'count',
+  Wb: 'count',
+  'A/m': 'count',
+  m: 'count',
+  'm/s': 'count',
 };
 
 /** abweichender Name einer Angabe für Screenreader (sonst der Name der Größe) */
 function givenName(symbol: string, unit: string): string | undefined {
   if (unit === 'VA') return 'Scheinleistung';
   if (unit === '' && symbol.startsWith('N')) return 'Windungszahl';
+  if (unit === '' && symbol === 'z') return 'Anzahl der Leiter';
+  const named: Partial<Record<string, string>> = {
+    N: 'Kraft',
+    T: 'Flussdichte',
+    Wb: 'Fluss',
+    'A/m': 'Feldstärke',
+    m: 'Länge',
+    'm/s': 'Geschwindigkeit',
+  };
+  if (named[unit] !== undefined) return named[unit];
   return undefined;
 }
 

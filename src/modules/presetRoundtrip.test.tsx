@@ -6,6 +6,7 @@ import Breadboard from './breadboard';
 import Capacitor from './capacitor';
 import Inductor from './inductor';
 import Led from './led';
+import Magnetfeld from './magnetfeld';
 import Meter from './meter';
 import Mixed from './mixed';
 import Ohm from './ohm';
@@ -38,6 +39,7 @@ const MODULES: [string, ComponentType<ModuleProps>][] = [
   ['inductor', Inductor],
   ['transformer', Transformer],
   ['resonance', Resonance],
+  ['magnetfeld', Magnetfeld],
 ];
 
 function snapshot(Module: ComponentType<ModuleProps>, params: Record<string, string>) {

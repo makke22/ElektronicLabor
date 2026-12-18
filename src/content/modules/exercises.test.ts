@@ -228,6 +228,26 @@ const ANALYTIC: Record<string, (ex: Exercise) => number[]> = {
     const C = 1 / (1 / C1 + 1 / C2);
     return [C, (C * givenValue(ex, 'U')) / C1];
   },
+  'magnetfeld-durchflutung': (ex) => {
+    const th = givenValue(ex, 'N') * givenValue(ex, 'I');
+    return [th, th / givenValue(ex, 'l')];
+  },
+  'magnetfeld-luftspule': (ex) => {
+    const H = (givenValue(ex, 'N') * givenValue(ex, 'I')) / givenValue(ex, 'l');
+    return [H, 1.257e-6 * H];
+  },
+  'magnetfeld-kraft': (ex) => {
+    const F = givenValue(ex, 'B') * givenValue(ex, 'I') * givenValue(ex, 'l');
+    return [F, 2 * F];
+  },
+  'magnetfeld-bewegung': (ex) => {
+    const u = givenValue(ex, 'B') * givenValue(ex, 'l') * givenValue(ex, 'v');
+    return [u, u * givenValue(ex, 'z')];
+  },
+  'magnetfeld-induktionsgesetz': (ex) => {
+    const u = (givenValue(ex, 'N') * givenValue(ex, '\\Delta\\Phi')) / givenValue(ex, '\\Delta t');
+    return [u, 2 * u];
+  },
   'parallel-leistung': ({ circuit: c }) => [
     ...c!.R.map((r) => c!.U ** 2 / r),
     sum(c!.R.map((r) => c!.U ** 2 / r)),
@@ -294,6 +314,11 @@ const NO_CIRCUIT = new Set([
   'resonance-reihe',
   'resonance-energie',
   'resonance-grenzfall',
+  'magnetfeld-durchflutung',
+  'magnetfeld-luftspule',
+  'magnetfeld-kraft',
+  'magnetfeld-bewegung',
+  'magnetfeld-induktionsgesetz',
 ]);
 
 const templates: ExerciseTemplate[] = Object.values(CONTENT).flatMap((m) => m.exercises);
@@ -379,7 +404,8 @@ describe.each(templates.map((t) => [t.id, t] as const))('Vorlage %s', (id, tpl) 
           if (g.unit === 'W') expect(g.expected, where).toBeLessThanOrEqual(250);
         }
         // Ausnahme: Kurzschlussstrom des Superkondensators (Rechnung, keine Schülerschaltung)
-        if (g.unit === 'A' && g.id !== 'Ik' && !trafo) expect(g.expected, where).toBeLessThanOrEqual(I_MAX);
+        if (g.unit === 'A' && g.id !== 'Ik' && g.id !== 'theta' && !trafo)
+          expect(g.expected, where).toBeLessThanOrEqual(I_MAX);
         if (g.unit === 'Ω') {
           expect(g.expected, where).toBeGreaterThanOrEqual(1);
           expect(g.expected, where).toBeLessThanOrEqual(100e3);

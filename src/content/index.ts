@@ -4,6 +4,7 @@ import { capacitor } from './modules/capacitor';
 import { inductor } from './modules/inductor';
 import { transformer } from './modules/transformer';
 import { resonance } from './modules/resonance';
+import { magnetfeld } from './modules/magnetfeld';
 import { supercap } from './modules/supercap';
 import { led } from './modules/led';
 import { meter } from './modules/meter';
@@ -42,6 +43,7 @@ export {
   supercap,
   transformer,
   resonance,
+  magnetfeld,
 };
 export { RATED_POWER, SAFETY_U2 } from './modules/transformer';
 export { KOFFER_R, SUPERCAP_REFERENCE, discoverAc as supercapDiscoverAc } from './modules/supercap';
@@ -60,6 +62,7 @@ export const CONTENT: Readonly<Record<string, ModuleContent>> = {
   supercap,
   transformer,
   resonance,
+  magnetfeld,
 };
 
 /** Aufgabenvorlage per ID über alle Module */

@@ -18,6 +18,10 @@ const UNIT_NAMES: Readonly<Record<string, string>> = {
   s: 'Sekunde',
   Hz: 'Hertz',
   VA: 'Voltampere',
+  N: 'Newton',
+  T: 'Tesla',
+  Wb: 'Weber',
+  'A/m': 'Ampere pro Meter',
 };
 
 export interface FormatOptions {
