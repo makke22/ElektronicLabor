@@ -51,3 +51,36 @@ export type { TransformerCase, TransformerResult } from './analytic/transformer'
 export { expandTransformers, secondaryId, turnsRatio } from './model/transformer';
 export { LAB_TRANSFORMER, labTransformer } from './devices/transformer';
 export type { LabCoil } from './devices/transformer';
+export {
+  conductorForce,
+  coreGap,
+  electromagnet,
+  ELECTRICAL_STEEL,
+  faraday,
+  holdingForce,
+  HPS_CORE,
+  HPS_FARADAY,
+  HPS_TRAFO,
+  hpsTransformer,
+  inducedVoltage,
+  MAGNET_COIL,
+  magnetFlux,
+  magnetFluxSlope,
+  magnetRun,
+  MAX_FLUX_SLOPE,
+  motionalVoltage,
+  MU0,
+  solveMagneticCircuit,
+  steelB,
+  steelH,
+} from './devices/magnetics';
+export type {
+  ElectromagnetResult,
+  FaradayResult,
+  HpsCoil,
+  MagnetCore,
+  MagneticCircuit,
+  MagnetMotion,
+  MagnetRun,
+  TrafoCore,
+} from './devices/magnetics';

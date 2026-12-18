@@ -1,0 +1,166 @@
+.cardTitle {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  font-size: var(--text-title3);
+  line-height: var(--leading-title3);
+  font-weight: var(--weight-semibold);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  color: var(--color-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  gap: var(--space-16);
+}
+
+.controls {
+  gap: var(--space-24);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.groupLabel {
+  font-size: var(--text-subheadline);
+  line-height: var(--leading-subheadline);
+  font-weight: var(--weight-semibold);
+}
+
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.figure {
+  --mf-iron: var(--q-resistance-fill);
+  --mf-iron-edge: var(--q-resistance-fg);
+  --mf-copper: var(--q-current-fg);
+  --mf-line: var(--color-label-secondary);
+  --mf-north: var(--color-red-fg);
+  --mf-south: var(--q-voltage-fg);
+  --mf-force: var(--color-label);
+  --mf-paper: var(--color-bg);
+
+  display: block;
+  width: 100%;
+  max-width: calc(560px * var(--font-scale));
+  height: auto;
+  margin: 0 auto;
+}
+
+.iron {
+  fill: var(--mf-iron);
+  stroke: var(--mf-iron-edge);
+  stroke-width: 1.5;
+}
+
+.paper {
+  fill: var(--mf-paper);
+  stroke: var(--mf-south);
+  stroke-width: 1;
+}
+
+.winding {
+  fill: none;
+  stroke: var(--mf-copper);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.coilBody {
+  fill: var(--color-fill-tertiary);
+  stroke: var(--mf-copper);
+  stroke-width: 1;
+}
+
+.fieldLine {
+  fill: none;
+  stroke: var(--mf-line);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+
+.fieldArrow {
+  fill: var(--mf-line);
+}
+
+.poleN {
+  fill: var(--mf-north);
+}
+
+.poleS {
+  fill: var(--mf-south);
+}
+
+.poleText {
+  fill: var(--color-on-accent);
+  font-weight: var(--weight-bold);
+  font-size: 18px;
+}
+
+.label {
+  fill: var(--color-label);
+  font-size: 13px;
+}
+
+.labelStrong {
+  fill: var(--color-label);
+  font-size: 15px;
+  font-weight: var(--weight-bold);
+}
+
+.conductor {
+  fill: var(--color-bg);
+  stroke: var(--color-label);
+  stroke-width: 2.5;
+}
+
+.conductorMark {
+  fill: var(--color-label);
+  stroke: var(--color-label);
+  stroke-width: 2.5;
+}
+
+.force {
+  stroke: var(--mf-force);
+  stroke-width: 4;
+  fill: none;
+}
+
+.forceHead {
+  fill: var(--mf-force);
+}
+
+.magnetBody {
+  stroke: var(--color-label);
+  stroke-width: 1.2;
+}
+
+@media (forced-colors: active) {
+  .figure {
+    --mf-iron: Canvas;
+    --mf-iron-edge: CanvasText;
+    --mf-copper: CanvasText;
+    --mf-line: CanvasText;
+    --mf-north: CanvasText;
+    --mf-south: CanvasText;
+    --mf-force: CanvasText;
+    --mf-paper: Canvas;
+  }
+
+  .poleText {
+    fill: Canvas;
+  }
+}

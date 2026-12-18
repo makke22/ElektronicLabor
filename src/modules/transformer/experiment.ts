@@ -1,6 +1,17 @@
 /** Versuch Transformator: Messwerte aus der Netzliste (Wechselstrom: solveAC, Gleichstrom: solveDC). */
 import { transformerScene, type TransformerSceneParams } from '../../circuit-view';
-import { carg, cabs, csub, cmul, cx, LAB_TRANSFORMER, solveAC, solveDC, type Complex } from '../../engine';
+import {
+  carg,
+  cabs,
+  csub,
+  cmul,
+  cx,
+  HPS_TRAFO,
+  LAB_TRANSFORMER,
+  solveAC,
+  solveDC,
+  type Complex,
+} from '../../engine';
 import type { Scene } from '../../circuit-view';
 
 export type TrafoParams = TransformerSceneParams;
@@ -31,7 +42,7 @@ const conj = (z: Complex) => cx(z.re, -z.im);
 
 export function readTrafo(p: TrafoParams, scene: Scene = sceneOf(p)): TrafoReading {
   if (p.ac) {
-    const s = solveAC(scene.circuit, LAB_TRANSFORMER.f);
+    const s = solveAC(scene.circuit, p.hps !== undefined ? HPS_TRAFO.f : LAB_TRANSFORMER.f);
     const v = (n: string) => s.nodeVoltages.get(n) ?? cx(0);
     const u1 = csub(v('a'), v('0'));
     const u2 = csub(v('b'), v('r'));

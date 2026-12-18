@@ -249,6 +249,15 @@ export const TransformerIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Magnetfeld: Hufeisenmagnet */
+export const MagnetIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 3v9a7 7 0 0 0 14 0V3" />
+    <path d="M5 3h4v9a3 3 0 0 0 6 0V3h4" />
+    <path d="M5 7h4M15 7h4" />
+  </Icon>
+);
+
 /** Schwingkreis: Sinusschwingung */
 export const ResonanceIcon = (p: IconProps) => (
   <Icon {...p}>

@@ -166,6 +166,17 @@ export function InductorDiscover() {
     setMode('on');
     setStatus('Spule stromlos, Schalter auf Ein. Abspielen startet den Einschaltvorgang.');
   };
+  /** Versuch 14.2 am hps-Koffer: Spule 100 mH, Widerstand 1 kΩ, Rechteck 6 V (Einschalten wie an der Flanke) */
+  const hpsBench = () => {
+    setSource(6);
+    setRIndex(R_VALUES.indexOf(1000));
+    setLIndex(L_VALUES.indexOf(0.1));
+    setI0(0);
+    setK(0);
+    setPlaying(false);
+    setMode('on');
+    setStatus('Werte vom hps-Koffer: 6 Volt, 1 Kiloohm, 100 Millihenry. Zeitkonstante 100 Mikrosekunden.');
+  };
 
   const switchMode = (m: Mode) => {
     if (m === mode) return;
@@ -375,7 +386,14 @@ export function InductorDiscover() {
             >
               Spule stromlos
             </Button>
+            <Button variant="tinted" onClick={hpsBench}>
+              Werte vom hps-Koffer
+            </Button>
           </div>
+          <p className={styles.note}>
+            hps-Versuch 14.2: Spule 100 mH, 1 kΩ, Funktionsgenerator Rechteck 6 V, 1 kHz. Jede steigende
+            Flanke schaltet ein, jede fallende aus (über den Generator statt über R<sub>E</sub>).
+          </p>
           {/* Fokus auf dem Zeitregler hält die Wiedergabe an: sonst ändert sich sein Wert 20-mal pro Sekunde */}
           <div onFocusCapture={() => setPlaying(false)}>
             <Slider

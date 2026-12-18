@@ -6,6 +6,7 @@ import {
   CapacitorIcon,
   InductorIcon,
   LedIcon,
+  MagnetIcon,
   MeterIcon,
   MixedIcon,
   OhmIcon,
@@ -113,6 +114,14 @@ export const MODULES: readonly ModuleMeta[] = [
     group: 'Bauteile',
     Icon: InductorIcon,
     Component: lazy(() => import('../modules/inductor')),
+  },
+  {
+    id: 'magnetfeld',
+    title: 'Magnetfeld & Induktion',
+    summary: 'Elektromagnet, Kraft auf den Leiter und Spannung aus dem Magnetfeld.',
+    group: 'Wechselstrom & Felder',
+    Icon: MagnetIcon,
+    Component: lazy(() => import('../modules/magnetfeld')),
   },
   {
     id: 'transformer',

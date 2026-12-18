@@ -266,6 +266,24 @@ function studentSolution(ex: Exercise, tplId: string): Record<string, number> {
       };
     case 'supercap-ueberbrueckung':
       return { t: (g(ex, 'C') * g(ex, '\\Delta U')) / g(ex, 'I'), Ik: 2.5 / g(ex, 'R_\\text{ESR}') };
+    // Magnetfeld: eigener Weg über Θ, H und die Grundformeln
+    case 'magnetfeld-durchflutung':
+      return { theta: g(ex, 'I') * g(ex, 'N'), H: (g(ex, 'I') * g(ex, 'N')) / g(ex, 'l') };
+    case 'magnetfeld-luftspule': {
+      const H = (g(ex, 'I') * g(ex, 'N')) / g(ex, 'l');
+      return { H, B: 4e-7 * Math.PI * H };
+    }
+    case 'magnetfeld-kraft':
+      return { F: g(ex, 'B') * g(ex, 'I') * g(ex, 'l'), F2: 2 * g(ex, 'B') * g(ex, 'I') * g(ex, 'l') };
+    case 'magnetfeld-bewegung':
+      return {
+        u1: g(ex, 'B') * g(ex, 'l') * g(ex, 'v'),
+        uz: g(ex, 'B') * g(ex, 'l') * g(ex, 'v') * g(ex, 'z'),
+      };
+    case 'magnetfeld-induktionsgesetz': {
+      const u = (g(ex, 'N') * g(ex, '\\Delta\\Phi')) / g(ex, '\\Delta t');
+      return { u, u2: 2 * u };
+    }
     default:
       throw new Error(`Vorlage ${tplId} hat keine Referenzlösung`);
   }
@@ -282,8 +300,8 @@ function fromBands(prompt: string): number[] {
 }
 
 describe('Aufgabenvorlagen: Lösungen nachgerechnet (3 Seeds je Vorlage)', () => {
-  it('alle 63 Vorlagen haben eine Referenzlösung', () => {
-    expect(templates.map((t) => t.id).sort()).toHaveLength(63);
+  it('alle 68 Vorlagen haben eine Referenzlösung', () => {
+    expect(templates.map((t) => t.id).sort()).toHaveLength(68);
   });
 
   for (const tpl of templates) {
@@ -356,6 +374,7 @@ describe('Aufgabenvorlagen: Plausibilität', () => {
           tpl.moduleId === 'supercap' ||
           tpl.moduleId === 'transformer' ||
           tpl.moduleId === 'resonance' ||
+          tpl.moduleId === 'magnetfeld' ||
           NO_CIRCUIT_BB.has(tpl.id);
         expect(c !== undefined, ex.id).toBe(!noCircuit);
         if (!c) continue;

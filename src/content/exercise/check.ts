@@ -53,6 +53,12 @@ const QUANTITY: Readonly<Record<string, string>> = {
   VA: 'eine Scheinleistung',
   J: 'eine Energie',
   C: 'eine Ladung',
+  N: 'eine Kraft',
+  T: 'eine Flussdichte',
+  Wb: 'einen magnetischen Fluss',
+  'A/m': 'eine magnetische Feldstärke',
+  m: 'eine Länge',
+  'm/s': 'eine Geschwindigkeit',
 };
 
 /** gleichwertige Einheiten: 1 C = 1 As, 1 Ah = 3600 As, 1 J = 1 Ws, 1 Wh = 3600 Ws */
@@ -67,7 +73,7 @@ const ALIASES: Readonly<Partial<Record<BaseUnit, readonly (readonly [string, num
   ],
 };
 
-const OTHER_UNITS = ['VA', 'V', 'A', 'Ω', 'W', 'F', 'H', 's', 'Hz', 'J', 'C'] as const;
+const OTHER_UNITS = ['VA', 'A/m', 'V', 'A', 'Ω', 'W', 'F', 'H', 's', 'Hz', 'J', 'C', 'N', 'T', 'Wb'] as const;
 
 const BARE_NUMBER = /^[+-]?(\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/;
 

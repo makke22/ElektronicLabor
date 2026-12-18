@@ -95,3 +95,17 @@ describe('phaseText', () => {
     expect(phaseText(-Math.PI + 0.01)).toBe('u 2 ist gegenphasig zu u 1.');
   });
 });
+
+describe('Versuchsplatz hps-Koffer (Lösungsheft 16.2 / 16.3)', () => {
+  const hps = (N1: number, N2: number, core: 'closed' | 'gap' | 'none', U: number) =>
+    readTrafo({ U, ac: true, N1, N2, RL: null, realistic: true, hps: core });
+  it('Kopplungsgrad 900/900 bei 4 V: 3,94 V / 3,66 V / 0,2 V', () => {
+    expect(hps(900, 900, 'closed', 4).U2).toBeCloseTo(3.94, 2);
+    expect(hps(900, 900, 'gap', 4).U2).toBeCloseTo(3.66, 2);
+    expect(hps(900, 900, 'none', 4).U2).toBeCloseTo(0.2, 3);
+  });
+  it('Übersetzung 900/300 bei 6 V: U₂ ≈ 1,97 V', () => {
+    expect(hps(900, 300, 'closed', 6).U2).toBeCloseTo(1.97, 2);
+    expect(hps(900, 300, 'closed', 6).U1).toBeCloseTo(6, 6);
+  });
+});

@@ -3,7 +3,15 @@
  * Transformator T → Amperemeter A₂ → Voltmeter V₂ → Lastwiderstand R_L (oder Leerlauf).
  * Primär- und Sekundärkreis sind galvanisch getrennt.
  */
-import { LAB_TRANSFORMER, labTransformer, type Component, type LabCoil, type Meter } from '../engine';
+import {
+  hpsTransformer,
+  LAB_TRANSFORMER,
+  labTransformer,
+  type Component,
+  type LabCoil,
+  type Meter,
+  type TrafoCore,
+} from '../engine';
 import { GRID, LayoutBuilder, SRC_X, TOP, type Scene } from './scene';
 
 export interface TransformerSceneParams {
@@ -11,8 +19,11 @@ export interface TransformerSceneParams {
   U: number;
   /** Wechselspannung (sonst Gleichspannung) */
   ac: boolean;
-  N1: LabCoil;
-  N2: LabCoil;
+  /** Windungszahlen: Schullabor 250/500/1000, hps-Koffer 300/900 */
+  N1: number;
+  N2: number;
+  /** Versuchsplatz hps-Koffer: Funktionsgenerator 1 kHz, Schnittbandkern (Kern geschlossen, Luftspalt oder ohne) */
+  hps?: TrafoCore | undefined;
   /** Lastwiderstand in Ω; null = Leerlauf */
   RL: number | null;
   /** realistisches Modell: Kupfer, Streuung, Eisenverluste, Amperemeter mit Innenwiderstand */
@@ -53,7 +64,10 @@ export function transformerScene(p: TransformerSceneParams): Scene {
   };
   const A1 = amm('A1', '1', 'a');
   const V1 = volt('V1', 'a', '0');
-  const T = labTransformer('T', TRAFO_NODES, p.N1, p.N2, p.realistic);
+  const T =
+    p.hps !== undefined
+      ? hpsTransformer('T', TRAFO_NODES, p.N1, p.N2, p.hps)
+      : labTransformer('T', TRAFO_NODES, p.N1 as LabCoil, p.N2 as LabCoil, p.realistic);
   const A2 = amm('A2', 's', 'b');
   const V2 = volt('V2', 'b', 'r');
   const RL: Component | null = p.RL === null ? null : { kind: 'resistor', id: 'RL', a: 'b', b: 'r', R: p.RL };
@@ -69,10 +83,13 @@ export function transformerScene(p: TransformerSceneParams): Scene {
     rotation: 90,
     label: '',
     labelSide: 'left',
-    valueText: `${p.U.toLocaleString('de-DE', { maximumFractionDigits: 1 })}${NNBSP}V${p.ac ? '~' : ' DC'}`,
-    spokenLabel: p.ac
-      ? `Stelltransformator, Wechselspannung ${p.U.toLocaleString('de-DE')} Volt, 50 Hertz`
-      : `Netzgerät, Gleichspannung ${p.U.toLocaleString('de-DE')} Volt`,
+    valueText: `${p.U.toLocaleString('de-DE', { maximumFractionDigits: 1 })}${NNBSP}V${p.ac ? '~' : ' DC'}${p.hps !== undefined ? ` 1${NNBSP}kHz` : ''}`,
+    spokenLabel:
+      p.hps !== undefined
+        ? `Funktionsgenerator, Sinus ${p.U.toLocaleString('de-DE')} Volt, 1 Kilohertz`
+        : p.ac
+          ? `Stelltransformator, Wechselspannung ${p.U.toLocaleString('de-DE')} Volt, 50 Hertz`
+          : `Netzgerät, Gleichspannung ${p.U.toLocaleString('de-DE')} Volt`,
   });
   const xA1 = SRC_X + 10 * GRID; // 176
   const [a1p, a1c] = L.place(A1, { at: { x: xA1, y: top }, rotation: 0, label: 'A₁', labelSide: 'above' });

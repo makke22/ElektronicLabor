@@ -17,6 +17,10 @@ Alle wichtigen Änderungen an ElektroLab. Format nach [Keep a Changelog](https:/
 
 ### Hinzugefügt
 
+- Neues Modul **Magnetfeld & Induktion** (passend zum Lernpfad Magnetismus der 2AEL und zum hps-Koffer V 0105): Versuche Elektromagnet (Spule 300/900 Wdg., 0–150 mA, Kern ohne/U-Teil/U + I mit 0–2 Blatt Papier, Θ, H, B, Φ, μᵣ, Haltekraft, Arbeitspunkt auf der Kennlinie von Elektroblech), Leiter im Magnetfeld (F = B · I · l mit Richtung) und Induktion (Magnet bewegen mit u(t); Faradays Versuch mit Oszilloskop). Erklären (8 Abschnitte), Üben (5 Vorlagen), Glossar (9 Begriffe DE/IT). Engine: `devices/magnetics.ts` mit Tests gegen analytische Lösungen.
+- Transformator: Versuchsplatz **hps-Koffer** (Spulen 300/900 Wdg., Schnittbandkern geschlossen/Luftspalt/ohne, Funktionsgenerator 1 kHz), abgestimmt auf das hps-Lösungsheft 16.2/16.3.
+- Spule: Knopf **Werte vom hps-Koffer** (100 mH, 1 kΩ, 6 V wie Versuch 14.2).
+- Aufgabenprüfung: Einheiten N, T, Wb und A/m.
 - Lehrermodus: **Lehrercode**. Ist das Repository-Secret `LEHRERCODE` gesetzt, lässt sich der Lehrermodus nur mit diesem Code einschalten (einmal pro Gerät und Browser, „Lehrermodus auf diesem Gerät abmelden“ hebt es auf). Im Build steht nur ein PBKDF2-Prüfwert, nie der Code. Nach fünf falschen Versuchen 30 Sekunden Pause. Ohne Secret verhält sich die App wie bisher.
 - Lehrermodus: Links mit gesperrtem Lösungsweg sind jetzt verpackt (`?a=…`). Wer die Adresse verändert, bekommt den Hinweis „Link unvollständig“ statt einer freien Lösung.
 - Lehrermodus: **Versuch teilen** im Entdecken – Link und QR-Code mit den aktuellen Reglerstellungen, in allen zwölf Modulen. Der Link öffnet Entdecken mit dem Hinweis „Von deiner Lehrkraft eingestellt“.
